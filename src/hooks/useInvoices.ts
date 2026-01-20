@@ -1,11 +1,10 @@
 import { useState, useEffect } from 'react';
-import { Invoice, DashboardStats } from '@/types/invoice';
+import { Invoice } from '@/types/invoice';
 
 const STORAGE_KEY = 'oredy_invoices';
 
-// Generate invoice number with leading zeros
 const generateInvoiceNumber = (count: number): string => {
-  return String(count + 1).padStart(6, '0');
+  return String(count).padStart(6, '0');
 };
 
 export const useInvoices = () => {
@@ -15,13 +14,15 @@ export const useInvoices = () => {
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
-      const parsed = JSON.parse(stored);
-      setInvoices(parsed);
-      if (parsed.length > 0) {
-        const maxNum = Math.max(...parsed.map((inv: Invoice) => 
-          parseInt(inv.invoiceNumber, 10)
-        ));
-        setNextNumber(maxNum + 1);
+      try {
+        const parsed = JSON.parse(stored);
+        setInvoices(parsed);
+        if (parsed.length > 0) {
+          const maxNum = Math.max(...parsed.map((inv: Invoice) => parseInt(inv.invoiceNumber, 10)));
+          setNextNumber(maxNum + 1);
+        }
+      } catch (e) {
+        console.error('Error parsing invoices:', e);
       }
     }
   }, []);
@@ -35,7 +36,7 @@ export const useInvoices = () => {
     const newInvoice: Invoice = {
       ...invoice,
       id: crypto.randomUUID(),
-      invoiceNumber: generateInvoiceNumber(nextNumber - 1),
+      invoiceNumber: generateInvoiceNumber(nextNumber),
       createdAt: new Date().toISOString(),
     };
     const updated = [...invoices, newInvoice];
@@ -44,56 +45,24 @@ export const useInvoices = () => {
     return newInvoice;
   };
 
-  const updateInvoice = (id: string, updates: Partial<Invoice>) => {
-    const updated = invoices.map(inv => 
-      inv.id === id ? { ...inv, ...updates } : inv
-    );
-    saveInvoices(updated);
-  };
-
   const deleteInvoice = (id: string) => {
-    const updated = invoices.filter(inv => inv.id !== id);
-    saveInvoices(updated);
+    saveInvoices(invoices.filter(inv => inv.id !== id));
   };
 
-  const getStats = (): DashboardStats => {
+  const getStats = () => {
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
-    const totalInvoiced = invoices
-      .filter(inv => inv.documentType === 'facture')
-      .reduce((sum, inv) => sum + inv.total, 0);
+    const totalInvoiced = invoices.filter(inv => inv.documentType === 'facture').reduce((sum, inv) => sum + inv.total, 0);
+    const unpaidInvoices = invoices.filter(inv => inv.paymentStatus === 'unpaid').reduce((sum, inv) => sum + inv.total, 0);
+    const monthlyRevenue = invoices.filter(inv => {
+      const date = new Date(inv.createdAt);
+      return date.getMonth() === currentMonth && date.getFullYear() === currentYear && inv.paymentStatus === 'paid';
+    }).reduce((sum, inv) => sum + inv.total, 0);
 
-    const unpaidInvoices = invoices
-      .filter(inv => inv.paymentStatus === 'unpaid')
-      .reduce((sum, inv) => sum + inv.total, 0);
-
-    const monthlyRevenue = invoices
-      .filter(inv => {
-        const date = new Date(inv.createdAt);
-        return date.getMonth() === currentMonth && 
-               date.getFullYear() === currentYear &&
-               inv.paymentStatus === 'paid';
-      })
-      .reduce((sum, inv) => sum + inv.total, 0);
-
-    return {
-      totalInvoiced,
-      unpaidInvoices,
-      monthlyRevenue,
-      totalDocuments: invoices.length,
-    };
+    return { totalInvoiced, unpaidInvoices, monthlyRevenue, totalDocuments: invoices.length };
   };
 
-  const getNextInvoiceNumber = () => generateInvoiceNumber(nextNumber - 1);
-
-  return {
-    invoices,
-    addInvoice,
-    updateInvoice,
-    deleteInvoice,
-    getStats,
-    getNextInvoiceNumber,
-  };
+  return { invoices, addInvoice, deleteInvoice, getStats, getNextInvoiceNumber: () => generateInvoiceNumber(nextNumber) };
 };
