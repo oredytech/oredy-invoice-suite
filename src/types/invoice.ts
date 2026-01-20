@@ -24,10 +24,3 @@ export interface Invoice {
   total: number;
   createdAt: string;
 }
-
-export interface DashboardStats {
-  totalInvoiced: number;
-  unpaidInvoices: number;
-  monthlyRevenue: number;
-  totalDocuments: number;
-}
