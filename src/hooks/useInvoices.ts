@@ -1,52 +1,149 @@
-import { useState, useEffect } from 'react';
-import { Invoice } from '@/types/invoice';
-
-const STORAGE_KEY = 'oredy_invoices';
-
-const generateInvoiceNumber = (count: number): string => {
-  return String(count).padStart(6, '0');
-};
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
 
 export const useInvoices = () => {
+  const { user } = useAuth();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [nextNumber, setNextNumber] = useState(27);
+  const [loading, setLoading] = useState(true);
+
+  const fetchInvoices = useCallback(async () => {
+    if (!user) {
+      setInvoices([]);
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const { data: invoicesData, error: invoicesError } = await supabase
+        .from('invoices')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+
+      if (invoicesError) throw invoicesError;
+
+      // Fetch items for each invoice
+      const invoicesWithItems = await Promise.all(
+        (invoicesData || []).map(async (inv) => {
+          const { data: items } = await supabase
+            .from('invoice_items')
+            .select('*')
+            .eq('invoice_id', inv.id)
+            .order('sort_order', { ascending: true });
+
+          return {
+            id: inv.id,
+            userId: inv.user_id,
+            templateId: inv.template_id,
+            documentType: inv.document_type as DocumentType,
+            invoiceNumber: inv.invoice_number,
+            clientName: inv.client_name,
+            clientWebsite: inv.client_website,
+            clientTVA: inv.client_tva,
+            paymentStatus: inv.payment_status as PaymentStatus,
+            currency: inv.currency as Currency,
+            date: inv.invoice_date,
+            paymentMethod: inv.payment_method || '',
+            note: inv.note || '',
+            total: Number(inv.total),
+            createdAt: inv.created_at,
+            updatedAt: inv.updated_at,
+            items: (items || []).map((item) => ({
+              id: item.id,
+              designation: item.designation,
+              description: item.description,
+              priceHT: Number(item.price_ht),
+              quantity: item.quantity || 1,
+              sortOrder: item.sort_order || 0,
+            })),
+          };
+        })
+      );
+
+      setInvoices(invoicesWithItems);
+    } catch (error) {
+      console.error('Error fetching invoices:', error);
+      toast.error('Erreur lors du chargement des factures');
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        setInvoices(parsed);
-        if (parsed.length > 0) {
-          const maxNum = Math.max(...parsed.map((inv: Invoice) => parseInt(inv.invoiceNumber, 10)));
-          setNextNumber(maxNum + 1);
-        }
-      } catch (e) {
-        console.error('Error parsing invoices:', e);
-      }
+    fetchInvoices();
+  }, [fetchInvoices]);
+
+  const addInvoice = async (
+    invoice: Omit<Invoice, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+  ): Promise<Invoice | null> => {
+    if (!user) {
+      toast.error('Vous devez être connecté');
+      return null;
     }
-  }, []);
 
-  const saveInvoices = (newInvoices: Invoice[]) => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newInvoices));
-    setInvoices(newInvoices);
+    try {
+      // Insert the invoice
+      const { data: newInvoice, error: invoiceError } = await supabase
+        .from('invoices')
+        .insert({
+          user_id: user.id,
+          template_id: invoice.templateId,
+          document_type: invoice.documentType,
+          invoice_number: invoice.invoiceNumber,
+          client_name: invoice.clientName,
+          client_website: invoice.clientWebsite,
+          client_tva: invoice.clientTVA,
+          payment_status: invoice.paymentStatus,
+          currency: invoice.currency,
+          invoice_date: invoice.date,
+          payment_method: invoice.paymentMethod,
+          note: invoice.note,
+          total: invoice.total,
+        })
+        .select()
+        .single();
+
+      if (invoiceError) throw invoiceError;
+
+      // Insert items
+      if (invoice.items.length > 0) {
+        const { error: itemsError } = await supabase
+          .from('invoice_items')
+          .insert(
+            invoice.items.map((item, idx) => ({
+              invoice_id: newInvoice.id,
+              designation: item.designation,
+              description: item.description,
+              price_ht: item.priceHT,
+              quantity: item.quantity || 1,
+              sort_order: idx,
+            }))
+          );
+
+        if (itemsError) throw itemsError;
+      }
+
+      await fetchInvoices();
+      return invoices.find((i) => i.id === newInvoice.id) || null;
+    } catch (error) {
+      console.error('Error adding invoice:', error);
+      toast.error('Erreur lors de l\'enregistrement');
+      return null;
+    }
   };
 
-  const addInvoice = (invoice: Omit<Invoice, 'id' | 'invoiceNumber' | 'createdAt'>) => {
-    const newInvoice: Invoice = {
-      ...invoice,
-      id: crypto.randomUUID(),
-      invoiceNumber: generateInvoiceNumber(nextNumber),
-      createdAt: new Date().toISOString(),
-    };
-    const updated = [...invoices, newInvoice];
-    saveInvoices(updated);
-    setNextNumber(prev => prev + 1);
-    return newInvoice;
-  };
-
-  const deleteInvoice = (id: string) => {
-    saveInvoices(invoices.filter(inv => inv.id !== id));
+  const deleteInvoice = async (id: string) => {
+    try {
+      const { error } = await supabase.from('invoices').delete().eq('id', id);
+      if (error) throw error;
+      setInvoices((prev) => prev.filter((inv) => inv.id !== id));
+    } catch (error) {
+      console.error('Error deleting invoice:', error);
+      toast.error('Erreur lors de la suppression');
+    }
   };
 
   const getStats = () => {
@@ -54,15 +151,27 @@ export const useInvoices = () => {
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
 
-    const totalInvoiced = invoices.filter(inv => inv.documentType === 'facture').reduce((sum, inv) => sum + inv.total, 0);
-    const unpaidInvoices = invoices.filter(inv => inv.paymentStatus === 'unpaid').reduce((sum, inv) => sum + inv.total, 0);
-    const monthlyRevenue = invoices.filter(inv => {
-      const date = new Date(inv.createdAt);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear && inv.paymentStatus === 'paid';
-    }).reduce((sum, inv) => sum + inv.total, 0);
+    const totalInvoiced = invoices
+      .filter((inv) => inv.documentType === 'facture')
+      .reduce((sum, inv) => sum + inv.total, 0);
+
+    const unpaidInvoices = invoices
+      .filter((inv) => inv.paymentStatus === 'unpaid')
+      .reduce((sum, inv) => sum + inv.total, 0);
+
+    const monthlyRevenue = invoices
+      .filter((inv) => {
+        const date = new Date(inv.createdAt);
+        return (
+          date.getMonth() === currentMonth &&
+          date.getFullYear() === currentYear &&
+          inv.paymentStatus === 'paid'
+        );
+      })
+      .reduce((sum, inv) => sum + inv.total, 0);
 
     return { totalInvoiced, unpaidInvoices, monthlyRevenue, totalDocuments: invoices.length };
   };
 
-  return { invoices, addInvoice, deleteInvoice, getStats, getNextInvoiceNumber: () => generateInvoiceNumber(nextNumber) };
+  return { invoices, loading, addInvoice, deleteInvoice, getStats, refetch: fetchInvoices };
 };
