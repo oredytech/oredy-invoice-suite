@@ -14,7 +14,226 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      document_templates: {
+        Row: {
+          accent_color: string | null
+          created_at: string
+          custom_number_prefix: string | null
+          document_type: string
+          footer_email: string | null
+          footer_phone: string | null
+          footer_website: string | null
+          header_bg_color: string | null
+          header_title: string | null
+          id: string
+          is_default: boolean | null
+          logo_size: number | null
+          logo_url: string | null
+          name: string
+          next_invoice_number: number | null
+          paper_format: string | null
+          primary_color: string | null
+          secondary_color: string | null
+          show_curves: boolean | null
+          show_footer: boolean | null
+          signature_size: number | null
+          signature_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          accent_color?: string | null
+          created_at?: string
+          custom_number_prefix?: string | null
+          document_type: string
+          footer_email?: string | null
+          footer_phone?: string | null
+          footer_website?: string | null
+          header_bg_color?: string | null
+          header_title?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_size?: number | null
+          logo_url?: string | null
+          name: string
+          next_invoice_number?: number | null
+          paper_format?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          show_curves?: boolean | null
+          show_footer?: boolean | null
+          signature_size?: number | null
+          signature_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          accent_color?: string | null
+          created_at?: string
+          custom_number_prefix?: string | null
+          document_type?: string
+          footer_email?: string | null
+          footer_phone?: string | null
+          footer_website?: string | null
+          header_bg_color?: string | null
+          header_title?: string | null
+          id?: string
+          is_default?: boolean | null
+          logo_size?: number | null
+          logo_url?: string | null
+          name?: string
+          next_invoice_number?: number | null
+          paper_format?: string | null
+          primary_color?: string | null
+          secondary_color?: string | null
+          show_curves?: boolean | null
+          show_footer?: boolean | null
+          signature_size?: number | null
+          signature_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invoice_items: {
+        Row: {
+          created_at: string
+          description: string | null
+          designation: string
+          id: string
+          invoice_id: string
+          price_ht: number
+          quantity: number | null
+          sort_order: number | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          designation: string
+          id?: string
+          invoice_id: string
+          price_ht?: number
+          quantity?: number | null
+          sort_order?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          designation?: string
+          id?: string
+          invoice_id?: string
+          price_ht?: number
+          quantity?: number | null
+          sort_order?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_items_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      invoices: {
+        Row: {
+          client_name: string
+          client_tva: string | null
+          client_website: string | null
+          created_at: string
+          currency: string
+          document_type: string
+          id: string
+          invoice_date: string
+          invoice_number: string
+          note: string | null
+          payment_method: string | null
+          payment_status: string
+          template_id: string | null
+          total: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          client_name: string
+          client_tva?: string | null
+          client_website?: string | null
+          created_at?: string
+          currency: string
+          document_type: string
+          id?: string
+          invoice_date: string
+          invoice_number: string
+          note?: string | null
+          payment_method?: string | null
+          payment_status: string
+          template_id?: string | null
+          total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_name?: string
+          client_tva?: string | null
+          client_website?: string | null
+          created_at?: string
+          currency?: string
+          document_type?: string
+          id?: string
+          invoice_date?: string
+          invoice_number?: string
+          note?: string | null
+          payment_method?: string | null
+          payment_status?: string
+          template_id?: string | null
+          total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoices_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "document_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          company_email: string | null
+          company_name: string | null
+          company_phone: string | null
+          company_website: string | null
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          company_email?: string | null
+          company_name?: string | null
+          company_phone?: string | null
+          company_website?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_email?: string | null
+          company_name?: string | null
+          company_phone?: string | null
+          company_website?: string | null
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
