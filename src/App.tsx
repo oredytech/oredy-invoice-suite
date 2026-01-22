@@ -10,9 +10,11 @@ import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import CreateInvoice from "@/pages/CreateInvoice";
+import EditInvoice from "@/pages/EditInvoice";
 import History from "@/pages/History";
 import Templates from "@/pages/Templates";
 import NotFound from "@/pages/NotFound";
+import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 const queryClient = new QueryClient();
 
@@ -58,6 +60,16 @@ function App() {
                 }
               />
               <Route
+                path="/edit/:id"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <EditInvoice />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/templates"
                 element={
                   <ProtectedRoute>
@@ -69,6 +81,7 @@ function App() {
               />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            <InstallPrompt />
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>
