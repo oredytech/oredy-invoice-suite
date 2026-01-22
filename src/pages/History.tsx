@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
-import { Search, Filter, Eye, Trash2, Download } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Search, Filter, Eye, Trash2, Download, Edit } from 'lucide-react';
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -24,6 +25,7 @@ import {
 import InvoicePreview from '@/components/invoice/InvoicePreview';
 
 export default function History() {
+  const navigate = useNavigate();
   const { invoices, loading, deleteInvoice } = useInvoices();
   const { templates } = useTemplates();
   const [search, setSearch] = useState('');
@@ -167,7 +169,7 @@ export default function History() {
                       {new Date(inv.createdAt).toLocaleDateString('fr-FR')}
                     </td>
                     <td className="py-4 px-6">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex justify-end gap-1 sm:gap-2">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -175,6 +177,14 @@ export default function History() {
                           className="text-primary"
                         >
                           <Eye className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => navigate(`/edit/${inv.id}`)}
+                          className="text-orange-500"
+                        >
+                          <Edit className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="ghost"

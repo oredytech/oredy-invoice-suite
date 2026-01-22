@@ -135,6 +135,68 @@ export const useInvoices = () => {
     }
   };
 
+  const updateInvoice = async (
+    id: string,
+    invoice: Omit<Invoice, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
+  ): Promise<Invoice | null> => {
+    if (!user) {
+      toast.error('Vous devez être connecté');
+      return null;
+    }
+
+    try {
+      // Update the invoice
+      const { data: updatedInvoice, error: invoiceError } = await supabase
+        .from('invoices')
+        .update({
+          template_id: invoice.templateId,
+          document_type: invoice.documentType,
+          invoice_number: invoice.invoiceNumber,
+          client_name: invoice.clientName,
+          client_website: invoice.clientWebsite,
+          client_tva: invoice.clientTVA,
+          payment_status: invoice.paymentStatus,
+          currency: invoice.currency,
+          invoice_date: invoice.date,
+          payment_method: invoice.paymentMethod,
+          note: invoice.note,
+          total: invoice.total,
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (invoiceError) throw invoiceError;
+
+      // Delete existing items and insert new ones
+      await supabase.from('invoice_items').delete().eq('invoice_id', id);
+
+      if (invoice.items.length > 0) {
+        const { error: itemsError } = await supabase
+          .from('invoice_items')
+          .insert(
+            invoice.items.map((item, idx) => ({
+              invoice_id: id,
+              designation: item.designation,
+              description: item.description,
+              price_ht: item.priceHT,
+              quantity: item.quantity || 1,
+              sort_order: idx,
+            }))
+          );
+
+        if (itemsError) throw itemsError;
+      }
+
+      await fetchInvoices();
+      return invoices.find((i) => i.id === id) || null;
+    } catch (error) {
+      console.error('Error updating invoice:', error);
+      toast.error('Erreur lors de la mise à jour');
+      return null;
+    }
+  };
+
   const deleteInvoice = async (id: string) => {
     try {
       const { error } = await supabase.from('invoices').delete().eq('id', id);
@@ -173,5 +235,5 @@ export const useInvoices = () => {
     return { totalInvoiced, unpaidInvoices, monthlyRevenue, totalDocuments: invoices.length };
   };
 
-  return { invoices, loading, addInvoice, deleteInvoice, getStats, refetch: fetchInvoices };
+  return { invoices, loading, addInvoice, updateInvoice, deleteInvoice, getStats, refetch: fetchInvoices };
 };
