@@ -1,5 +1,5 @@
-import { Invoice, DocumentTemplate, InvoiceItem } from '@/types/invoice';
-import oredyLogo from '@/assets/oredy-logo.png';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat } from '@/types/invoice';
+import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
 const documentTypeLabels = {
@@ -30,58 +30,100 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
         year: 'numeric',
       }).toUpperCase();
 
-  // Use template colors or defaults
-  const primaryColor = template?.primaryColor || '#0EA5E9';
-  const secondaryColor = template?.secondaryColor || '#14B8A6';
-  const headerBgColor = template?.headerBgColor || '#0c2d48';
-  const accentColor = template?.accentColor || '#1e3a5f';
+  // Use template values or defaults
+  const primaryColor = template?.primaryColor || '#10B981';
+  const secondaryColor = template?.secondaryColor || '#0EA5E9';
+  const headerBgColor = template?.headerBgColor || '#065F46';
+  const accentColor = template?.accentColor || '#059669';
   const showCurves = template?.showCurves ?? true;
   const showFooter = template?.showFooter ?? true;
   const signatureSize = template?.signatureSize || 120;
   const logoSize = template?.logoSize || 64;
-  const headerTitle = template?.headerTitle || 'OREDY TECHNOLOGIES';
-  const footerWebsite = template?.footerWebsite || 'www.oredytech.com';
+  const headerTitle = template?.headerTitle || 'FACELECT';
+  const footerWebsite = template?.footerWebsite || 'www.facelect.com';
   const footerPhone = template?.footerPhone || '+243 851 006 476';
-  const footerEmail = template?.footerEmail || 'contact@oredytech.com';
-  const logoUrl = template?.logoUrl || oredyLogo;
+  const footerEmail = template?.footerEmail || 'contact@facelect.com';
+  const logoUrl = template?.logoUrl || facelecLogo;
   const signatureUrl = template?.signatureUrl || ceoSignature;
+  const fontFamily = template?.fontFamily || 'Inter';
+  const paperFormat: PaperFormat = template?.paperFormat || 'A4';
+  const marginTop = template?.marginTop || 20;
+  const marginBottom = template?.marginBottom || 20;
+  const marginLeft = template?.marginLeft || 20;
+  const marginRight = template?.marginRight || 20;
+  const headerHeight = template?.headerHeight || 80;
+  const footerHeight = template?.footerHeight || 60;
+
+  // Get paper dimensions
+  const paper = PAPER_FORMATS[paperFormat];
+  const isReceipt = paper.category === 'receipt';
+  const isThermal = paperFormat === 'THERMAL_80' || paperFormat === 'THERMAL_57';
+
+  // Calculate pixel dimensions (1mm = 3.78px at 96dpi)
+  const mmToPx = 3.78;
+  const widthPx = paper.width * mmToPx;
+  const heightPx = paper.height * mmToPx;
+
+  // Responsive font sizes based on paper format
+  const baseFontSize = isThermal ? 10 : isReceipt ? 12 : 14;
+  const titleFontSize = isThermal ? 14 : isReceipt ? 18 : 48;
+  const headerTitleSize = isThermal ? 12 : isReceipt ? 16 : 30;
 
   return (
     <div
-      className="bg-white w-full max-w-[210mm] mx-auto shadow-2xl relative"
+      className="bg-white shadow-2xl relative overflow-hidden"
       style={{
-        fontFamily: 'Inter, sans-serif',
-        minHeight: '297mm',
+        fontFamily: `'${fontFamily}', sans-serif`,
+        width: `${widthPx}px`,
+        minHeight: `${heightPx}px`,
+        fontSize: `${baseFontSize}px`,
       }}
     >
       {/* Header */}
       <div
         className="relative overflow-hidden"
-        style={{ background: `linear-gradient(135deg, ${headerBgColor}, ${accentColor})` }}
+        style={{ 
+          background: `linear-gradient(135deg, ${headerBgColor}, ${accentColor})`,
+          minHeight: isThermal ? '40px' : `${headerHeight}px`,
+          padding: isThermal ? '8px' : `${marginTop * mmToPx * 0.5}px ${marginLeft * mmToPx}px`,
+        }}
       >
-        <div className="absolute -left-20 -top-20 w-40 h-40 bg-white/5 rounded-full" />
-        <div className="relative px-8 py-6">
-          <div className="flex items-center gap-4">
-            <div
-              className="p-2 rounded-lg"
-              style={{ backgroundColor: accentColor }}
+        {!isThermal && (
+          <div className="absolute -left-20 -top-20 w-40 h-40 bg-white/5 rounded-full" />
+        )}
+        <div className="relative flex items-center gap-2 md:gap-4" style={{ gap: isThermal ? '4px' : '16px' }}>
+          <div
+            className="rounded-lg flex-shrink-0"
+            style={{ 
+              backgroundColor: accentColor,
+              padding: isThermal ? '2px' : '8px',
+            }}
+          >
+            <img
+              src={logoUrl}
+              alt="Logo"
+              style={{ 
+                width: isThermal ? 24 : logoSize, 
+                height: isThermal ? 24 : logoSize 
+              }}
+              className="object-contain"
+            />
+          </div>
+          <div>
+            <h1 
+              className="font-bold text-white tracking-wide"
+              style={{ fontSize: `${headerTitleSize}px` }}
             >
-              <img
-                src={logoUrl}
-                alt="Logo"
-                style={{ width: logoSize, height: logoSize }}
-                className="object-contain"
-              />
-            </div>
-            <div>
-              <h1 className="text-3xl font-bold text-white tracking-wide">{headerTitle}</h1>
-              <p className="text-sm mt-1" style={{ color: `${primaryColor}80` }}>
+              {headerTitle}
+            </h1>
+            {!isThermal && (
+              <p className="mt-1 text-white/60" style={{ fontSize: `${baseFontSize * 0.8}px` }}>
                 {footerWebsite}
               </p>
-            </div>
+            )}
           </div>
         </div>
-        {showCurves && (
+        {showCurves && !isThermal && (
           <svg
             className="absolute bottom-0 left-0 w-full"
             height="20"
@@ -93,9 +135,16 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
         )}
       </div>
 
-      {/* Document Info */}
-      <div className="px-8 pt-8 pb-4 relative">
-        {showCurves && (
+      {/* Document Content */}
+      <div 
+        className="relative"
+        style={{ 
+          padding: isThermal 
+            ? '8px' 
+            : `${marginTop * mmToPx * 0.5}px ${marginRight * mmToPx}px ${marginBottom * mmToPx * 0.5}px ${marginLeft * mmToPx}px` 
+        }}
+      >
+        {showCurves && !isThermal && (
           <div className="absolute left-0 top-0 w-48 h-64 overflow-hidden pointer-events-none opacity-30">
             <svg viewBox="0 0 200 300" className="w-full h-full">
               <ellipse
@@ -110,150 +159,214 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
             </svg>
           </div>
         )}
-        <div className="flex justify-between items-start">
+
+        {/* Document Info */}
+        <div className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
           <div>
             <h2
-              className="text-5xl font-black tracking-tight"
-              style={{ color: primaryColor }}
+              className="font-black tracking-tight"
+              style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}
             >
               {documentTypeLabels[invoice.documentType || 'facture']}
             </h2>
-            <p className="text-lg text-gray-500 mt-1">
+            <p className="text-gray-500" style={{ fontSize: `${baseFontSize}px` }}>
               No. {invoice.invoiceNumber || '000001'}
             </p>
           </div>
-          <div className="text-right">
-            <p className="text-sm text-gray-500">Date:</p>
-            <p className="font-semibold">{formattedDate}</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Client Info */}
-      <div className="px-8 py-6 grid grid-cols-2 gap-8">
-        <div>
-          <p className="text-sm text-gray-500 mb-2">Client facturé:</p>
-          <p className="font-bold text-lg text-gray-900">{invoice.clientName || '-'}</p>
-          {invoice.clientWebsite && (
-            <p className="text-gray-600">{invoice.clientWebsite}</p>
+          {!isThermal && (
+            <div className="text-right">
+              <p className="text-gray-500" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Date:</p>
+              <p className="font-semibold" style={{ fontSize: `${baseFontSize}px` }}>{formattedDate}</p>
+            </div>
           )}
-          <p className="text-gray-600">No TVA : {invoice.clientTVA || '-'}</p>
         </div>
-        <div>
-          <p className="text-sm text-gray-500 mb-2">Détails du paiement :</p>
-          <p className="font-medium">
-            Statut : {invoice.paymentStatus === 'paid' ? 'Payé' : 'À Payer'}
-          </p>
-          <p className="font-medium">
-            Montant : {total} {invoice.currency || 'USD'}
-          </p>
-        </div>
-      </div>
 
-      {/* Items Table */}
-      <div className="px-8 py-4">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr style={{ backgroundColor: secondaryColor }}>
-              <th className="py-3 px-4 text-left font-semibold text-white rounded-tl-lg">
-                Désignation
-              </th>
-              <th className="py-3 px-4 text-center font-semibold text-white w-20">
-                Qté
-              </th>
-              <th className="py-3 px-4 text-right font-semibold text-white w-32 rounded-tr-lg">
-                Prix HT
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.length > 0 ? (
-              items.map((item, idx) => (
-                <tr key={item.id || idx} className="border-b border-gray-200">
-                  <td className="py-4 px-4">
-                    <p className="text-gray-900 font-medium">{item.designation}</p>
-                    {item.description && (
-                      <p className="text-sm text-gray-500 mt-1">{item.description}</p>
+        {/* Client Info */}
+        {!isThermal && (
+          <div className="grid grid-cols-2 gap-4 mb-6" style={{ marginBottom: isReceipt ? '12px' : '24px' }}>
+            <div>
+              <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Client facturé:</p>
+              <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{invoice.clientName || '-'}</p>
+              {invoice.clientWebsite && (
+                <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.clientWebsite}</p>
+              )}
+              <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>No TVA : {invoice.clientTVA || '-'}</p>
+            </div>
+            <div>
+              <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Détails du paiement :</p>
+              <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
+                Statut : {invoice.paymentStatus === 'paid' ? 'Payé' : 'À Payer'}
+              </p>
+              <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
+                Montant : {total} {invoice.currency || 'USD'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Thermal: compact client info */}
+        {isThermal && (
+          <div className="mb-2 border-b border-dashed border-gray-300 pb-2">
+            <p className="font-bold" style={{ fontSize: `${baseFontSize}px` }}>{invoice.clientName || '-'}</p>
+            <p style={{ fontSize: `${baseFontSize * 0.9}px` }}>{formattedDate}</p>
+          </div>
+        )}
+
+        {/* Items Table */}
+        <div style={{ marginBottom: isThermal ? '8px' : '16px' }}>
+          <table className="w-full border-collapse" style={{ fontSize: `${baseFontSize}px` }}>
+            <thead>
+              <tr style={{ backgroundColor: secondaryColor }}>
+                <th 
+                  className="text-left font-semibold text-white"
+                  style={{ 
+                    padding: isThermal ? '4px' : '12px 16px',
+                    borderTopLeftRadius: isThermal ? '0' : '8px',
+                  }}
+                >
+                  Désignation
+                </th>
+                {!isThermal && (
+                  <th className="text-center font-semibold text-white" style={{ padding: '12px 16px', width: '60px' }}>
+                    Qté
+                  </th>
+                )}
+                <th 
+                  className="text-right font-semibold text-white"
+                  style={{ 
+                    padding: isThermal ? '4px' : '12px 16px',
+                    width: isThermal ? '60px' : '100px',
+                    borderTopRightRadius: isThermal ? '0' : '8px',
+                  }}
+                >
+                  {isThermal ? 'Prix' : 'Prix HT'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.length > 0 ? (
+                items.map((item, idx) => (
+                  <tr key={item.id || idx} className="border-b border-gray-200">
+                    <td style={{ padding: isThermal ? '4px' : '16px' }}>
+                      <p className="text-gray-900 font-medium">{item.designation}</p>
+                      {item.description && !isThermal && (
+                        <p className="text-gray-500 mt-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{item.description}</p>
+                      )}
+                      {isThermal && <span className="text-gray-500"> x{item.quantity || 1}</span>}
+                    </td>
+                    {!isThermal && (
+                      <td className="text-center" style={{ padding: '16px' }}>{item.quantity || 1}</td>
                     )}
-                  </td>
-                  <td className="py-4 px-4 text-center">{item.quantity || 1}</td>
-                  <td className="py-4 px-4 text-right font-medium">
-                    {(item.priceHT * (item.quantity || 1)).toLocaleString()}
+                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : '16px' }}>
+                      {(item.priceHT * (item.quantity || 1)).toLocaleString()}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr className="border-b border-gray-200">
+                  <td className="text-gray-400 italic" colSpan={isThermal ? 2 : 3} style={{ padding: isThermal ? '4px' : '16px' }}>
+                    Aucune désignation
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr className="border-b border-gray-200">
-                <td className="py-4 px-4 text-gray-400 italic" colSpan={3}>
-                  Aucune désignation
+              )}
+            </tbody>
+            <tfoot>
+              <tr style={{ backgroundColor: secondaryColor }}>
+                <td 
+                  colSpan={isThermal ? 1 : 2} 
+                  className="text-right font-semibold text-white"
+                  style={{ 
+                    padding: isThermal ? '4px' : '12px 16px',
+                    borderBottomLeftRadius: isThermal ? '0' : '8px',
+                  }}
+                >
+                  Total
+                </td>
+                <td 
+                  className="text-right font-bold text-white"
+                  style={{ 
+                    padding: isThermal ? '4px' : '12px 16px',
+                    borderBottomRightRadius: isThermal ? '0' : '8px',
+                  }}
+                >
+                  {total.toLocaleString()} {invoice.currency || 'USD'}
                 </td>
               </tr>
-            )}
-          </tbody>
-          <tfoot>
-            <tr style={{ backgroundColor: secondaryColor }}>
-              <td colSpan={2} className="py-3 px-4 text-right font-semibold text-white rounded-bl-lg">
-                Total
-              </td>
-              <td className="py-3 px-4 text-right font-bold text-white rounded-br-lg">
-                {total.toLocaleString()} {invoice.currency || 'USD'}
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      {/* Payment Method & Note */}
-      <div className="px-8 py-6">
-        <p className="font-semibold mb-2">
-          Méthode de paiement: <span className="font-normal">{invoice.paymentMethod || '-'}</span>
-        </p>
-        {invoice.note && (
-          <div className="mt-4">
-            <p className="font-semibold">Note:</p>
-            <p className="text-gray-600 text-sm mt-1">{invoice.note}</p>
-          </div>
-        )}
-      </div>
-
-      {/* Signature */}
-      <div className="px-8 py-8 relative">
-        {showCurves && (
-          <div className="absolute right-0 bottom-0 w-48 h-48 overflow-hidden pointer-events-none opacity-30">
-            <svg viewBox="0 0 200 200" className="w-full h-full">
-              <ellipse
-                cx="220"
-                cy="100"
-                rx="120"
-                ry="150"
-                fill="none"
-                stroke={primaryColor}
-                strokeWidth="2"
-              />
-            </svg>
-          </div>
-        )}
-        <div className="flex justify-end">
-          <img
-            src={signatureUrl}
-            alt="Signature"
-            style={{ height: signatureSize }}
-            className="object-contain"
-          />
+            </tfoot>
+          </table>
         </div>
+
+        {/* Payment Method & Note */}
+        {!isThermal && (
+          <div style={{ marginBottom: '24px' }}>
+            <p className="font-semibold" style={{ fontSize: `${baseFontSize}px` }}>
+              Méthode de paiement: <span className="font-normal">{invoice.paymentMethod || '-'}</span>
+            </p>
+            {invoice.note && (
+              <div className="mt-4">
+                <p className="font-semibold">Note:</p>
+                <p className="text-gray-600 mt-1" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.note}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Signature */}
+        {!isThermal && (
+          <div className="relative" style={{ padding: '32px 0' }}>
+            {showCurves && (
+              <div className="absolute right-0 bottom-0 w-48 h-48 overflow-hidden pointer-events-none opacity-30">
+                <svg viewBox="0 0 200 200" className="w-full h-full">
+                  <ellipse
+                    cx="220"
+                    cy="100"
+                    rx="120"
+                    ry="150"
+                    fill="none"
+                    stroke={primaryColor}
+                    strokeWidth="2"
+                  />
+                </svg>
+              </div>
+            )}
+            <div className="flex justify-end">
+              <img
+                src={signatureUrl}
+                alt="Signature"
+                style={{ height: signatureSize }}
+                className="object-contain"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Footer */}
       {showFooter && (
         <div
-          className="px-8 py-4 text-center mt-auto"
-          style={{ backgroundColor: `${secondaryColor}15` }}
+          className="text-center mt-auto"
+          style={{ 
+            backgroundColor: `${secondaryColor}15`,
+            padding: isThermal ? '4px' : `${footerHeight * 0.3}px`,
+            minHeight: isThermal ? 'auto' : `${footerHeight}px`,
+          }}
         >
-          <p className="font-semibold" style={{ color: primaryColor }}>
+          <p className="font-semibold" style={{ color: primaryColor, fontSize: `${baseFontSize}px` }}>
             {footerWebsite}
           </p>
-          <p className="text-gray-600">{footerPhone}</p>
-          <p style={{ color: primaryColor }}>{footerEmail}</p>
+          {!isThermal && (
+            <>
+              <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{footerPhone}</p>
+              <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.9}px` }}>{footerEmail}</p>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Thermal: Tear line */}
+      {isThermal && (
+        <div className="border-t border-dashed border-gray-400 mt-2 pt-1 text-center">
+          <p className="text-gray-400" style={{ fontSize: '8px' }}>Merci de votre visite!</p>
         </div>
       )}
     </div>

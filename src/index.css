@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&family=Open+Sans:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap');
 
-/* Oredy Technologies Invoice System Design */
+/* FACELECT - Facture Électronique Design System */
 
 @layer base {
   :root {
@@ -17,38 +17,40 @@
     --popover: 0 0% 100%;
     --popover-foreground: 210 40% 12%;
 
-    /* Oredy Blue Theme */
-    --primary: 199 89% 48%;
+    /* FACELECT Green-Blue Gradient Theme */
+    --primary: 160 84% 39%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 210 40% 12%;
+    --secondary: 199 89% 48%;
+    --secondary-foreground: 0 0% 100%;
 
-    --muted: 210 30% 95%;
-    --muted-foreground: 210 20% 50%;
+    --muted: 160 20% 95%;
+    --muted-foreground: 160 15% 45%;
 
-    --accent: 199 100% 35%;
+    --accent: 199 100% 45%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 210 25% 88%;
-    --input: 210 25% 88%;
-    --ring: 199 89% 48%;
+    --border: 160 20% 88%;
+    --input: 160 20% 88%;
+    --ring: 160 84% 39%;
 
     --radius: 0.75rem;
 
-    /* Oredy Custom Colors */
-    --oredy-dark: 200 70% 15%;
-    --oredy-primary: 199 89% 48%;
-    --oredy-light: 195 80% 60%;
-    --oredy-accent: 187 85% 50%;
-    --oredy-gradient: linear-gradient(135deg, hsl(200 70% 15%) 0%, hsl(199 89% 30%) 100%);
+    /* FACELECT Custom Colors */
+    --facelect-primary: 160 84% 39%;
+    --facelect-secondary: 199 89% 48%;
+    --facelect-gradient-start: 199 89% 48%;
+    --facelect-gradient-end: 142 76% 45%;
+    --facelect-dark: 160 50% 20%;
+    --facelect-light: 160 70% 60%;
+    --facelect-accent: 175 80% 40%;
     
     /* Invoice specific */
-    --invoice-header: 200 70% 15%;
-    --invoice-table-header: 187 85% 50%;
+    --invoice-header: 160 50% 20%;
+    --invoice-table-header: 160 84% 39%;
     --invoice-border: 199 89% 48%;
     
     /* Status colors */
@@ -56,34 +58,35 @@
     --status-unpaid: 38 92% 50%;
     --status-overdue: 0 84% 60%;
 
-    --sidebar-background: 200 70% 15%;
+    /* Sidebar with gradient theme */
+    --sidebar-background: 160 50% 18%;
     --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 199 89% 48%;
+    --sidebar-primary: 160 84% 39%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 199 70% 25%;
+    --sidebar-accent: 160 50% 25%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 199 50% 25%;
-    --sidebar-ring: 199 89% 48%;
+    --sidebar-border: 160 40% 25%;
+    --sidebar-ring: 160 84% 39%;
   }
 
   .dark {
-    --background: 200 50% 8%;
+    --background: 160 30% 6%;
     --foreground: 0 0% 98%;
 
-    --card: 200 50% 12%;
+    --card: 160 30% 10%;
     --card-foreground: 0 0% 98%;
 
-    --popover: 200 50% 12%;
+    --popover: 160 30% 10%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 199 89% 48%;
+    --primary: 160 84% 39%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 200 40% 20%;
+    --secondary: 199 70% 35%;
     --secondary-foreground: 0 0% 98%;
 
-    --muted: 200 40% 18%;
-    --muted-foreground: 200 20% 60%;
+    --muted: 160 30% 15%;
+    --muted-foreground: 160 15% 55%;
 
     --accent: 199 80% 40%;
     --accent-foreground: 0 0% 100%;
@@ -91,9 +94,9 @@
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 98%;
 
-    --border: 200 40% 22%;
-    --input: 200 40% 22%;
-    --ring: 199 89% 48%;
+    --border: 160 30% 20%;
+    --input: 160 30% 20%;
+    --ring: 160 84% 39%;
   }
 }
 
@@ -109,13 +112,24 @@
 }
 
 @layer components {
+  .facelect-gradient {
+    background: linear-gradient(135deg, hsl(199 89% 48%) 0%, hsl(160 84% 39%) 50%, hsl(142 76% 45%) 100%);
+  }
+  
+  .facelect-gradient-text {
+    background: linear-gradient(135deg, hsl(199 89% 48%) 0%, hsl(160 84% 39%) 50%, hsl(142 76% 45%) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
   .invoice-gradient-header {
-    background: linear-gradient(135deg, hsl(var(--oredy-dark)) 0%, hsl(200 60% 25%) 100%);
+    background: linear-gradient(135deg, hsl(var(--facelect-dark)) 0%, hsl(var(--facelect-primary)) 100%);
   }
   
   .invoice-curve {
     position: absolute;
-    background: hsl(var(--oredy-primary) / 0.3);
+    background: hsl(var(--facelect-primary) / 0.3);
     border-radius: 50%;
     filter: blur(60px);
   }
@@ -124,23 +138,28 @@
     @apply bg-card rounded-xl p-6 border shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-1;
   }
   
-  .table-oredy {
+  .table-facelect {
     @apply w-full border-collapse;
   }
   
-  .table-oredy th {
-    @apply bg-[hsl(var(--oredy-accent))] text-white font-semibold py-3 px-4;
+  .table-facelect th {
+    @apply bg-primary text-primary-foreground font-semibold py-3 px-4;
   }
   
-  .table-oredy td {
+  .table-facelect td {
     @apply py-3 px-4 border-b border-border;
   }
   
-  .btn-oredy {
-    @apply bg-primary text-primary-foreground font-medium py-2 px-4 rounded-lg transition-all duration-200 hover:bg-[hsl(var(--oredy-accent))] hover:shadow-lg;
+  .btn-facelect {
+    @apply font-medium py-2 px-4 rounded-lg transition-all duration-200 text-white shadow-lg hover:shadow-xl hover:-translate-y-0.5;
+    background: linear-gradient(135deg, hsl(199 89% 48%) 0%, hsl(160 84% 39%) 100%);
   }
   
-  .input-oredy {
+  .btn-facelect:hover {
+    background: linear-gradient(135deg, hsl(199 89% 42%) 0%, hsl(160 84% 34%) 100%);
+  }
+  
+  .input-facelect {
     @apply w-full px-4 py-3 rounded-lg border border-border bg-background focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200 outline-none;
   }
   
@@ -157,6 +176,19 @@
   }
   
   .invoice-shadow {
-    box-shadow: 0 25px 50px -12px hsl(var(--oredy-dark) / 0.25);
+    box-shadow: 0 25px 50px -12px hsl(var(--facelect-dark) / 0.25);
+  }
+
+  /* Legacy support */
+  .btn-oredy {
+    @apply btn-facelect;
+  }
+  
+  .input-oredy {
+    @apply input-facelect;
+  }
+  
+  .table-oredy {
+    @apply table-facelect;
   }
 }

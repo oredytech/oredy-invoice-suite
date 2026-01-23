@@ -1,14 +1,15 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit, Trash2, Eye, Upload, Palette } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout } from 'lucide-react';
 import { toast } from 'sonner';
 import { useTemplates, DEFAULT_TEMPLATE } from '@/hooks/useTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
-import { DocumentTemplate, DocumentType } from '@/types/invoice';
+import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Select,
   SelectContent,
@@ -40,16 +41,16 @@ export default function Templates() {
   // Form state
   const [name, setName] = useState('');
   const [documentType, setDocumentType] = useState<DocumentType>('facture');
-  const [primaryColor, setPrimaryColor] = useState('#0EA5E9');
-  const [secondaryColor, setSecondaryColor] = useState('#14B8A6');
-  const [headerBgColor, setHeaderBgColor] = useState('#0c2d48');
-  const [accentColor, setAccentColor] = useState('#1e3a5f');
+  const [primaryColor, setPrimaryColor] = useState('#10B981');
+  const [secondaryColor, setSecondaryColor] = useState('#0EA5E9');
+  const [headerBgColor, setHeaderBgColor] = useState('#065F46');
+  const [accentColor, setAccentColor] = useState('#059669');
   const [showCurves, setShowCurves] = useState(true);
   const [showFooter, setShowFooter] = useState(true);
-  const [footerWebsite, setFooterWebsite] = useState('www.oredytech.com');
+  const [footerWebsite, setFooterWebsite] = useState('www.facelect.com');
   const [footerPhone, setFooterPhone] = useState('+243 851 006 476');
-  const [footerEmail, setFooterEmail] = useState('contact@oredytech.com');
-  const [headerTitle, setHeaderTitle] = useState('OREDY TECHNOLOGIES');
+  const [footerEmail, setFooterEmail] = useState('contact@facelect.com');
+  const [headerTitle, setHeaderTitle] = useState('FACELECT');
   const [customNumberPrefix, setCustomNumberPrefix] = useState('');
   const [nextInvoiceNumber, setNextInvoiceNumber] = useState(1);
   const [signatureSize, setSignatureSize] = useState(120);
@@ -57,6 +58,14 @@ export default function Templates() {
   const [logoUrl, setLogoUrl] = useState('');
   const [signatureUrl, setSignatureUrl] = useState('');
   const [isDefault, setIsDefault] = useState(false);
+  const [paperFormat, setPaperFormat] = useState<PaperFormat>('A4');
+  const [fontFamily, setFontFamily] = useState<FontFamily>('Inter');
+  const [marginTop, setMarginTop] = useState(20);
+  const [marginBottom, setMarginBottom] = useState(20);
+  const [marginLeft, setMarginLeft] = useState(20);
+  const [marginRight, setMarginRight] = useState(20);
+  const [headerHeight, setHeaderHeight] = useState(80);
+  const [footerHeight, setFooterHeight] = useState(60);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
@@ -64,16 +73,16 @@ export default function Templates() {
   const resetForm = () => {
     setName('');
     setDocumentType('facture');
-    setPrimaryColor('#0EA5E9');
-    setSecondaryColor('#14B8A6');
-    setHeaderBgColor('#0c2d48');
-    setAccentColor('#1e3a5f');
+    setPrimaryColor('#10B981');
+    setSecondaryColor('#0EA5E9');
+    setHeaderBgColor('#065F46');
+    setAccentColor('#059669');
     setShowCurves(true);
     setShowFooter(true);
-    setFooterWebsite('www.oredytech.com');
+    setFooterWebsite('www.facelect.com');
     setFooterPhone('+243 851 006 476');
-    setFooterEmail('contact@oredytech.com');
-    setHeaderTitle('OREDY TECHNOLOGIES');
+    setFooterEmail('contact@facelect.com');
+    setHeaderTitle('FACELECT');
     setCustomNumberPrefix('');
     setNextInvoiceNumber(1);
     setSignatureSize(120);
@@ -81,6 +90,14 @@ export default function Templates() {
     setLogoUrl('');
     setSignatureUrl('');
     setIsDefault(false);
+    setPaperFormat('A4');
+    setFontFamily('Inter');
+    setMarginTop(20);
+    setMarginBottom(20);
+    setMarginLeft(20);
+    setMarginRight(20);
+    setHeaderHeight(80);
+    setFooterHeight(60);
     setEditingTemplate(null);
   };
 
@@ -104,6 +121,14 @@ export default function Templates() {
     setLogoUrl(template.logoUrl || '');
     setSignatureUrl(template.signatureUrl || '');
     setIsDefault(template.isDefault);
+    setPaperFormat(template.paperFormat);
+    setFontFamily(template.fontFamily);
+    setMarginTop(template.marginTop);
+    setMarginBottom(template.marginBottom);
+    setMarginLeft(template.marginLeft);
+    setMarginRight(template.marginRight);
+    setHeaderHeight(template.headerHeight);
+    setFooterHeight(template.footerHeight);
     setEditingTemplate(template);
   };
 
@@ -122,7 +147,7 @@ export default function Templates() {
       return;
     }
 
-    const templateData = {
+    const templateData: Omit<DocumentTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
       name,
       documentType,
       primaryColor,
@@ -142,7 +167,14 @@ export default function Templates() {
       logoUrl,
       signatureUrl,
       isDefault,
-      paperFormat: 'A4',
+      paperFormat,
+      fontFamily,
+      marginTop,
+      marginBottom,
+      marginLeft,
+      marginRight,
+      headerHeight,
+      footerHeight,
     };
 
     if (editingTemplate) {
@@ -155,8 +187,8 @@ export default function Templates() {
     resetForm();
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (confirm(`Supprimer le modèle "${name}" ?`)) {
+  const handleDelete = async (id: string, templateName: string) => {
+    if (confirm(`Supprimer le modèle "${templateName}" ?`)) {
       await deleteTemplate(id);
     }
   };
@@ -202,10 +234,23 @@ export default function Templates() {
     logoUrl,
     signatureUrl,
     isDefault,
-    paperFormat: 'A4',
+    paperFormat,
+    fontFamily,
+    marginTop,
+    marginBottom,
+    marginLeft,
+    marginRight,
+    headerHeight,
+    footerHeight,
     createdAt: '',
     updatedAt: '',
   };
+
+  // Get paper formats based on document type
+  const availableFormats = Object.entries(PAPER_FORMATS).filter(([_, config]) => {
+    if (documentType === 'recu') return config.category === 'receipt';
+    return config.category === 'invoice';
+  });
 
   if (loading) {
     return (
@@ -219,55 +264,58 @@ export default function Templates() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Mes modèles</h1>
-          <p className="text-muted-foreground mt-1">
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Mes modèles</h1>
+          <p className="text-muted-foreground mt-1 text-sm md:text-base">
             Créez et personnalisez vos modèles de documents
           </p>
         </div>
-        <Button onClick={() => handleOpenEditor()} className="btn-oredy gap-2">
+        <Button onClick={() => handleOpenEditor()} className="btn-facelect gap-2">
           <Plus className="w-4 h-4" />
           Nouveau modèle
         </Button>
       </div>
 
       {/* Templates Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
         {templates.map((template) => (
           <div
             key={template.id}
             className="bg-card rounded-xl border shadow-sm overflow-hidden hover:shadow-lg transition-shadow"
           >
             <div
-              className="h-32 relative"
+              className="h-24 md:h-32 relative"
               style={{
                 background: `linear-gradient(135deg, ${template.headerBgColor}, ${template.accentColor})`,
               }}
             >
-              <div className="absolute inset-0 flex items-center justify-center">
-                <span className="text-white text-lg font-bold">{template.headerTitle}</span>
+              <div className="absolute inset-0 flex items-center justify-center p-2">
+                <span className="text-white text-sm md:text-lg font-bold text-center">{template.headerTitle}</span>
               </div>
               {template.isDefault && (
                 <span className="absolute top-2 right-2 bg-white/20 text-white text-xs px-2 py-1 rounded-full">
                   Par défaut
                 </span>
               )}
+              <span className="absolute bottom-2 left-2 bg-black/30 text-white text-xs px-2 py-1 rounded">
+                {PAPER_FORMATS[template.paperFormat]?.name || template.paperFormat}
+              </span>
             </div>
-            <div className="p-4">
-              <h3 className="font-semibold text-lg">{template.name}</h3>
+            <div className="p-3 md:p-4">
+              <h3 className="font-semibold text-base md:text-lg">{template.name}</h3>
               <p className="text-sm text-muted-foreground">
                 {documentTypeLabels[template.documentType]}
               </p>
               <div className="flex gap-2 mt-3">
                 <div
-                  className="w-6 h-6 rounded-full border-2 border-white shadow"
+                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
                   style={{ backgroundColor: template.primaryColor }}
                 />
                 <div
-                  className="w-6 h-6 rounded-full border-2 border-white shadow"
+                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
                   style={{ backgroundColor: template.secondaryColor }}
                 />
                 <div
-                  className="w-6 h-6 rounded-full border-2 border-white shadow"
+                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
                   style={{ backgroundColor: template.headerBgColor }}
                 />
               </div>
@@ -276,9 +324,9 @@ export default function Templates() {
                   variant="outline"
                   size="sm"
                   onClick={() => setPreviewTemplate(template)}
-                  className="flex-1"
+                  className="flex-1 text-xs md:text-sm"
                 >
-                  <Eye className="w-4 h-4 mr-1" />
+                  <Eye className="w-3 h-3 md:w-4 md:h-4 mr-1" />
                   Aperçu
                 </Button>
                 <Button
@@ -286,7 +334,7 @@ export default function Templates() {
                   size="sm"
                   onClick={() => handleOpenEditor(template)}
                 >
-                  <Edit className="w-4 h-4" />
+                  <Edit className="w-3 h-3 md:w-4 md:h-4" />
                 </Button>
                 <Button
                   variant="outline"
@@ -294,7 +342,7 @@ export default function Templates() {
                   onClick={() => handleDelete(template.id, template.name)}
                   className="text-destructive hover:text-destructive"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3 h-3 md:w-4 md:h-4" />
                 </Button>
               </div>
             </div>
@@ -305,7 +353,7 @@ export default function Templates() {
           <div className="col-span-full text-center py-16">
             <Palette className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
             <p className="text-muted-foreground">Aucun modèle personnalisé</p>
-            <Button onClick={() => handleOpenEditor()} className="btn-oredy mt-4">
+            <Button onClick={() => handleOpenEditor()} className="btn-facelect mt-4">
               Créer votre premier modèle
             </Button>
           </div>
@@ -314,330 +362,477 @@ export default function Templates() {
 
       {/* Template Editor Dialog */}
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
-        <DialogContent className="max-w-6xl max-h-[90vh] overflow-auto">
-          <DialogHeader>
-            <DialogTitle>
+        <DialogContent className="max-w-7xl max-h-[95vh] overflow-hidden p-0">
+          <DialogHeader className="p-4 md:p-6 pb-0">
+            <DialogTitle className="text-lg md:text-xl">
               {editingTemplate ? 'Modifier le modèle' : 'Créer un modèle'}
             </DialogTitle>
           </DialogHeader>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 p-4 md:p-6 pt-2">
             {/* Form */}
-            <div className="space-y-6 max-h-[70vh] overflow-auto pr-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Nom du modèle *</Label>
-                  <Input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Mon modèle"
-                    className="input-oredy"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label>Type de document</Label>
-                  <Select
-                    value={documentType}
-                    onValueChange={(v) => setDocumentType(v as DocumentType)}
-                  >
-                    <SelectTrigger className="input-oredy">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="facture">Facture</SelectItem>
-                      <SelectItem value="proforma">Proforma</SelectItem>
-                      <SelectItem value="recu">Reçu</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
+            <div className="max-h-[60vh] lg:max-h-[75vh] overflow-auto pr-2">
+              <Tabs defaultValue="general" className="w-full">
+                <TabsList className="grid w-full grid-cols-4 mb-4">
+                  <TabsTrigger value="general" className="text-xs md:text-sm">Général</TabsTrigger>
+                  <TabsTrigger value="colors" className="text-xs md:text-sm">Couleurs</TabsTrigger>
+                  <TabsTrigger value="layout" className="text-xs md:text-sm">Mise en page</TabsTrigger>
+                  <TabsTrigger value="footer" className="text-xs md:text-sm">Pied de page</TabsTrigger>
+                </TabsList>
 
-              {/* Branding */}
-              <div className="space-y-4">
-                <h4 className="font-semibold flex items-center gap-2">
-                  <Palette className="w-4 h-4" />
-                  Identité visuelle
-                </h4>
+                <TabsContent value="general" className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Nom du modèle *</Label>
+                      <Input
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Mon modèle"
+                        className="input-facelect"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Type de document</Label>
+                      <Select
+                        value={documentType}
+                        onValueChange={(v) => {
+                          setDocumentType(v as DocumentType);
+                          // Reset to appropriate format
+                          if (v === 'recu') setPaperFormat('A6');
+                          else setPaperFormat('A4');
+                        }}
+                      >
+                        <SelectTrigger className="input-facelect">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="facture">Facture</SelectItem>
+                          <SelectItem value="proforma">Proforma</SelectItem>
+                          <SelectItem value="recu">Reçu</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
 
-                <div className="space-y-2">
-                  <Label>Titre en-tête</Label>
-                  <Input
-                    value={headerTitle}
-                    onChange={(e) => setHeaderTitle(e.target.value)}
-                    placeholder="VOTRE ENTREPRISE"
-                    className="input-oredy"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Logo</Label>
-                    <input
-                      ref={logoInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleFileUpload(e, 'logo')}
+                    <Label>Titre en-tête</Label>
+                    <Input
+                      value={headerTitle}
+                      onChange={(e) => setHeaderTitle(e.target.value)}
+                      placeholder="VOTRE ENTREPRISE"
+                      className="input-facelect"
                     />
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => logoInputRef.current?.click()}
-                      disabled={uploading}
+                  </div>
+
+                  {/* Branding */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <Palette className="w-4 h-4" />
+                      Identité visuelle
+                    </h4>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Logo</Label>
+                        <input
+                          ref={logoInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, 'logo')}
+                        />
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => logoInputRef.current?.click()}
+                          disabled={uploading}
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          {logoUrl ? 'Changer' : 'Télécharger'}
+                        </Button>
+                        {logoUrl && (
+                          <img src={logoUrl} alt="Logo" className="h-12 object-contain mt-2" />
+                        )}
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Signature</Label>
+                        <input
+                          ref={signatureInputRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleFileUpload(e, 'signature')}
+                        />
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => signatureInputRef.current?.click()}
+                          disabled={uploading}
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          {signatureUrl ? 'Changer' : 'Télécharger'}
+                        </Button>
+                        {signatureUrl && (
+                          <img
+                            src={signatureUrl}
+                            alt="Signature"
+                            className="h-12 object-contain mt-2"
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Taille logo: {logoSize}px</Label>
+                        <Slider
+                          value={[logoSize]}
+                          onValueChange={(v) => setLogoSize(v[0])}
+                          min={32}
+                          max={128}
+                          step={8}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Taille signature: {signatureSize}px</Label>
+                        <Slider
+                          value={[signatureSize]}
+                          onValueChange={(v) => setSignatureSize(v[0])}
+                          min={64}
+                          max={200}
+                          step={8}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Numbering */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-semibold">Numérotation</h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Préfixe personnalisé</Label>
+                        <Input
+                          value={customNumberPrefix}
+                          onChange={(e) => setCustomNumberPrefix(e.target.value)}
+                          placeholder="FAC-2026-"
+                          className="input-facelect"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Prochain numéro</Label>
+                        <Input
+                          type="number"
+                          value={nextInvoiceNumber}
+                          onChange={(e) => setNextInvoiceNumber(Number(e.target.value))}
+                          min={1}
+                          className="input-facelect"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="colors" className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Couleur principale</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={primaryColor}
+                          onChange={(e) => setPrimaryColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={primaryColor}
+                          onChange={(e) => setPrimaryColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Couleur secondaire</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={secondaryColor}
+                          onChange={(e) => setSecondaryColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={secondaryColor}
+                          onChange={(e) => setSecondaryColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Fond en-tête</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={headerBgColor}
+                          onChange={(e) => setHeaderBgColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={headerBgColor}
+                          onChange={(e) => setHeaderBgColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Accent</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={accentColor}
+                          onChange={(e) => setAccentColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={accentColor}
+                          onChange={(e) => setAccentColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="layout" className="space-y-4">
+                  {/* Paper Format */}
+                  <div className="space-y-4">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <FileText className="w-4 h-4" />
+                      Format du papier
+                    </h4>
+                    <Select
+                      value={paperFormat}
+                      onValueChange={(v) => setPaperFormat(v as PaperFormat)}
                     >
-                      <Upload className="w-4 h-4 mr-2" />
-                      {logoUrl ? 'Changer' : 'Télécharger'}
-                    </Button>
-                    {logoUrl && (
-                      <img src={logoUrl} alt="Logo" className="h-12 object-contain mt-2" />
-                    )}
+                      <SelectTrigger className="input-facelect">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableFormats.map(([key, config]) => (
+                          <SelectItem key={key} value={key}>
+                            <div className="flex flex-col">
+                              <span>{config.name} ({config.width} x {config.height} mm)</span>
+                              <span className="text-xs text-muted-foreground">{config.description}</span>
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Signature</Label>
-                    <input
-                      ref={signatureInputRef}
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleFileUpload(e, 'signature')}
-                    />
-                    <Button
-                      variant="outline"
-                      className="w-full"
-                      onClick={() => signatureInputRef.current?.click()}
-                      disabled={uploading}
+
+                  {/* Font */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <Type className="w-4 h-4" />
+                      Police de caractères
+                    </h4>
+                    <Select
+                      value={fontFamily}
+                      onValueChange={(v) => setFontFamily(v as FontFamily)}
                     >
-                      <Upload className="w-4 h-4 mr-2" />
-                      {signatureUrl ? 'Changer' : 'Télécharger'}
-                    </Button>
-                    {signatureUrl && (
-                      <img
-                        src={signatureUrl}
-                        alt="Signature"
-                        className="h-12 object-contain mt-2"
-                      />
-                    )}
+                      <SelectTrigger className="input-facelect">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FONT_FAMILIES.map((font) => (
+                          <SelectItem key={font.value} value={font.value}>
+                            <span style={{ fontFamily: font.value }}>{font.label}</span>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                </div>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Taille logo: {logoSize}px</Label>
-                    <Slider
-                      value={[logoSize]}
-                      onValueChange={(v) => setLogoSize(v[0])}
-                      min={32}
-                      max={128}
-                      step={8}
-                    />
+                  {/* Margins */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-semibold flex items-center gap-2">
+                      <Layout className="w-4 h-4" />
+                      Marges (mm)
+                    </h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Haut: {marginTop}mm</Label>
+                        <Slider
+                          value={[marginTop]}
+                          onValueChange={(v) => setMarginTop(v[0])}
+                          min={5}
+                          max={50}
+                          step={5}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Bas: {marginBottom}mm</Label>
+                        <Slider
+                          value={[marginBottom]}
+                          onValueChange={(v) => setMarginBottom(v[0])}
+                          min={5}
+                          max={50}
+                          step={5}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Gauche: {marginLeft}mm</Label>
+                        <Slider
+                          value={[marginLeft]}
+                          onValueChange={(v) => setMarginLeft(v[0])}
+                          min={5}
+                          max={50}
+                          step={5}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Droite: {marginRight}mm</Label>
+                        <Slider
+                          value={[marginRight]}
+                          onValueChange={(v) => setMarginRight(v[0])}
+                          min={5}
+                          max={50}
+                          step={5}
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Taille signature: {signatureSize}px</Label>
-                    <Slider
-                      value={[signatureSize]}
-                      onValueChange={(v) => setSignatureSize(v[0])}
-                      min={64}
-                      max={200}
-                      step={8}
-                    />
-                  </div>
-                </div>
-              </div>
 
-              {/* Colors */}
-              <div className="space-y-4">
-                <h4 className="font-semibold">Couleurs</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Couleur principale</Label>
-                    <div className="flex gap-2">
-                      <input
-                        type="color"
-                        value={primaryColor}
-                        onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="w-12 h-10 rounded cursor-pointer"
-                      />
+                  {/* Heights */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-semibold">Hauteurs des zones</h4>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label>Hauteur en-tête: {headerHeight}px</Label>
+                        <Slider
+                          value={[headerHeight]}
+                          onValueChange={(v) => setHeaderHeight(v[0])}
+                          min={40}
+                          max={150}
+                          step={10}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Hauteur pied de page: {footerHeight}px</Label>
+                        <Slider
+                          value={[footerHeight]}
+                          onValueChange={(v) => setFooterHeight(v[0])}
+                          min={30}
+                          max={100}
+                          step={10}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Options */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <h4 className="font-semibold">Options visuelles</h4>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <Label>Afficher les courbes décoratives</Label>
+                        <Switch checked={showCurves} onCheckedChange={setShowCurves} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Label>Afficher le pied de page</Label>
+                        <Switch checked={showFooter} onCheckedChange={setShowFooter} />
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <Label>Modèle par défaut pour ce type</Label>
+                        <Switch checked={isDefault} onCheckedChange={setIsDefault} />
+                      </div>
+                    </div>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="footer" className="space-y-4">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Site web</Label>
                       <Input
-                        value={primaryColor}
-                        onChange={(e) => setPrimaryColor(e.target.value)}
-                        className="input-oredy flex-1"
+                        value={footerWebsite}
+                        onChange={(e) => setFooterWebsite(e.target.value)}
+                        className="input-facelect"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Téléphone</Label>
+                      <Input
+                        value={footerPhone}
+                        onChange={(e) => setFooterPhone(e.target.value)}
+                        className="input-facelect"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Email</Label>
+                      <Input
+                        value={footerEmail}
+                        onChange={(e) => setFooterEmail(e.target.value)}
+                        className="input-facelect"
                       />
                     </div>
                   </div>
-                  <div className="space-y-2">
-                    <Label>Couleur secondaire</Label>
-                    <div className="flex gap-2">
-                      <input
-                        type="color"
-                        value={secondaryColor}
-                        onChange={(e) => setSecondaryColor(e.target.value)}
-                        className="w-12 h-10 rounded cursor-pointer"
-                      />
-                      <Input
-                        value={secondaryColor}
-                        onChange={(e) => setSecondaryColor(e.target.value)}
-                        className="input-oredy flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Fond en-tête</Label>
-                    <div className="flex gap-2">
-                      <input
-                        type="color"
-                        value={headerBgColor}
-                        onChange={(e) => setHeaderBgColor(e.target.value)}
-                        className="w-12 h-10 rounded cursor-pointer"
-                      />
-                      <Input
-                        value={headerBgColor}
-                        onChange={(e) => setHeaderBgColor(e.target.value)}
-                        className="input-oredy flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Accent</Label>
-                    <div className="flex gap-2">
-                      <input
-                        type="color"
-                        value={accentColor}
-                        onChange={(e) => setAccentColor(e.target.value)}
-                        className="w-12 h-10 rounded cursor-pointer"
-                      />
-                      <Input
-                        value={accentColor}
-                        onChange={(e) => setAccentColor(e.target.value)}
-                        className="input-oredy flex-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+                </TabsContent>
+              </Tabs>
 
-              {/* Footer */}
-              <div className="space-y-4">
-                <h4 className="font-semibold">Pied de page</h4>
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label>Site web</Label>
-                    <Input
-                      value={footerWebsite}
-                      onChange={(e) => setFooterWebsite(e.target.value)}
-                      className="input-oredy"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Téléphone</Label>
-                    <Input
-                      value={footerPhone}
-                      onChange={(e) => setFooterPhone(e.target.value)}
-                      className="input-oredy"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Email</Label>
-                    <Input
-                      value={footerEmail}
-                      onChange={(e) => setFooterEmail(e.target.value)}
-                      className="input-oredy"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Numbering */}
-              <div className="space-y-4">
-                <h4 className="font-semibold">Numérotation</h4>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Préfixe personnalisé</Label>
-                    <Input
-                      value={customNumberPrefix}
-                      onChange={(e) => setCustomNumberPrefix(e.target.value)}
-                      placeholder="FAC-2024-"
-                      className="input-oredy"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Prochain numéro</Label>
-                    <Input
-                      type="number"
-                      value={nextInvoiceNumber}
-                      onChange={(e) => setNextInvoiceNumber(Number(e.target.value))}
-                      min={1}
-                      className="input-oredy"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Options */}
-              <div className="space-y-4">
-                <h4 className="font-semibold">Options</h4>
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <Label>Afficher les courbes décoratives</Label>
-                    <Switch checked={showCurves} onCheckedChange={setShowCurves} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Label>Afficher le pied de page</Label>
-                    <Switch checked={showFooter} onCheckedChange={setShowFooter} />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Label>Modèle par défaut pour ce type</Label>
-                    <Switch checked={isDefault} onCheckedChange={setIsDefault} />
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex gap-3 pt-4 border-t">
+              <div className="flex gap-3 pt-4 mt-4 border-t">
                 <Button variant="outline" onClick={() => setShowEditor(false)} className="flex-1">
                   Annuler
                 </Button>
-                <Button onClick={handleSave} className="flex-1 btn-oredy">
+                <Button onClick={handleSave} className="flex-1 btn-facelect">
                   {editingTemplate ? 'Mettre à jour' : 'Créer'}
                 </Button>
               </div>
             </div>
 
             {/* Preview */}
-            <div className="bg-muted/50 rounded-xl p-4 overflow-auto max-h-[70vh]">
+            <div className="hidden lg:block bg-muted/50 rounded-xl p-4 overflow-auto max-h-[75vh]">
               <p className="text-sm text-muted-foreground mb-4 text-center">Aperçu en temps réel</p>
-              <div className="transform scale-[0.45] origin-top">
-                <InvoicePreview
-                  invoice={{
-                    documentType,
-                    invoiceNumber: `${customNumberPrefix}${String(nextInvoiceNumber).padStart(6, '0')}`,
-                    clientName: 'Client Exemple',
-                    clientWebsite: 'www.exemple.com',
-                    clientTVA: 'TVA123456',
-                    paymentStatus: 'unpaid',
-                    currency: 'USD',
-                    date: new Date().toISOString().split('T')[0],
-                    paymentMethod: 'Virement bancaire',
-                    note: 'Note exemple pour le document',
-                    total: 1500,
-                    items: [
-                      {
-                        id: '1',
-                        designation: 'Service exemple',
-                        description: 'Description détaillée du service',
-                        priceHT: 1000,
-                        quantity: 1,
-                        sortOrder: 0,
-                      },
-                      {
-                        id: '2',
-                        designation: 'Autre service',
-                        priceHT: 500,
-                        quantity: 1,
-                        sortOrder: 1,
-                      },
-                    ],
+              <div className="flex justify-center">
+                <div 
+                  className="transform origin-top"
+                  style={{ 
+                    transform: `scale(${Math.min(0.5, 400 / PAPER_FORMATS[paperFormat].width)})` 
                   }}
-                  template={currentTemplatePreview}
-                />
+                >
+                  <InvoicePreview
+                    invoice={{
+                      documentType,
+                      invoiceNumber: `${customNumberPrefix}${String(nextInvoiceNumber).padStart(6, '0')}`,
+                      clientName: 'Client Exemple',
+                      clientWebsite: 'www.exemple.com',
+                      clientTVA: 'TVA123456',
+                      paymentStatus: 'unpaid',
+                      currency: 'USD',
+                      date: new Date().toISOString().split('T')[0],
+                      paymentMethod: 'Virement bancaire',
+                      note: 'Note exemple pour le document',
+                      total: 1500,
+                      items: [
+                        {
+                          id: '1',
+                          designation: 'Service exemple',
+                          description: 'Description détaillée du service',
+                          priceHT: 1000,
+                          quantity: 1,
+                          sortOrder: 0,
+                        },
+                        {
+                          id: '2',
+                          designation: 'Autre service',
+                          priceHT: 500,
+                          quantity: 1,
+                          sortOrder: 1,
+                        },
+                      ],
+                    }}
+                    template={currentTemplatePreview}
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -651,22 +846,29 @@ export default function Templates() {
             <DialogTitle>Aperçu - {previewTemplate?.name}</DialogTitle>
           </DialogHeader>
           {previewTemplate && (
-            <div className="transform scale-[0.65] origin-top">
-              <InvoicePreview
-                invoice={{
-                  documentType: previewTemplate.documentType,
-                  invoiceNumber: `${previewTemplate.customNumberPrefix}${String(previewTemplate.nextInvoiceNumber).padStart(6, '0')}`,
-                  clientName: 'Client Exemple',
-                  paymentStatus: 'paid',
-                  currency: 'USD',
-                  total: 2500,
-                  items: [
-                    { id: '1', designation: 'Service 1', priceHT: 1500, quantity: 1, sortOrder: 0 },
-                    { id: '2', designation: 'Service 2', priceHT: 1000, quantity: 1, sortOrder: 1 },
-                  ],
+            <div className="flex justify-center">
+              <div 
+                className="transform origin-top"
+                style={{ 
+                  transform: `scale(${Math.min(0.65, 500 / PAPER_FORMATS[previewTemplate.paperFormat].width)})` 
                 }}
-                template={previewTemplate}
-              />
+              >
+                <InvoicePreview
+                  invoice={{
+                    documentType: previewTemplate.documentType,
+                    invoiceNumber: `${previewTemplate.customNumberPrefix}${String(previewTemplate.nextInvoiceNumber).padStart(6, '0')}`,
+                    clientName: 'Client Exemple',
+                    paymentStatus: 'paid',
+                    currency: 'USD',
+                    total: 2500,
+                    items: [
+                      { id: '1', designation: 'Service 1', priceHT: 1500, quantity: 1, sortOrder: 0 },
+                      { id: '2', designation: 'Service 2', priceHT: 1000, quantity: 1, sortOrder: 1 },
+                    ],
+                  }}
+                  template={previewTemplate}
+                />
+              </div>
             </div>
           )}
         </DialogContent>

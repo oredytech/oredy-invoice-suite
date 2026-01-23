@@ -4,7 +4,7 @@ import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X } from 'lu
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
-import oredyLogo from '@/assets/oredy-logo.png';
+import facelecLogo from '@/assets/facelect-logo.png';
 
 const navItems = [
   { path: '/', label: 'Tableau de bord', icon: LayoutDashboard },
@@ -25,14 +25,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
       {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 bg-sidebar text-sidebar-foreground border-b border-sidebar-border">
+      <div className="lg:hidden flex items-center justify-between p-4 facelect-gradient text-white border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-white/10">
-            <img src={oredyLogo} alt="Oredy" className="w-8 h-8 object-contain" />
+            <img src={facelecLogo} alt="FACELECT" className="w-8 h-8 object-contain" />
           </div>
           <div>
-            <h1 className="font-bold text-base text-white">OREDY</h1>
-            <p className="text-[10px] text-sidebar-foreground/70">Technologies</p>
+            <h1 className="font-bold text-base text-white facelect-gradient-text bg-white px-1 rounded">FACELECT</h1>
+            <p className="text-[10px] text-white/70">Facture Électronique</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -41,7 +41,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             variant="ghost"
             size="icon"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="text-white hover:bg-sidebar-accent"
+            className="text-white hover:bg-white/10"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </Button>
@@ -55,14 +55,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
             className="absolute left-0 top-0 bottom-0 w-64 bg-sidebar text-sidebar-foreground flex flex-col shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-6 border-b border-sidebar-border">
+            <div className="p-6 border-b border-sidebar-border facelect-gradient">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-white/10">
-                  <img src={oredyLogo} alt="Oredy" className="w-10 h-10 object-contain" />
+                  <img src={facelecLogo} alt="FACELECT" className="w-10 h-10 object-contain" />
                 </div>
                 <div>
-                  <h1 className="font-bold text-lg text-white">OREDY</h1>
-                  <p className="text-xs text-sidebar-foreground/70">Technologies</p>
+                  <h1 className="font-bold text-lg text-white">FACELECT</h1>
+                  <p className="text-xs text-white/70">Facture Électronique</p>
                 </div>
               </div>
             </div>
@@ -109,7 +109,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
 
             <div className="p-4 border-t border-sidebar-border text-center text-xs text-sidebar-foreground/60">
-              <p>www.oredytech.com</p>
+              <p>www.facelect.com</p>
               <p>+243 851 006 476</p>
             </div>
           </div>
@@ -118,14 +118,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col shadow-xl">
-        <div className="p-6 border-b border-sidebar-border">
+        <div className="p-6 border-b border-sidebar-border facelect-gradient">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-white/10">
-              <img src={oredyLogo} alt="Oredy" className="w-10 h-10 object-contain" />
+              <img src={facelecLogo} alt="FACELECT" className="w-10 h-10 object-contain" />
             </div>
             <div>
-              <h1 className="font-bold text-lg text-white">OREDY</h1>
-              <p className="text-xs text-sidebar-foreground/70">Technologies</p>
+              <h1 className="font-bold text-lg text-white">FACELECT</h1>
+              <p className="text-xs text-white/70">Facture Électronique</p>
             </div>
           </div>
         </div>
@@ -169,7 +169,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
 
         <div className="p-4 border-t border-sidebar-border text-center text-xs text-sidebar-foreground/60">
-          <p>www.oredytech.com</p>
+          <p>www.facelect.com</p>
           <p>+243 851 006 476</p>
         </div>
       </aside>
