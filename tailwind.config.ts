@@ -63,6 +63,13 @@ export default {
           light: "hsl(var(--oredy-light))",
           accent: "hsl(var(--oredy-accent))",
         },
+        facelect: {
+          blue: "hsl(199 89% 48%)",
+          green: "hsl(160 84% 39%)",
+          teal: "hsl(175 80% 40%)",
+          dark: "hsl(160 50% 20%)",
+          light: "hsl(160 70% 60%)",
+        },
         status: {
           paid: "hsl(var(--status-paid))",
           unpaid: "hsl(var(--status-unpaid))",

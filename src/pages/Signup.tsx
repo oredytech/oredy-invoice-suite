@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
-import oredyLogo from '@/assets/oredy-logo.png';
+import facelctLogo from '@/assets/facelect-logo.png';
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -33,7 +33,7 @@ export default function Signup() {
     const { error } = await signUp(email, password);
 
     if (error) {
-      toast.error(error.message || 'Erreur lors de l\'inscription');
+      toast.error(error.message || "Erreur lors de l'inscription");
     } else {
       toast.success('Compte créé avec succès !');
       navigate('/');
@@ -43,15 +43,15 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-oredy-dark via-oredy-medium to-oredy-accent p-4">
+    <div className="min-h-screen flex items-center justify-center bg-facelect-gradient p-4">
       <div className="w-full max-w-md">
-        <div className="bg-card rounded-2xl shadow-2xl p-8 border border-border/50">
+        <div className="bg-card rounded-2xl shadow-2xl p-8 border border-border/50 backdrop-blur-sm">
           <div className="flex flex-col items-center mb-8">
-            <div className="p-3 rounded-xl bg-oredy-dark mb-4">
-              <img src={oredyLogo} alt="Oredy" className="w-16 h-16 object-contain" />
+            <div className="p-4 rounded-2xl bg-gradient-to-br from-facelect-blue to-facelect-green mb-4 shadow-lg">
+              <img src={facelctLogo} alt="FACELECT" className="w-16 h-16 object-contain" />
             </div>
             <h1 className="text-2xl font-bold text-foreground">Créer un compte</h1>
-            <p className="text-muted-foreground mt-1">Rejoignez Oredy Technologies</p>
+            <p className="text-muted-foreground mt-1">Rejoignez FACELECT</p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -63,7 +63,7 @@ export default function Signup() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="votre@email.com"
-                className="input-oredy"
+                className="input-facelect"
                 required
               />
             </div>
@@ -76,7 +76,7 @@ export default function Signup() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="input-oredy"
+                className="input-facelect"
                 required
               />
             </div>
@@ -89,26 +89,26 @@ export default function Signup() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••"
-                className="input-oredy"
+                className="input-facelect"
                 required
               />
             </div>
 
-            <Button type="submit" className="w-full btn-oredy py-6" disabled={loading}>
+            <Button type="submit" className="w-full btn-facelect py-6" disabled={loading}>
               {loading ? 'Création...' : 'Créer mon compte'}
             </Button>
           </form>
 
           <p className="text-center text-sm text-muted-foreground mt-6">
             Déjà un compte ?{' '}
-            <Link to="/login" className="text-primary hover:underline font-medium">
+            <Link to="/login" className="text-facelect-blue hover:underline font-medium">
               Se connecter
             </Link>
           </p>
         </div>
 
         <p className="text-center text-xs text-white/60 mt-6">
-          © {new Date().getFullYear()} Oredy Technologies
+          © {new Date().getFullYear()} FACELECT - Facture Électronique
         </p>
       </div>
     </div>

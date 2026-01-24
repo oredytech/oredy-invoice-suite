@@ -13,6 +13,7 @@ import CreateInvoice from "@/pages/CreateInvoice";
 import EditInvoice from "@/pages/EditInvoice";
 import History from "@/pages/History";
 import Templates from "@/pages/Templates";
+import Settings from "@/pages/Settings";
 import NotFound from "@/pages/NotFound";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
@@ -75,6 +76,16 @@ function App() {
                   <ProtectedRoute>
                     <AppLayout>
                       <Templates />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/settings"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Settings />
                     </AppLayout>
                   </ProtectedRoute>
                 }

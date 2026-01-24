@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -11,6 +11,7 @@ const navItems = [
   { path: '/create', label: 'Créer un document', icon: FilePlus },
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
+  { path: '/settings', label: 'Paramètres', icon: Settings },
 ];
 
 interface AppLayoutProps {

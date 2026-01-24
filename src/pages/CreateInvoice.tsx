@@ -119,7 +119,9 @@ export default function CreateInvoice() {
         i.id === id
           ? {
               ...i,
-              [field]: field === 'priceHT' || field === 'quantity' ? Number(value) : value,
+              [field]: field === 'priceHT' || field === 'quantity' 
+                ? (value === '' ? 0 : Number(value)) 
+                : value,
             }
           : i
       )
@@ -193,12 +195,12 @@ export default function CreateInvoice() {
     }
   };
 
-  const shareMessage = `Bonjour ${clientName},\n\nFacture N° ${invoiceNumber} - ${total} ${currency}\n\nOredy Technologies`;
+  const shareMessage = `Bonjour ${clientName},\n\nDocument N° ${invoiceNumber}\nMontant: ${total.toLocaleString()} ${currency}\n\nConsultez et téléchargez votre document sur FACELECT.\n\nCordialement,\nFACELECT - Facture Électronique`;
   const shareWhatsApp = () =>
     window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank');
   const shareEmail = () =>
     window.open(
-      `mailto:?subject=Facture N° ${invoiceNumber}&body=${encodeURIComponent(shareMessage)}`,
+      `mailto:?subject=Document N° ${invoiceNumber} - FACELECT&body=${encodeURIComponent(shareMessage)}`,
       '_blank'
     );
   const shareTelegram = () =>
@@ -373,50 +375,56 @@ export default function CreateInvoice() {
               </Button>
             </div>
             {items.map((item, idx) => (
-              <div key={item.id} className="space-y-2 p-4 border rounded-lg bg-muted/30">
-                <div className="flex gap-3 items-start">
+              <div key={item.id} className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex-1 space-y-2">
                     <Input
                       value={item.designation}
                       onChange={(e) => updateItem(item.id, 'designation', e.target.value)}
                       placeholder={`Désignation ${idx + 1}`}
-                      className="input-oredy"
+                      className="input-facelect"
                     />
                     <Textarea
                       value={item.description || ''}
                       onChange={(e) => updateItem(item.id, 'description', e.target.value)}
                       placeholder="Description détaillée (optionnel)"
-                      className="input-oredy min-h-[60px] text-sm"
+                      className="input-facelect min-h-[60px] text-sm"
                     />
                   </div>
-                  <div className="flex flex-col gap-2">
-                    <Input
-                      type="number"
-                      value={item.quantity || 1}
-                      onChange={(e) => updateItem(item.id, 'quantity', e.target.value)}
-                      placeholder="Qté"
-                      className="input-oredy w-20"
-                      min={1}
-                    />
-                    <Input
-                      type="number"
-                      value={item.priceHT || ''}
-                      onChange={(e) => updateItem(item.id, 'priceHT', e.target.value)}
-                      placeholder="Prix"
-                      className="input-oredy w-28"
-                    />
+                  <div className="flex flex-row sm:flex-col gap-2 items-center sm:items-end">
+                    <div className="flex-1 sm:flex-none w-full sm:w-auto">
+                      <Label className="text-xs text-muted-foreground sm:hidden mb-1 block">Qté</Label>
+                      <Input
+                        type="number"
+                        value={item.quantity === 0 ? '' : item.quantity}
+                        onChange={(e) => updateItem(item.id, 'quantity', e.target.value)}
+                        placeholder="Qté"
+                        className="input-facelect w-full sm:w-20 text-center"
+                        min={1}
+                      />
+                    </div>
+                    <div className="flex-1 sm:flex-none w-full sm:w-auto">
+                      <Label className="text-xs text-muted-foreground sm:hidden mb-1 block">Prix</Label>
+                      <Input
+                        type="number"
+                        value={item.priceHT === 0 ? '' : item.priceHT}
+                        onChange={(e) => updateItem(item.id, 'priceHT', e.target.value)}
+                        placeholder="Prix"
+                        className="input-facelect w-full sm:w-28"
+                      />
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removeItem(item.id)}
+                      disabled={items.length === 1}
+                      className="text-destructive shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeItem(item.id)}
-                    disabled={items.length === 1}
-                    className="text-destructive"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
                 </div>
-                <div className="text-right text-sm text-muted-foreground">
+                <div className="text-right text-sm text-muted-foreground pt-2 border-t border-border/50">
                   Sous-total: {((item.priceHT || 0) * (item.quantity || 1)).toLocaleString()}{' '}
                   {currency}
                 </div>

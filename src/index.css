@@ -112,6 +112,10 @@
 }
 
 @layer components {
+  .bg-facelect-gradient {
+    background: linear-gradient(135deg, hsl(199 89% 48%) 0%, hsl(160 84% 39%) 50%, hsl(142 76% 45%) 100%);
+  }
+  
   .facelect-gradient {
     background: linear-gradient(135deg, hsl(199 89% 48%) 0%, hsl(160 84% 39%) 50%, hsl(142 76% 45%) 100%);
   }
