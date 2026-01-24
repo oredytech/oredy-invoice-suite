@@ -2,29 +2,37 @@ import { Link } from 'react-router-dom';
 import { DollarSign, AlertCircle, TrendingUp, FileText } from 'lucide-react';
 import { useInvoices } from '@/hooks/useInvoices';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-
 const COLORS = ['#10B981', '#0EA5E9', '#F59E0B'];
-
 export default function Dashboard() {
-  const { invoices, loading, getStats } = useInvoices();
+  const {
+    invoices,
+    loading,
+    getStats
+  } = useInvoices();
   const stats = getStats();
-
-  const recentInvoices = [...invoices]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-    .slice(0, 5);
+  const recentInvoices = [...invoices].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
 
   // Document type distribution
-  const typeData = [
-    { name: 'Factures', value: invoices.filter(i => i.documentType === 'facture').length },
-    { name: 'Proforma', value: invoices.filter(i => i.documentType === 'proforma').length },
-    { name: 'Reçus', value: invoices.filter(i => i.documentType === 'recu').length },
-  ].filter(d => d.value > 0);
+  const typeData = [{
+    name: 'Factures',
+    value: invoices.filter(i => i.documentType === 'facture').length
+  }, {
+    name: 'Proforma',
+    value: invoices.filter(i => i.documentType === 'proforma').length
+  }, {
+    name: 'Reçus',
+    value: invoices.filter(i => i.documentType === 'recu').length
+  }].filter(d => d.value > 0);
 
   // Monthly revenue (last 6 months)
-  const monthlyData = Array.from({ length: 6 }, (_, i) => {
+  const monthlyData = Array.from({
+    length: 6
+  }, (_, i) => {
     const date = new Date();
     date.setMonth(date.getMonth() - (5 - i));
-    const month = date.toLocaleDateString('fr-FR', { month: 'short' });
+    const month = date.toLocaleDateString('fr-FR', {
+      month: 'short'
+    });
     const year = date.getFullYear();
     const monthInvoices = invoices.filter(inv => {
       const invDate = new Date(inv.date);
@@ -33,20 +41,15 @@ export default function Dashboard() {
     return {
       name: month,
       revenus: monthInvoices.filter(i => i.paymentStatus === 'paid').reduce((sum, i) => sum + i.total, 0),
-      impayés: monthInvoices.filter(i => i.paymentStatus === 'unpaid').reduce((sum, i) => sum + i.total, 0),
+      impayés: monthInvoices.filter(i => i.paymentStatus === 'unpaid').reduce((sum, i) => sum + i.total, 0)
     };
   });
-
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
+    return <div className="flex items-center justify-center h-64">
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+      </div>;
   }
-
-  return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in">
+  return <div className="space-y-6 md:space-y-8 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Tableau de bord</h1>
@@ -61,20 +64,29 @@ export default function Dashboard() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
-        {[
-          { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()} USD`, icon: DollarSign },
-          { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()} USD`, icon: AlertCircle },
-          { title: 'Revenus Mensuels', value: `${stats.monthlyRevenue.toLocaleString()} USD`, icon: TrendingUp },
-          { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText },
-        ].map((stat) => (
-          <div key={stat.title} className="stat-card">
+        {[{
+        title: 'Total Facturé',
+        value: `${stats.totalInvoiced.toLocaleString()} USD`,
+        icon: DollarSign
+      }, {
+        title: 'Impayées',
+        value: `${stats.unpaidInvoices.toLocaleString()} USD`,
+        icon: AlertCircle
+      }, {
+        title: 'Revenus Mensuels',
+        value: `${stats.monthlyRevenue.toLocaleString()} USD`,
+        icon: TrendingUp
+      }, {
+        title: 'Documents',
+        value: stats.totalDocuments.toString(),
+        icon: FileText
+      }].map(stat => <div key={stat.title} className="stat-card px-0">
             <div className="p-2 md:p-3 rounded-xl bg-primary/10 text-primary w-fit mb-2 md:mb-4">
               <stat.icon className="w-4 h-4 md:w-6 md:h-6" />
             </div>
             <p className="text-xs md:text-sm font-medium text-muted-foreground mb-1">{stat.title}</p>
             <p className="text-lg md:text-2xl font-bold text-foreground">{stat.value}</p>
-          </div>
-        ))}
+          </div>)}
       </div>
 
       {/* Charts */}
@@ -97,23 +109,17 @@ export default function Dashboard() {
         {/* Document Type Distribution */}
         <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6">
           <h2 className="text-lg font-semibold mb-4">Répartition par type</h2>
-          {typeData.length > 0 ? (
-            <ResponsiveContainer width="100%" height={250}>
+          {typeData.length > 0 ? <ResponsiveContainer width="100%" height={250}>
               <PieChart>
                 <Pie data={typeData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value" label>
-                  {typeData.map((_, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
+                  {typeData.map((_, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
                 </Pie>
                 <Tooltip />
                 <Legend />
               </PieChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="h-[250px] flex items-center justify-center text-muted-foreground">
+            </ResponsiveContainer> : <div className="h-[250px] flex items-center justify-center text-muted-foreground">
               Aucun document créé
-            </div>
-          )}
+            </div>}
         </div>
       </div>
 
@@ -124,8 +130,7 @@ export default function Dashboard() {
           <Link to="/history" className="text-primary hover:underline text-sm font-medium">Voir tout →</Link>
         </div>
 
-        {recentInvoices.length > 0 ? (
-          <div className="overflow-x-auto">
+        {recentInvoices.length > 0 ? <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border">
@@ -136,8 +141,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {recentInvoices.map((inv) => (
-                  <tr key={inv.id} className="border-b border-border hover:bg-muted/50">
+                {recentInvoices.map(inv => <tr key={inv.id} className="border-b border-border hover:bg-muted/50">
                     <td className="py-3 px-2 md:px-4 font-mono text-xs md:text-sm">{inv.invoiceNumber}</td>
                     <td className="py-3 px-2 md:px-4 font-medium truncate max-w-[120px]">{inv.clientName}</td>
                     <td className="py-3 px-2 md:px-4 font-semibold hidden sm:table-cell">{inv.total.toLocaleString()} {inv.currency}</td>
@@ -146,19 +150,14 @@ export default function Dashboard() {
                         {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
                       </span>
                     </td>
-                  </tr>
-                ))}
+                  </tr>)}
               </tbody>
             </table>
-          </div>
-        ) : (
-          <div className="text-center py-12">
+          </div> : <div className="text-center py-12">
             <FileText className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
             <p className="text-muted-foreground">Aucun document créé</p>
             <Link to="/create" className="btn-facelect inline-block mt-4 px-4 py-2 rounded-lg">Créer votre première facture</Link>
-          </div>
-        )}
+          </div>}
       </div>
-    </div>
-  );
+    </div>;
 }
