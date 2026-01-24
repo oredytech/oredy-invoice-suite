@@ -92,7 +92,7 @@ export default function Dashboard() {
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Monthly Revenue Chart */}
-        <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6">
+        <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6 px-[2px]">
           <h2 className="text-lg font-semibold mb-4">Revenus mensuels</h2>
           <ResponsiveContainer width="100%" height={250}>
             <BarChart data={monthlyData}>
