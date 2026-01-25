@@ -6,8 +6,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive } from 'lucide-react';
 import { toast } from 'sonner';
+import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 
 export default function Settings() {
   const { user } = useAuth();
@@ -57,10 +58,14 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="company" className="space-y-6">
-        <TabsList className="grid w-full max-w-md grid-cols-3">
+        <TabsList className="grid w-full max-w-lg grid-cols-4">
           <TabsTrigger value="company" className="gap-2">
             <Building2 className="w-4 h-4" />
             <span className="hidden sm:inline">Entreprise</span>
+          </TabsTrigger>
+          <TabsTrigger value="storage" className="gap-2">
+            <HardDrive className="w-4 h-4" />
+            <span className="hidden sm:inline">Stockage</span>
           </TabsTrigger>
           <TabsTrigger value="account" className="gap-2">
             <User className="w-4 h-4" />
@@ -144,6 +149,10 @@ export default function Settings() {
               </Button>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="storage" className="space-y-6">
+          <LocalStorageSettings />
         </TabsContent>
 
         <TabsContent value="account" className="space-y-6">
