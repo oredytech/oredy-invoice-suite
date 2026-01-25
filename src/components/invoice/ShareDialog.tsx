@@ -1,0 +1,205 @@
+import { useState, useRef, useEffect } from 'react';
+import { MessageCircle, Mail, Send, Phone, Download, Link2, Copy, Check, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { toast } from 'sonner';
+import { Invoice } from '@/types/invoice';
+import { DocumentTemplate } from '@/types/invoice';
+import {
+  generatePDFBlob,
+  uploadPDFToCloud,
+  createShareMessage,
+} from '@/lib/pdfStorage';
+import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
+import { useAuth } from '@/contexts/AuthContext';
+import InvoicePreview from './InvoicePreview';
+
+interface ShareDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  invoice: Partial<Invoice>;
+  template: DocumentTemplate | null;
+}
+
+export default function ShareDialog({
+  open,
+  onOpenChange,
+  invoice,
+  template,
+}: ShareDialogProps) {
+  const { user } = useAuth();
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [generating, setGenerating] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  // Generate PDF and upload when dialog opens
+  useEffect(() => {
+    if (open && !pdfUrl && user) {
+      generateAndUpload();
+    }
+  }, [open, user]);
+
+  const generateAndUpload = async () => {
+    if (!previewRef.current || !user) return;
+
+    setGenerating(true);
+    try {
+      // Wait for preview to render
+      await new Promise((resolve) => setTimeout(resolve, 200));
+
+      const pdfBlob = await generatePDFBlob(previewRef.current, invoice);
+
+      // Save locally if enabled
+      const localSettings = await getLocalFSSettings();
+      if (localSettings.enabled) {
+        const fileName = `${invoice.documentType || 'document'}_${invoice.invoiceNumber}_${invoice.clientName || 'client'}.pdf`;
+        await savePDFLocally(pdfBlob, fileName, invoice.id);
+      }
+
+      // Upload to cloud
+      const result = await uploadPDFToCloud(pdfBlob, invoice, user.id);
+      if (result) {
+        setPdfUrl(result.url);
+        toast.success('PDF prêt à partager');
+      }
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      toast.error('Erreur lors de la génération');
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const shareMessage = createShareMessage(invoice, pdfUrl || undefined);
+
+  const shareWhatsApp = () =>
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank');
+
+  const shareEmail = () =>
+    window.open(
+      `mailto:?subject=Document N° ${invoice.invoiceNumber} - FACELECT&body=${encodeURIComponent(shareMessage)}`,
+      '_blank'
+    );
+
+  const shareTelegram = () =>
+    window.open(`https://t.me/share/url?text=${encodeURIComponent(shareMessage)}`, '_blank');
+
+  const shareSMS = () =>
+    window.open(`sms:?body=${encodeURIComponent(shareMessage)}`, '_blank');
+
+  const copyLink = async () => {
+    if (!pdfUrl) return;
+    try {
+      await navigator.clipboard.writeText(pdfUrl);
+      setCopied(true);
+      toast.success('Lien copié!');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Erreur lors de la copie');
+    }
+  };
+
+  const downloadPDF = () => {
+    if (pdfUrl) {
+      window.open(pdfUrl, '_blank');
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Partager le document</DialogTitle>
+          <DialogDescription>
+            Partagez votre document avec un lien de téléchargement
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {generating ? (
+            <div className="flex items-center justify-center py-8 gap-3">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              <span className="text-muted-foreground">Génération du PDF...</span>
+            </div>
+          ) : pdfUrl ? (
+            <>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Lien de téléchargement</label>
+                <div className="flex gap-2">
+                  <Input value={pdfUrl} readOnly className="text-xs" />
+                  <Button variant="outline" size="icon" onClick={copyLink}>
+                    {copied ? (
+                      <Check className="w-4 h-4 text-green-500" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Button
+                  variant="outline"
+                  onClick={shareWhatsApp}
+                  className="gap-2 py-5 border-green-500/30 text-green-600 hover:bg-green-50"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  WhatsApp
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={shareEmail}
+                  className="gap-2 py-5 border-blue-500/30 text-blue-600 hover:bg-blue-50"
+                >
+                  <Mail className="w-4 h-4" />
+                  Email
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={shareTelegram}
+                  className="gap-2 py-5 border-sky-500/30 text-sky-600 hover:bg-sky-50"
+                >
+                  <Send className="w-4 h-4" />
+                  Telegram
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={shareSMS}
+                  className="gap-2 py-5 border-purple-500/30 text-purple-600 hover:bg-purple-50"
+                >
+                  <Phone className="w-4 h-4" />
+                  SMS
+                </Button>
+              </div>
+
+              <Button onClick={downloadPDF} className="w-full btn-facelect gap-2">
+                <Download className="w-4 h-4" />
+                Télécharger le PDF
+              </Button>
+            </>
+          ) : (
+            <Button onClick={generateAndUpload} className="w-full btn-facelect gap-2">
+              <Link2 className="w-4 h-4" />
+              Générer le lien de partage
+            </Button>
+          )}
+        </div>
+
+        {/* Hidden preview for PDF generation */}
+        <div className="fixed left-[-9999px] top-0">
+          <div ref={previewRef}>
+            <InvoicePreview invoice={invoice} template={template} />
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

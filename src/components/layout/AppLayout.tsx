@@ -40,13 +40,13 @@ export default function AppLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   return <div className="min-h-screen flex flex-col lg:flex-row bg-background">
       {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 facelect-gradient text-white border-b border-white/10">
+      <div className="lg:hidden flex items-center justify-between p-4 facelect-gradient border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-white/10">
             <img src={facelecLogo} alt="FACELECT" className="w-8 h-8 object-contain" />
           </div>
           <div>
-            <h1 className="font-bold text-base facelect-gradient-text bg-white px-1 rounded text-primary-foreground">FACELECT</h1>
+            <h1 className="font-bold text-base text-white">FACELECT</h1>
             <p className="text-[10px] text-white/70">Facture Électronique</p>
           </div>
         </div>

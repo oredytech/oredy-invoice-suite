@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Eye, Trash2, Download, Edit } from 'lucide-react';
+import { Search, Filter, Eye, Trash2, Download, Edit, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -23,6 +23,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
+import ShareDialog from '@/components/invoice/ShareDialog';
+import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
 
 export default function History() {
   const navigate = useNavigate();
@@ -31,6 +33,7 @@ export default function History() {
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [shareInvoice, setShareInvoice] = useState<Invoice | null>(null);
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const filtered = invoices
@@ -79,6 +82,15 @@ export default function History() {
           210,
           (canvas.height * 210) / canvas.width
         );
+
+        // Save locally if enabled
+        const localSettings = await getLocalFSSettings();
+        if (localSettings.enabled) {
+          const pdfBlob = pdf.output('blob');
+          const fileName = `${invoice.documentType}_${invoice.invoiceNumber}_${invoice.clientName}.pdf`;
+          await savePDFLocally(pdfBlob, fileName, invoice.id);
+        }
+
         pdf.save(`${invoice.documentType}_${invoice.invoiceNumber}_${invoice.clientName}.pdf`);
         toast.dismiss();
         toast.success('PDF téléchargé!');
@@ -181,6 +193,14 @@ export default function History() {
                         <Button
                           variant="ghost"
                           size="icon"
+                          onClick={() => setShareInvoice(inv)}
+                          className="text-facelect-blue"
+                        >
+                          <Share2 className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={() => navigate(`/edit/${inv.id}`)}
                           className="text-orange-500"
                         >
@@ -248,6 +268,14 @@ export default function History() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Share Dialog */}
+      <ShareDialog
+        open={!!shareInvoice}
+        onOpenChange={(open) => !open && setShareInvoice(null)}
+        invoice={shareInvoice || {}}
+        template={shareInvoice ? getTemplateForInvoice(shareInvoice) : null}
+      />
     </div>
   );
 }
