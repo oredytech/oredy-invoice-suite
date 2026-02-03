@@ -97,10 +97,7 @@ export default function AppLayout({
               </Button>
             </div>
 
-            <div className="p-4 border-t border-sidebar-border text-center text-xs text-sidebar-foreground/60">
-              <p>www.facelect.com</p>
-              <p>+243 851 006 476</p>
-            </div>
+            
           </div>
         </div>}
 
