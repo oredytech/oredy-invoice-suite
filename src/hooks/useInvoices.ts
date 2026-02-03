@@ -208,6 +208,44 @@ export const useInvoices = () => {
     }
   };
 
+  // Convert proforma to invoice (mark as paid)
+  const convertProformaToInvoice = async (id: string): Promise<boolean> => {
+    if (!user) {
+      toast.error('Vous devez être connecté');
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('invoices')
+        .update({
+          document_type: 'facture',
+          payment_status: 'paid',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      // Update local state
+      setInvoices((prev) =>
+        prev.map((inv) =>
+          inv.id === id
+            ? { ...inv, documentType: 'facture' as const, paymentStatus: 'paid' as const }
+            : inv
+        )
+      );
+
+      toast.success('Proforma convertie en facture!');
+      return true;
+    } catch (error) {
+      console.error('Error converting proforma:', error);
+      toast.error('Erreur lors de la conversion');
+      return false;
+    }
+  };
+
   const getStats = () => {
     const now = new Date();
     const currentMonth = now.getMonth();
@@ -235,5 +273,14 @@ export const useInvoices = () => {
     return { totalInvoiced, unpaidInvoices, monthlyRevenue, totalDocuments: invoices.length };
   };
 
-  return { invoices, loading, addInvoice, updateInvoice, deleteInvoice, getStats, refetch: fetchInvoices };
+  return { 
+    invoices, 
+    loading, 
+    addInvoice, 
+    updateInvoice, 
+    deleteInvoice, 
+    convertProformaToInvoice,
+    getStats, 
+    refetch: fetchInvoices 
+  };
 };
