@@ -6,13 +6,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive } from 'lucide-react';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
+import DataSyncSettings from '@/components/settings/DataSyncSettings';
 
 export default function Settings() {
   const { user } = useAuth();
   const { profile, loading, updateProfile } = useProfile();
+  const [isOnline] = useState(navigator.onLine);
 
   const [companyName, setCompanyName] = useState('');
   const [companyEmail, setCompanyEmail] = useState('');
@@ -49,49 +52,68 @@ export default function Settings() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">Paramètres</h1>
-        <p className="text-muted-foreground mt-1">
-          Gérez votre profil et vos préférences
-        </p>
+    <div className="space-y-4 sm:space-y-6 animate-fade-in px-1 sm:px-0">
+      {/* Header with online status */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Paramètres</h1>
+          <p className="text-muted-foreground text-sm sm:text-base mt-1">
+            Gérez votre profil et vos préférences
+          </p>
+        </div>
+        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+          isOnline 
+            ? 'bg-facelect-green/10 text-facelect-green' 
+            : 'bg-orange-500/10 text-orange-500'
+        }`}>
+          {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+          <span className="font-medium">{isOnline ? 'En ligne' : 'Hors ligne'}</span>
+        </div>
       </div>
 
-      <Tabs defaultValue="company" className="space-y-6">
-        <TabsList className="grid w-full max-w-lg grid-cols-4">
-          <TabsTrigger value="company" className="gap-2">
-            <Building2 className="w-4 h-4" />
-            <span className="hidden sm:inline">Entreprise</span>
-          </TabsTrigger>
-          <TabsTrigger value="storage" className="gap-2">
-            <HardDrive className="w-4 h-4" />
-            <span className="hidden sm:inline">Stockage</span>
-          </TabsTrigger>
-          <TabsTrigger value="account" className="gap-2">
-            <User className="w-4 h-4" />
-            <span className="hidden sm:inline">Compte</span>
-          </TabsTrigger>
-          <TabsTrigger value="export" className="gap-2">
-            <FileText className="w-4 h-4" />
-            <span className="hidden sm:inline">Export</span>
-          </TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="company" className="space-y-4 sm:space-y-6">
+        {/* Scrollable tabs on mobile */}
+        <ScrollArea className="w-full">
+          <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-2xl sm:grid-cols-5 h-auto p-1">
+            <TabsTrigger value="company" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <Building2 className="w-4 h-4 shrink-0" />
+              <span>Entreprise</span>
+            </TabsTrigger>
+            <TabsTrigger value="storage" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <HardDrive className="w-4 h-4 shrink-0" />
+              <span>Stockage</span>
+            </TabsTrigger>
+            <TabsTrigger value="sync" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <RefreshCw className="w-4 h-4 shrink-0" />
+              <span>Sync</span>
+            </TabsTrigger>
+            <TabsTrigger value="account" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <User className="w-4 h-4 shrink-0" />
+              <span>Compte</span>
+            </TabsTrigger>
+            <TabsTrigger value="export" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <FileText className="w-4 h-4 shrink-0" />
+              <span>Export</span>
+            </TabsTrigger>
+          </TabsList>
+          <ScrollBar orientation="horizontal" className="sm:hidden" />
+        </ScrollArea>
 
-        <TabsContent value="company" className="space-y-6">
+        <TabsContent value="company" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <Building2 className="w-5 h-5 text-facelect-blue" />
                 Informations de l'entreprise
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-xs sm:text-sm">
                 Ces informations apparaîtront sur vos documents
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName">Nom de l'entreprise</Label>
+                  <Label htmlFor="companyName" className="text-sm">Nom de l'entreprise</Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
@@ -104,7 +126,7 @@ export default function Settings() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="companyEmail">Email professionnel</Label>
+                  <Label htmlFor="companyEmail" className="text-sm">Email professionnel</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                     <Input
@@ -117,117 +139,123 @@ export default function Settings() {
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="companyPhone">Téléphone</Label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="companyPhone"
-                      value={companyPhone}
-                      onChange={(e) => setCompanyPhone(e.target.value)}
-                      placeholder="+243 XXX XXX XXX"
-                      className="input-facelect pl-10"
-                    />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="companyPhone" className="text-sm">Téléphone</Label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="companyPhone"
+                        value={companyPhone}
+                        onChange={(e) => setCompanyPhone(e.target.value)}
+                        placeholder="+243 XXX XXX XXX"
+                        className="input-facelect pl-10"
+                      />
+                    </div>
                   </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="companyWebsite">Site web</Label>
-                  <div className="relative">
-                    <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="companyWebsite"
-                      value={companyWebsite}
-                      onChange={(e) => setCompanyWebsite(e.target.value)}
-                      placeholder="www.entreprise.com"
-                      className="input-facelect pl-10"
-                    />
+                  <div className="space-y-2">
+                    <Label htmlFor="companyWebsite" className="text-sm">Site web</Label>
+                    <div className="relative">
+                      <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="companyWebsite"
+                        value={companyWebsite}
+                        onChange={(e) => setCompanyWebsite(e.target.value)}
+                        placeholder="www.entreprise.com"
+                        className="input-facelect pl-10"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
-              <Button onClick={handleSaveProfile} className="btn-facelect" disabled={saving}>
+              <Button onClick={handleSaveProfile} className="btn-facelect w-full sm:w-auto" disabled={saving}>
                 {saving ? 'Enregistrement...' : 'Enregistrer les modifications'}
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="storage" className="space-y-6">
+        <TabsContent value="storage" className="space-y-4 sm:space-y-6">
           <LocalStorageSettings />
         </TabsContent>
 
-        <TabsContent value="account" className="space-y-6">
+        <TabsContent value="sync" className="space-y-4 sm:space-y-6">
+          <DataSyncSettings />
+        </TabsContent>
+
+        <TabsContent value="account" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <Shield className="w-5 h-5 text-facelect-green" />
                 Informations du compte
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-xs sm:text-sm">
                 Détails de votre compte utilisateur
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label>Email</Label>
+                <Label className="text-sm">Email</Label>
                 <Input
                   value={user?.email || ''}
                   disabled
-                  className="input-facelect bg-muted"
+                  className="input-facelect bg-muted text-sm"
                 />
               </div>
               <div className="space-y-2">
-                <Label>ID Utilisateur</Label>
+                <Label className="text-sm">ID Utilisateur</Label>
                 <Input
                   value={user?.id || ''}
                   disabled
-                  className="input-facelect bg-muted text-xs font-mono"
+                  className="input-facelect bg-muted text-xs font-mono truncate"
                 />
               </div>
               <div className="space-y-2">
-                <Label>Date de création</Label>
+                <Label className="text-sm">Date de création</Label>
                 <Input
                   value={user?.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : ''}
                   disabled
-                  className="input-facelect bg-muted"
+                  className="input-facelect bg-muted text-sm"
                 />
               </div>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="export" className="space-y-6">
+        <TabsContent value="export" className="space-y-4 sm:space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <FileText className="w-5 h-5 text-facelect-blue" />
                 Formats d'export électronique
               </CardTitle>
-              <CardDescription>
+              <CardDescription className="text-xs sm:text-sm">
                 Conformité facturation électronique 2026
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4">
-                <div className="p-4 rounded-lg border bg-gradient-to-r from-facelect-blue/10 to-facelect-green/10">
-                  <h4 className="font-semibold mb-1">Factur-X (France)</h4>
-                  <p className="text-sm text-muted-foreground">
+              <div className="grid gap-3 sm:gap-4">
+                <div className="p-3 sm:p-4 rounded-lg border bg-gradient-to-r from-facelect-blue/10 to-facelect-green/10">
+                  <h4 className="font-semibold mb-1 text-sm sm:text-base">Factur-X (France)</h4>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Format hybride PDF + XML. Compatible avec le portail public de facturation français.
                   </p>
                 </div>
-                <div className="p-4 rounded-lg border bg-gradient-to-r from-facelect-green/10 to-facelect-blue/10">
-                  <h4 className="font-semibold mb-1">UBL (Universal Business Language)</h4>
-                  <p className="text-sm text-muted-foreground">
+                <div className="p-3 sm:p-4 rounded-lg border bg-gradient-to-r from-facelect-green/10 to-facelect-blue/10">
+                  <h4 className="font-semibold mb-1 text-sm sm:text-base">UBL (Universal Business Language)</h4>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Standard international ISO/IEC 19845. Utilisé dans l'Union Européenne.
                   </p>
                 </div>
-                <div className="p-4 rounded-lg border bg-gradient-to-r from-facelect-blue/10 to-facelect-green/10">
-                  <h4 className="font-semibold mb-1">CII (Cross Industry Invoice)</h4>
-                  <p className="text-sm text-muted-foreground">
+                <div className="p-3 sm:p-4 rounded-lg border bg-gradient-to-r from-facelect-blue/10 to-facelect-green/10">
+                  <h4 className="font-semibold mb-1 text-sm sm:text-base">CII (Cross Industry Invoice)</h4>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
                     Format UN/CEFACT. Compatible avec le format ZUGFeRD allemand.
                   </p>
                 </div>
               </div>
-              <p className="text-sm text-muted-foreground mt-4 p-3 rounded-lg bg-muted/50">
+              <p className="text-xs sm:text-sm text-muted-foreground mt-4 p-3 rounded-lg bg-muted/50">
                 💡 Ces formats sont disponibles lors de l'export de vos documents depuis l'historique.
               </p>
             </CardContent>
