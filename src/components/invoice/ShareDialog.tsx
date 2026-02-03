@@ -16,9 +16,11 @@ import {
   generatePDFBlob,
   uploadPDFToCloud,
   createShareMessage,
+  createEmailSubject,
 } from '@/lib/pdfStorage';
 import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
 import { useAuth } from '@/contexts/AuthContext';
+import { useProfile } from '@/hooks/useProfile';
 import InvoicePreview from './InvoicePreview';
 
 interface ShareDialogProps {
@@ -35,6 +37,7 @@ export default function ShareDialog({
   template,
 }: ShareDialogProps) {
   const { user } = useAuth();
+  const { profile } = useProfile();
   const previewRef = useRef<HTMLDivElement>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
@@ -78,19 +81,25 @@ export default function ShareDialog({
     }
   };
 
-  const shareMessage = createShareMessage(invoice, pdfUrl || undefined);
+  const companyName = profile?.companyName || 'FACELECT';
+  const shareMessage = createShareMessage(invoice, pdfUrl || undefined, companyName);
+  const emailSubject = createEmailSubject(invoice);
 
   const shareWhatsApp = () =>
     window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank');
 
-  const shareEmail = () =>
+  const shareEmail = () => {
+    const body = pdfUrl 
+      ? `${shareMessage}\n\n📎 Téléchargez le document: ${pdfUrl}`
+      : shareMessage;
     window.open(
-      `mailto:?subject=Document N° ${invoice.invoiceNumber} - FACELECT&body=${encodeURIComponent(shareMessage)}`,
+      `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(body)}`,
       '_blank'
     );
+  };
 
   const shareTelegram = () =>
-    window.open(`https://t.me/share/url?text=${encodeURIComponent(shareMessage)}`, '_blank');
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(pdfUrl || '')}&text=${encodeURIComponent(shareMessage)}`, '_blank');
 
   const shareSMS = () =>
     window.open(`sms:?body=${encodeURIComponent(shareMessage)}`, '_blank');

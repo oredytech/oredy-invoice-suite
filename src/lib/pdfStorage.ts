@@ -73,27 +73,38 @@ export function getShareableLink(pdfUrl: string): string {
 // Create share message with download link
 export function createShareMessage(
   invoice: Partial<Invoice>,
-  downloadUrl?: string
+  downloadUrl?: string,
+  companyName?: string
 ): string {
-  const baseMessage = `Bonjour ${invoice.clientName || 'Client'},
-
-Document N° ${invoice.invoiceNumber}
-Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}`;
-
+  const docType = invoice.documentType === 'proforma' ? 'facture proforma' : 
+                  invoice.documentType === 'recu' ? 'reçu' : 'facture';
+  const company = companyName || 'FACELECT';
+  
   if (downloadUrl) {
-    return `${baseMessage}
+    return `Bonjour ${invoice.clientName || 'Client'},
 
-📥 Téléchargez votre document: ${downloadUrl}
+Veuillez télécharger votre ${docType} N° ${invoice.invoiceNumber} via ce lien:
+📥 ${downloadUrl}
 
-Cordialement,
-FACELECT - Facture Électronique
+Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}
+
+Merci pour votre confiance.
+${company}
 www.facelect.com`;
   }
 
-  return `${baseMessage}
+  return `Bonjour ${invoice.clientName || 'Client'},
 
-Consultez et téléchargez votre document sur FACELECT.
+Document N° ${invoice.invoiceNumber}
+Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}
 
 Cordialement,
-FACELECT - Facture Électronique`;
+${company}`;
+}
+
+// Create email subject
+export function createEmailSubject(invoice: Partial<Invoice>): string {
+  const docType = invoice.documentType === 'proforma' ? 'Facture Proforma' : 
+                  invoice.documentType === 'recu' ? 'Reçu' : 'Facture';
+  return `${docType} N° ${invoice.invoiceNumber} - FACELECT`;
 }

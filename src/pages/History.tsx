@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Eye, Trash2, Download, Edit, Share2 } from 'lucide-react';
+import { Search, Filter, Eye, Trash2, Download, Edit, Share2, FileCheck, ArrowRightLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -22,18 +22,29 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
 import ShareDialog from '@/components/invoice/ShareDialog';
 import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
 
 export default function History() {
   const navigate = useNavigate();
-  const { invoices, loading, deleteInvoice } = useInvoices();
+  const { invoices, loading, deleteInvoice, convertProformaToInvoice } = useInvoices();
   const { templates } = useTemplates();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [shareInvoice, setShareInvoice] = useState<Invoice | null>(null);
+  const [convertingInvoice, setConvertingInvoice] = useState<Invoice | null>(null);
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const filtered = invoices
@@ -181,12 +192,13 @@ export default function History() {
                       {new Date(inv.createdAt).toLocaleDateString('fr-FR')}
                     </td>
                     <td className="py-4 px-6">
-                      <div className="flex justify-end gap-1 sm:gap-2">
+                      <div className="flex justify-end gap-1 sm:gap-2 flex-wrap">
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => setSelectedInvoice(inv)}
                           className="text-primary"
+                          title="Aperçu"
                         >
                           <Eye className="w-4 h-4" />
                         </Button>
@@ -195,14 +207,27 @@ export default function History() {
                           size="icon"
                           onClick={() => setShareInvoice(inv)}
                           className="text-facelect-blue"
+                          title="Partager"
                         >
                           <Share2 className="w-4 h-4" />
                         </Button>
+                        {inv.documentType === 'proforma' && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setConvertingInvoice(inv)}
+                            className="text-emerald-600"
+                            title="Convertir en facture"
+                          >
+                            <ArrowRightLeft className="w-4 h-4" />
+                          </Button>
+                        )}
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => navigate(`/edit/${inv.id}`)}
                           className="text-orange-500"
+                          title="Modifier"
                         >
                           <Edit className="w-4 h-4" />
                         </Button>
@@ -211,6 +236,7 @@ export default function History() {
                           size="icon"
                           onClick={() => handleDownloadPDF(inv)}
                           className="text-green-600"
+                          title="Télécharger"
                         >
                           <Download className="w-4 h-4" />
                         </Button>
@@ -219,6 +245,7 @@ export default function History() {
                           size="icon"
                           onClick={() => handleDelete(inv.id, inv.invoiceNumber)}
                           className="text-destructive"
+                          title="Supprimer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -276,6 +303,43 @@ export default function History() {
         invoice={shareInvoice || {}}
         template={shareInvoice ? getTemplateForInvoice(shareInvoice) : null}
       />
+
+      {/* Convert Proforma Dialog */}
+      <AlertDialog open={!!convertingInvoice} onOpenChange={(open) => !open && setConvertingInvoice(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <FileCheck className="w-5 h-5 text-emerald-600" />
+              Convertir en Facture
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Confirmez-vous que le client <strong>{convertingInvoice?.clientName}</strong> a payé le montant de{' '}
+              <strong>{convertingInvoice?.total.toLocaleString()} {convertingInvoice?.currency}</strong>?
+              <br /><br />
+              Cette action va :
+              <ul className="list-disc list-inside mt-2 space-y-1">
+                <li>Convertir la proforma N° {convertingInvoice?.invoiceNumber} en facture</li>
+                <li>Marquer le document comme payé</li>
+              </ul>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={async () => {
+                if (convertingInvoice) {
+                  await convertProformaToInvoice(convertingInvoice.id);
+                  setConvertingInvoice(null);
+                }
+              }}
+              className="bg-emerald-600 hover:bg-emerald-700"
+            >
+              <FileCheck className="w-4 h-4 mr-2" />
+              Confirmer le paiement
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
