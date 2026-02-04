@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout } from 'lucide-react';
 import { toast } from 'sonner';
-import { useTemplates, DEFAULT_TEMPLATE } from '@/hooks/useTemplates';
+import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
@@ -32,7 +32,7 @@ const documentTypeLabels = {
 };
 
 export default function Templates() {
-  const { templates, loading, createTemplate, updateTemplate, deleteTemplate } = useTemplates();
+  const { templates, loading, createTemplate, updateTemplate, deleteTemplate } = useOfflineTemplates();
   const { uploadFile, uploading } = useFileUpload();
   const [showEditor, setShowEditor] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<DocumentTemplate | null>(null);

@@ -19,8 +19,8 @@ import {
   createEmailSubject,
 } from '@/lib/pdfStorage';
 import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
-import { useAuth } from '@/contexts/AuthContext';
-import { useProfile } from '@/hooks/useProfile';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import InvoicePreview from './InvoicePreview';
 
 interface ShareDialogProps {
@@ -36,8 +36,8 @@ export default function ShareDialog({
   invoice,
   template,
 }: ShareDialogProps) {
-  const { user } = useAuth();
-  const { profile } = useProfile();
+  const { user } = useOfflineAuth();
+  const { profile } = useOfflineProfile();
   const previewRef = useRef<HTMLDivElement>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);

@@ -1,14 +1,20 @@
 import { Link } from 'react-router-dom';
-import { DollarSign, AlertCircle, TrendingUp, FileText } from 'lucide-react';
-import { useInvoices } from '@/hooks/useInvoices';
+import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+
 const COLORS = ['#10B981', '#0EA5E9', '#F59E0B'];
+
 export default function Dashboard() {
+  const { isOnline, isSyncing, syncData } = useOfflineAuth();
   const {
     invoices,
     loading,
     getStats
-  } = useInvoices();
+  } = useOfflineInvoices();
   const stats = getStats();
   const recentInvoices = [...invoices].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
 
@@ -50,6 +56,38 @@ export default function Dashboard() {
       </div>;
   }
   return <div className="space-y-6 md:space-y-8 animate-fade-in">
+      {/* Offline Status Banner */}
+      <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
+        <div className="flex items-center gap-3">
+          {isOnline ? (
+            <Badge variant="outline" className="gap-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
+              <Wifi className="w-3 h-3" />
+              En ligne
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="gap-1.5 bg-amber-500/10 text-amber-600 border-amber-500/30">
+              <WifiOff className="w-3 h-3" />
+              Hors ligne
+            </Badge>
+          )}
+          <span className="text-sm text-muted-foreground">
+            {isOnline ? 'Synchronisé avec le cloud' : 'Mode hors ligne - données locales'}
+          </span>
+        </div>
+        {isOnline && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={syncData}
+            disabled={isSyncing}
+            className="gap-1.5"
+          >
+            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+            {isSyncing ? 'Sync...' : 'Sync'}
+          </Button>
+        )}
+      </div>
+
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Tableau de bord</h1>

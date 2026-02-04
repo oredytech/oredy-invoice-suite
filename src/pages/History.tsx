@@ -4,8 +4,8 @@ import { Search, Filter, Eye, Trash2, Download, Edit, Share2, FileCheck, ArrowRi
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { useInvoices } from '@/hooks/useInvoices';
-import { useTemplates } from '@/hooks/useTemplates';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
 import { Invoice } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,8 +38,8 @@ import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
 
 export default function History() {
   const navigate = useNavigate();
-  const { invoices, loading, deleteInvoice, convertProformaToInvoice } = useInvoices();
-  const { templates } = useTemplates();
+  const { invoices, loading, deleteInvoice, convertProformaToInvoice } = useOfflineInvoices();
+  const { templates } = useOfflineTemplates();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);

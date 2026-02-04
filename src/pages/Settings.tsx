@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
-import { useProfile } from '@/hooks/useProfile';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -13,9 +13,8 @@ import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
 
 export default function Settings() {
-  const { user } = useAuth();
-  const { profile, loading, updateProfile } = useProfile();
-  const [isOnline] = useState(navigator.onLine);
+  const { user, isOnline, isSyncing, syncData } = useOfflineAuth();
+  const { profile, loading, updateProfile } = useOfflineProfile();
 
   const [companyName, setCompanyName] = useState('');
   const [companyEmail, setCompanyEmail] = useState('');
@@ -61,13 +60,27 @@ export default function Settings() {
             Gérez votre profil et vos préférences
           </p>
         </div>
-        <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
-          isOnline 
-            ? 'bg-facelect-green/10 text-facelect-green' 
-            : 'bg-orange-500/10 text-orange-500'
-        }`}>
-          {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
-          <span className="font-medium">{isOnline ? 'En ligne' : 'Hors ligne'}</span>
+        <div className="flex items-center gap-3">
+          <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm ${
+            isOnline 
+              ? 'bg-facelect-green/10 text-facelect-green' 
+              : 'bg-orange-500/10 text-orange-500'
+          }`}>
+            {isOnline ? <Wifi className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
+            <span className="font-medium">{isOnline ? 'En ligne' : 'Hors ligne'}</span>
+          </div>
+          {isOnline && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={syncData}
+              disabled={isSyncing}
+              className="gap-1.5"
+            >
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+              Sync
+            </Button>
+          )}
         </div>
       </div>
 

@@ -15,8 +15,8 @@ import {
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { useInvoices } from '@/hooks/useInvoices';
-import { useTemplates } from '@/hooks/useTemplates';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,8 +34,8 @@ import InvoicePreview from '@/components/invoice/InvoicePreview';
 export default function EditInvoice() {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { invoices, updateInvoice, loading: invoicesLoading } = useInvoices();
-  const { templates } = useTemplates();
+  const { invoices, updateInvoice, loading: invoicesLoading } = useOfflineInvoices();
+  const { templates } = useOfflineTemplates();
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const [documentType, setDocumentType] = useState<DocumentType>('facture');

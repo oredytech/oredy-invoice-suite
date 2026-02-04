@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,29 +8,20 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Wifi, WifiOff } from 'lucide-react';
 import facelctLogo from '@/assets/facelect-logo.png';
-import { registerOfflineUser } from '@/lib/offlineAuth';
 
 export default function Signup() {
   const navigate = useNavigate();
-  const { signUp } = useAuth();
+  const { signUp, user, loading: authLoading, isOnline } = useOfflineAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+    if (user && !authLoading) {
+      navigate('/');
+    }
+  }, [user, authLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,43 +39,13 @@ export default function Signup() {
     setLoading(true);
 
     try {
-      if (isOnline) {
-        // Try cloud signup first
-        const { error } = await signUp(email, password);
+      const { error } = await signUp(email, password);
 
-        if (error) {
-          // If cloud fails due to network, create offline account
-          if (error.message.includes('network') || error.message.includes('fetch')) {
-            try {
-              await registerOfflineUser(email, password);
-              toast.success('Compte créé en mode hors ligne !');
-              navigate('/');
-              return;
-            } catch (offlineError: any) {
-              toast.error(offlineError.message || "Erreur lors de l'inscription");
-            }
-          } else {
-            toast.error(error.message || "Erreur lors de l'inscription");
-          }
-        } else {
-          // Cloud signup successful, also create offline user
-          try {
-            await registerOfflineUser(email, password);
-          } catch (e) {
-            // Ignore if already exists
-          }
-          toast.success('Compte créé avec succès !');
-          navigate('/');
-        }
+      if (error) {
+        toast.error(error.message || "Erreur lors de l'inscription");
       } else {
-        // Offline mode
-        try {
-          await registerOfflineUser(email, password);
-          toast.success('Compte créé en mode hors ligne !');
-          navigate('/');
-        } catch (error: any) {
-          toast.error(error.message || "Erreur lors de l'inscription");
-        }
+        toast.success(isOnline ? 'Compte créé avec succès !' : 'Compte créé en mode hors ligne !');
+        navigate('/');
       }
     } catch (error: any) {
       toast.error(error.message || "Erreur lors de l'inscription");
@@ -92,6 +53,14 @@ export default function Signup() {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-facelect-gradient">
+        <div className="animate-spin h-8 w-8 border-4 border-white border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-facelect-gradient p-4">
