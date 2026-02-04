@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import {
   getLocalUserData,
   saveUserDataLocally,
@@ -18,7 +18,7 @@ import {
 } from '@/lib/dataSyncManager';
 
 export default function DataSyncSettings() {
-  const { user } = useAuth();
+  const { user, isOnline, isSyncing, syncData } = useOfflineAuth();
   const [loading, setLoading] = useState(true);
   const [autoSync, setAutoSync] = useState(true);
   const [syncStatus, setSyncStatus] = useState<{
@@ -27,24 +27,10 @@ export default function DataSyncSettings() {
     lastModified: number | null;
   }>({ pendingCount: 0, lastSyncedAt: null, lastModified: null });
   const [userData, setUserData] = useState<SyncData | null>(null);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [exporting, setExporting] = useState(false);
   const [folderHandle, setFolderHandle] = useState<FileSystemDirectoryHandle | null>(null);
 
   const supportsFileSystem = 'showDirectoryPicker' in window;
-
-  useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
 
   useEffect(() => {
     if (user?.id) {

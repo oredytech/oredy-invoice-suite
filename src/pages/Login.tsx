@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -8,82 +8,32 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Wifi, WifiOff } from 'lucide-react';
 import facelctLogo from '@/assets/facelect-logo.png';
-import {
-  loginOffline,
-  registerOfflineUser,
-  getCurrentOfflineSession,
-} from '@/lib/offlineAuth';
 
 export default function Login() {
   const navigate = useNavigate();
-  const { signIn } = useAuth();
+  const { signIn, user, loading: authLoading, isOnline } = useOfflineAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isOnline, setIsOnline] = useState(navigator.onLine);
 
   useEffect(() => {
-    const handleOnline = () => setIsOnline(true);
-    const handleOffline = () => setIsOnline(false);
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-
-    // Check for existing offline session
-    getCurrentOfflineSession().then((session) => {
-      if (session) {
-        navigate('/');
-      }
-    });
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, [navigate]);
+    if (user && !authLoading) {
+      navigate('/');
+    }
+  }, [user, authLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     try {
-      if (isOnline) {
-        // Try cloud login first
-        const { error } = await signIn(email, password);
+      const { error } = await signIn(email, password);
 
-        if (error) {
-          // If cloud fails, try offline
-          if (error.message.includes('network') || error.message.includes('fetch')) {
-            try {
-              await loginOffline(email, password);
-              toast.success('Connecté en mode hors ligne !');
-              navigate('/');
-              return;
-            } catch (offlineError: any) {
-              toast.error(offlineError.message || 'Erreur de connexion');
-            }
-          } else {
-            toast.error(error.message || 'Erreur de connexion');
-          }
-        } else {
-          // Cloud login successful, also save for offline use
-          try {
-            await registerOfflineUser(email, password);
-          } catch (e) {
-            // Ignore if already exists
-          }
-          toast.success('Bienvenue !');
-          navigate('/');
-        }
+      if (error) {
+        toast.error(error.message || 'Erreur de connexion');
       } else {
-        // Offline mode
-        try {
-          await loginOffline(email, password);
-          toast.success('Connecté en mode hors ligne !');
-          navigate('/');
-        } catch (error: any) {
-          toast.error(error.message || 'Erreur de connexion hors ligne');
-        }
+        toast.success(isOnline ? 'Bienvenue !' : 'Connecté en mode hors ligne !');
+        navigate('/');
       }
     } catch (error: any) {
       toast.error(error.message || 'Erreur de connexion');
@@ -91,6 +41,14 @@ export default function Login() {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-facelect-gradient">
+        <div className="animate-spin h-8 w-8 border-4 border-white border-t-transparent rounded-full" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-facelect-gradient p-4">
