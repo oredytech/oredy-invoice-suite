@@ -1,10 +1,15 @@
 import { Link } from 'react-router-dom';
-import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+ import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe } from 'lucide-react';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+ import RecurringInvoiceManager from '@/components/recurring/RecurringInvoiceManager';
+ import PaymentReminderPanel from '@/components/reminders/PaymentReminderPanel';
+ import CurrencyConverter from '@/components/currency/CurrencyConverter';
+ import LanguageSelector from '@/components/language/LanguageSelector';
 
 const COLORS = ['#10B981', '#0EA5E9', '#F59E0B'];
 
@@ -59,13 +64,14 @@ export default function Dashboard() {
       {/* Offline Status Banner */}
       <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
         <div className="flex items-center gap-3">
+           <LanguageSelector compact />
           {isOnline ? (
-            <Badge variant="outline" className="gap-1.5 bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
+             <Badge variant="outline" className="gap-1.5 bg-primary/10 text-primary border-primary/30">
               <Wifi className="w-3 h-3" />
               En ligne
             </Badge>
           ) : (
-            <Badge variant="outline" className="gap-1.5 bg-amber-500/10 text-amber-600 border-amber-500/30">
+             <Badge variant="outline" className="gap-1.5 bg-accent/30 text-accent-foreground border-accent">
               <WifiOff className="w-3 h-3" />
               Hors ligne
             </Badge>
@@ -163,39 +169,111 @@ export default function Dashboard() {
 
       {/* Recent Invoices */}
       <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6">
-        <div className="flex items-center justify-between mb-4 md:mb-6">
-          <h2 className="text-lg md:text-xl font-semibold text-foreground">Documents récents</h2>
-          <Link to="/history" className="text-primary hover:underline text-sm font-medium">Voir tout →</Link>
-        </div>
-
-        {recentInvoices.length > 0 ? <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">N°</th>
-                  <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">Client</th>
-                  <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium hidden sm:table-cell">Montant</th>
-                  <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">Statut</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentInvoices.map(inv => <tr key={inv.id} className="border-b border-border hover:bg-muted/50">
-                    <td className="py-3 px-2 md:px-4 font-mono text-xs md:text-sm">{inv.invoiceNumber}</td>
-                    <td className="py-3 px-2 md:px-4 font-medium truncate max-w-[120px]">{inv.clientName}</td>
-                    <td className="py-3 px-2 md:px-4 font-semibold hidden sm:table-cell">{inv.total.toLocaleString()} {inv.currency}</td>
-                    <td className="py-3 px-2 md:px-4">
-                      <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
-                        {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
-                      </span>
-                    </td>
-                  </tr>)}
-              </tbody>
-            </table>
-          </div> : <div className="text-center py-12">
-            <FileText className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-muted-foreground">Aucun document créé</p>
-            <Link to="/create" className="btn-facelect inline-block mt-4 px-4 py-2 rounded-lg">Créer votre première facture</Link>
-          </div>}
+         <Tabs defaultValue="recent" className="space-y-4">
+           <TabsList className="grid w-full grid-cols-4">
+             <TabsTrigger value="recent" className="gap-1">
+               <FileText className="w-3 h-3 hidden sm:block" /> Récents
+             </TabsTrigger>
+             <TabsTrigger value="recurring" className="gap-1">
+               <CalendarClock className="w-3 h-3 hidden sm:block" /> Récurrentes
+             </TabsTrigger>
+             <TabsTrigger value="reminders" className="gap-1">
+               <BellRing className="w-3 h-3 hidden sm:block" /> Rappels
+             </TabsTrigger>
+             <TabsTrigger value="currency" className="gap-1">
+               <Globe className="w-3 h-3 hidden sm:block" /> Devises
+             </TabsTrigger>
+           </TabsList>
+ 
+           <TabsContent value="recent">
+             <div className="flex items-center justify-between mb-4">
+               <h2 className="text-lg font-semibold">Documents récents</h2>
+               <Link to="/history" className="text-primary hover:underline text-sm font-medium">Voir tout →</Link>
+             </div>
+             {recentInvoices.length > 0 ? (
+               <div className="overflow-x-auto">
+                 <table className="w-full text-sm">
+                   <thead>
+                     <tr className="border-b border-border">
+                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">N°</th>
+                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">Client</th>
+                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium hidden sm:table-cell">Montant</th>
+                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">Statut</th>
+                     </tr>
+                   </thead>
+                   <tbody>
+                     {recentInvoices.map(inv => (
+                       <tr key={inv.id} className="border-b border-border hover:bg-muted/50">
+                         <td className="py-3 px-2 md:px-4 font-mono text-xs md:text-sm">{inv.invoiceNumber}</td>
+                         <td className="py-3 px-2 md:px-4 font-medium truncate max-w-[120px]">{inv.clientName}</td>
+                         <td className="py-3 px-2 md:px-4 font-semibold hidden sm:table-cell">{inv.total.toLocaleString()} {inv.currency}</td>
+                         <td className="py-3 px-2 md:px-4">
+                           <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
+                             {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
+                           </span>
+                         </td>
+                       </tr>
+                     ))}
+                   </tbody>
+                 </table>
+               </div>
+             ) : (
+               <div className="text-center py-12">
+                 <FileText className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                 <p className="text-muted-foreground">Aucun document créé</p>
+                 <Link to="/create" className="btn-facelect inline-block mt-4 px-4 py-2 rounded-lg">
+                   Créer votre première facture
+                 </Link>
+               </div>
+             )}
+           </TabsContent>
+ 
+           <TabsContent value="recurring">
+             <RecurringInvoiceManager />
+           </TabsContent>
+ 
+           <TabsContent value="reminders">
+             <PaymentReminderPanel />
+           </TabsContent>
+ 
+           <TabsContent value="currency">
+             <div className="grid gap-4 md:grid-cols-2">
+               <CurrencyConverter />
+               <div className="bg-muted/30 rounded-lg p-4 space-y-3">
+                 <h3 className="font-semibold flex items-center gap-2">
+                   <Globe className="w-4 h-4 text-primary" />
+                   Devises Supportées
+                 </h3>
+                 <ul className="space-y-2 text-sm">
+                   <li className="flex items-center justify-between p-2 bg-background rounded">
+                     <span>🇺🇸 Dollar américain</span>
+                     <span className="font-mono">USD</span>
+                   </li>
+                   <li className="flex items-center justify-between p-2 bg-background rounded">
+                     <span>🇪🇺 Euro</span>
+                     <span className="font-mono">EUR</span>
+                   </li>
+                   <li className="flex items-center justify-between p-2 bg-background rounded">
+                     <span>🇬🇧 Livre sterling</span>
+                     <span className="font-mono">GBP</span>
+                   </li>
+                   <li className="flex items-center justify-between p-2 bg-background rounded">
+                     <span>🇨🇩 Franc congolais</span>
+                     <span className="font-mono">CDF</span>
+                   </li>
+                   <li className="flex items-center justify-between p-2 bg-background rounded">
+                     <span>🌍 Franc CFA (CEMAC)</span>
+                     <span className="font-mono">XAF</span>
+                   </li>
+                   <li className="flex items-center justify-between p-2 bg-background rounded">
+                     <span>🌍 Franc CFA (UEMOA)</span>
+                     <span className="font-mono">XOF</span>
+                   </li>
+                 </ul>
+               </div>
+             </div>
+           </TabsContent>
+         </Tabs>
       </div>
     </div>;
 }

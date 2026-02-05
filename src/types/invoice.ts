@@ -1,6 +1,18 @@
 export type DocumentType = 'facture' | 'proforma' | 'recu';
 export type PaymentStatus = 'paid' | 'unpaid';
 export type Currency = 'USD' | 'CDF';
+ 
+ // Extended currencies for multi-currency support
+ export type ExtendedCurrency = 'USD' | 'CDF' | 'EUR' | 'GBP' | 'XAF' | 'XOF';
+ 
+ // Supported languages
+ export type Language = 'fr' | 'en' | 'es';
+ 
+ // Recurrence frequency
+ export type RecurrenceFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+ 
+ // Reminder status
+ export type ReminderStatus = 'pending' | 'sent' | 'acknowledged';
 
 // Paper formats with dimensions in mm
 export type PaperFormat = 
@@ -74,6 +86,118 @@ export interface Invoice {
   createdAt: string;
   updatedAt: string;
 }
+ 
+ // Recurring invoice configuration
+ export interface RecurringInvoice {
+   id: string;
+   userId: string;
+   templateId?: string;
+   clientName: string;
+   clientWebsite?: string;
+   clientTVA?: string;
+   currency: Currency;
+   items: InvoiceItem[];
+   note: string;
+   frequency: RecurrenceFrequency;
+   startDate: string;
+   endDate?: string;
+   nextDueDate: string;
+   isActive: boolean;
+   lastGeneratedAt?: string;
+   generatedCount: number;
+   createdAt: string;
+   updatedAt: string;
+ }
+ 
+ // Payment reminder
+ export interface PaymentReminder {
+   id: string;
+   invoiceId: string;
+   userId: string;
+   reminderDate: string;
+   status: ReminderStatus;
+   message?: string;
+   daysOverdue: number;
+   createdAt: string;
+ }
+ 
+ // Currency exchange rates
+ export interface ExchangeRates {
+   USD: number;
+   EUR: number;
+   GBP: number;
+   CDF: number;
+   XAF: number;
+   XOF: number;
+ }
+ 
+ // Language translations for invoices
+ export const INVOICE_TRANSLATIONS = {
+   fr: {
+     invoice: 'Facture',
+     proforma: 'Facture Proforma',
+     receipt: 'Reçu',
+     date: 'Date',
+     dueDate: 'Date d\'échéance',
+     client: 'Client',
+     description: 'Description',
+     quantity: 'Quantité',
+     unitPrice: 'Prix unitaire',
+     total: 'Total',
+     subtotal: 'Sous-total',
+     paid: 'Payé',
+     unpaid: 'À payer',
+     paymentMethod: 'Mode de paiement',
+     notes: 'Notes',
+     thankYou: 'Merci pour votre confiance!',
+   },
+   en: {
+     invoice: 'Invoice',
+     proforma: 'Proforma Invoice',
+     receipt: 'Receipt',
+     date: 'Date',
+     dueDate: 'Due Date',
+     client: 'Client',
+     description: 'Description',
+     quantity: 'Quantity',
+     unitPrice: 'Unit Price',
+     total: 'Total',
+     subtotal: 'Subtotal',
+     paid: 'Paid',
+     unpaid: 'Unpaid',
+     paymentMethod: 'Payment Method',
+     notes: 'Notes',
+     thankYou: 'Thank you for your business!',
+   },
+   es: {
+     invoice: 'Factura',
+     proforma: 'Factura Proforma',
+     receipt: 'Recibo',
+     date: 'Fecha',
+     dueDate: 'Fecha de vencimiento',
+     client: 'Cliente',
+     description: 'Descripción',
+     quantity: 'Cantidad',
+     unitPrice: 'Precio unitario',
+     total: 'Total',
+     subtotal: 'Subtotal',
+     paid: 'Pagado',
+     unpaid: 'Pendiente',
+     paymentMethod: 'Método de pago',
+     notes: 'Notas',
+     thankYou: '¡Gracias por su confianza!',
+   },
+ } as const;
+ 
+ // Currency symbols and formatting
+ export const CURRENCY_CONFIG: Record<ExtendedCurrency, { symbol: string; name: string; locale: string }> = {
+   USD: { symbol: '$', name: 'Dollar américain', locale: 'en-US' },
+   EUR: { symbol: '€', name: 'Euro', locale: 'fr-FR' },
+   GBP: { symbol: '£', name: 'Livre sterling', locale: 'en-GB' },
+   CDF: { symbol: 'FC', name: 'Franc congolais', locale: 'fr-CD' },
+   XAF: { symbol: 'FCFA', name: 'Franc CFA (CEMAC)', locale: 'fr-CM' },
+   XOF: { symbol: 'FCFA', name: 'Franc CFA (UEMOA)', locale: 'fr-SN' },
+ };
 
 export interface DocumentTemplate {
   id: string;
