@@ -183,7 +183,6 @@ export function useOfflineSync() {
         signatureSize: t.signature_size ?? 120,
         paperFormat: (t.paper_format || 'A4') as any,
         isDefault: t.is_default ?? false,
-        // New fields with defaults
         fontFamily: 'Inter' as const,
         marginTop: 20,
         marginBottom: 20,
@@ -191,6 +190,8 @@ export function useOfflineSync() {
         marginRight: 20,
         headerHeight: 80,
         footerHeight: 60,
+        isAdminTemplate: (t as any).is_admin_template ?? false,
+        createdByAdminEmail: (t as any).created_by_admin_email || undefined,
         createdAt: t.created_at,
         updatedAt: t.updated_at,
       }));

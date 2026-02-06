@@ -251,6 +251,11 @@ export default function CreateInvoice() {
                   <SelectItem value="facture">Facture</SelectItem>
                   <SelectItem value="proforma">Facture Proforma</SelectItem>
                   <SelectItem value="recu">Reçu</SelectItem>
+                  <SelectItem value="devis">Devis</SelectItem>
+                  <SelectItem value="bon_commande">Bon de Commande</SelectItem>
+                  <SelectItem value="bon_livraison">Bon de Livraison</SelectItem>
+                  <SelectItem value="avoir">Avoir (Note de crédit)</SelectItem>
+                  <SelectItem value="bon_retour">Bon de Retour</SelectItem>
                 </SelectContent>
               </Select>
             </div>

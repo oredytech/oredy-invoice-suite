@@ -40,6 +40,7 @@ export const DEFAULT_TEMPLATE: Omit<DocumentTemplate, 'id' | 'userId' | 'created
   marginRight: 20,
   headerHeight: 80,
   footerHeight: 60,
+  isAdminTemplate: false,
 };
 
 export const useOfflineTemplates = () => {
@@ -89,6 +90,8 @@ export const useOfflineTemplates = () => {
         marginRight: 20,
         headerHeight: 80,
         footerHeight: 60,
+        isAdminTemplate: (t as any).is_admin_template ?? false,
+        createdByAdminEmail: (t as any).created_by_admin_email || undefined,
         createdAt: t.created_at,
         updatedAt: t.updated_at,
       }));

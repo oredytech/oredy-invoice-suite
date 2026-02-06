@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           accent_color: string | null
           created_at: string
+          created_by_admin_email: string | null
           custom_number_prefix: string | null
           document_type: string
           footer_email: string | null
@@ -26,6 +27,7 @@ export type Database = {
           header_bg_color: string | null
           header_title: string | null
           id: string
+          is_admin_template: boolean | null
           is_default: boolean | null
           logo_size: number | null
           logo_url: string | null
@@ -44,6 +46,7 @@ export type Database = {
         Insert: {
           accent_color?: string | null
           created_at?: string
+          created_by_admin_email?: string | null
           custom_number_prefix?: string | null
           document_type: string
           footer_email?: string | null
@@ -52,6 +55,7 @@ export type Database = {
           header_bg_color?: string | null
           header_title?: string | null
           id?: string
+          is_admin_template?: boolean | null
           is_default?: boolean | null
           logo_size?: number | null
           logo_url?: string | null
@@ -70,6 +74,7 @@ export type Database = {
         Update: {
           accent_color?: string | null
           created_at?: string
+          created_by_admin_email?: string | null
           custom_number_prefix?: string | null
           document_type?: string
           footer_email?: string | null
@@ -78,6 +83,7 @@ export type Database = {
           header_bg_color?: string | null
           header_title?: string | null
           id?: string
+          is_admin_template?: boolean | null
           is_default?: boolean | null
           logo_size?: number | null
           logo_url?: string | null

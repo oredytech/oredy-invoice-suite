@@ -6,7 +6,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
-import { Invoice } from '@/types/invoice';
+import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -147,6 +147,11 @@ export default function History() {
             <SelectItem value="facture">Factures</SelectItem>
             <SelectItem value="proforma">Proforma</SelectItem>
             <SelectItem value="recu">Reçus</SelectItem>
+            <SelectItem value="devis">Devis</SelectItem>
+            <SelectItem value="bon_commande">Bons de Commande</SelectItem>
+            <SelectItem value="bon_livraison">Bons de Livraison</SelectItem>
+            <SelectItem value="avoir">Avoirs</SelectItem>
+            <SelectItem value="bon_retour">Bons de Retour</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -172,8 +177,8 @@ export default function History() {
                     <td className="py-4 px-6 font-mono">{inv.invoiceNumber}</td>
                     <td className="py-4 px-6 font-medium">{inv.clientName}</td>
                     <td className="py-4 px-6">
-                      <span className="capitalize bg-primary/10 text-primary px-3 py-1 rounded-full text-sm">
-                        {inv.documentType}
+                      <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm">
+                        {DOCUMENT_TYPE_LABELS[inv.documentType as DocumentType]?.fr || inv.documentType}
                       </span>
                     </td>
                     <td className="py-4 px-6 font-semibold">

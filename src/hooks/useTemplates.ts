@@ -33,6 +33,7 @@ export const DEFAULT_TEMPLATE: Omit<DocumentTemplate, 'id' | 'userId' | 'created
   marginRight: 20,
   headerHeight: 80,
   footerHeight: 60,
+  isAdminTemplate: false,
 };
 
 export const useTemplates = () => {
@@ -80,7 +81,6 @@ export const useTemplates = () => {
           signatureSize: t.signature_size || 96,
           logoSize: t.logo_size || 64,
           isDefault: t.is_default ?? false,
-          // New fields with defaults
           fontFamily: 'Inter' as FontFamily,
           marginTop: 20,
           marginBottom: 20,
@@ -88,6 +88,8 @@ export const useTemplates = () => {
           marginRight: 20,
           headerHeight: 80,
           footerHeight: 60,
+          isAdminTemplate: (t as any).is_admin_template ?? false,
+          createdByAdminEmail: (t as any).created_by_admin_email || undefined,
           createdAt: t.created_at,
           updatedAt: t.updated_at,
         }))
