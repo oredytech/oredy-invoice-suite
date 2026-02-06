@@ -33,6 +33,21 @@ export default function Dashboard() {
   }, {
     name: 'Reçus',
     value: invoices.filter(i => i.documentType === 'recu').length
+  }, {
+    name: 'Devis',
+    value: invoices.filter(i => i.documentType === 'devis').length
+  }, {
+    name: 'Bons de Commande',
+    value: invoices.filter(i => i.documentType === 'bon_commande').length
+  }, {
+    name: 'Bons de Livraison',
+    value: invoices.filter(i => i.documentType === 'bon_livraison').length
+  }, {
+    name: 'Avoirs',
+    value: invoices.filter(i => i.documentType === 'avoir').length
+  }, {
+    name: 'Bons de Retour',
+    value: invoices.filter(i => i.documentType === 'bon_retour').length
   }].filter(d => d.value > 0);
 
   // Monthly revenue (last 6 months)

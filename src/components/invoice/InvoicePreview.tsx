@@ -1,11 +1,9 @@
-import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat } from '@/types/invoice';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS } from '@/types/invoice';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
-const documentTypeLabels = {
-  facture: 'FACTURE',
-  proforma: 'FACTURE PROFORMA',
-  recu: 'REÇU',
+const getDocumentTypeLabel = (docType: DocumentType): string => {
+  return DOCUMENT_TYPE_LABELS[docType]?.fr.toUpperCase() || docType.toUpperCase();
 };
 
 interface InvoicePreviewProps {
@@ -167,7 +165,7 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
               className="font-black tracking-tight"
               style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}
             >
-              {documentTypeLabels[invoice.documentType || 'facture']}
+              {getDocumentTypeLabel(invoice.documentType || 'facture')}
             </h2>
             <p className="text-gray-500" style={{ fontSize: `${baseFontSize}px` }}>
               No. {invoice.invoiceNumber || '000001'}

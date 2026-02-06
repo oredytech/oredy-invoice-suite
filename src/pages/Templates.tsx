@@ -1,7 +1,8 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
+import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -25,18 +27,26 @@ import {
 } from '@/components/ui/dialog';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
 
-const documentTypeLabels = {
+const documentTypeLabels: Record<DocumentType, string> = {
   facture: 'Facture',
   proforma: 'Proforma',
   recu: 'Reçu',
+  devis: 'Devis',
+  bon_commande: 'Bon de Commande',
+  bon_livraison: 'Bon de Livraison',
+  avoir: 'Avoir',
+  bon_retour: 'Bon de Retour',
 };
 
 export default function Templates() {
   const { templates, loading, createTemplate, updateTemplate, deleteTemplate } = useOfflineTemplates();
+  const { adminTemplates, loading: adminLoading, isAdmin, createAdminTemplate, updateAdminTemplate, deleteAdminTemplate } = useAdminTemplates();
   const { uploadFile, uploading } = useFileUpload();
   const [showEditor, setShowEditor] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<DocumentTemplate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<DocumentTemplate | null>(null);
+  const [activeTab, setActiveTab] = useState<'my-templates' | 'admin-templates'>('my-templates');
+  const [isCreatingAdminTemplate, setIsCreatingAdminTemplate] = useState(false);
 
   // Form state
   const [name, setName] = useState('');
@@ -175,22 +185,51 @@ export default function Templates() {
       marginRight,
       headerHeight,
       footerHeight,
+      isAdminTemplate: isCreatingAdminTemplate,
     };
 
     if (editingTemplate) {
-      await updateTemplate(editingTemplate.id, templateData);
+      if (editingTemplate.isAdminTemplate && isAdmin) {
+        await updateAdminTemplate(editingTemplate.id, templateData);
+        toast.success('Modèle admin mis à jour');
+      } else {
+        await updateTemplate(editingTemplate.id, templateData);
+      }
     } else {
-      await createTemplate(templateData);
+      if (isCreatingAdminTemplate && isAdmin) {
+        await createAdminTemplate(templateData);
+        toast.success('Modèle admin créé avec succès');
+      } else {
+        await createTemplate(templateData);
+      }
     }
 
     setShowEditor(false);
+    setIsCreatingAdminTemplate(false);
     resetForm();
   };
 
-  const handleDelete = async (id: string, templateName: string) => {
+  const handleDelete = async (id: string, templateName: string, isAdminTpl?: boolean) => {
     if (confirm(`Supprimer le modèle "${templateName}" ?`)) {
-      await deleteTemplate(id);
+      if (isAdminTpl && isAdmin) {
+        await deleteAdminTemplate(id);
+        toast.success('Modèle admin supprimé');
+      } else {
+        await deleteTemplate(id);
+      }
     }
+  };
+
+  // Copy admin template to user's templates
+  const handleCopyAdminTemplate = async (template: DocumentTemplate) => {
+    const newTemplate = {
+      ...template,
+      name: `${template.name} (Copie)`,
+      isAdminTemplate: false,
+      isDefault: false,
+    };
+    await createTemplate(newTemplate);
+    toast.success('Modèle copié dans vos modèles personnels');
   };
 
   const handleFileUpload = async (
@@ -242,6 +281,7 @@ export default function Templates() {
     marginRight,
     headerHeight,
     footerHeight,
+    isAdminTemplate: false,
     createdAt: '',
     updatedAt: '',
   };
@@ -264,101 +304,243 @@ export default function Templates() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Mes modèles</h1>
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Modèles de documents</h1>
           <p className="text-muted-foreground mt-1 text-sm md:text-base">
             Créez et personnalisez vos modèles de documents
           </p>
         </div>
-        <Button onClick={() => handleOpenEditor()} className="btn-facelect gap-2">
-          <Plus className="w-4 h-4" />
-          Nouveau modèle
-        </Button>
-      </div>
-
-      {/* Templates Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-        {templates.map((template) => (
-          <div
-            key={template.id}
-            className="bg-card rounded-xl border shadow-sm overflow-hidden hover:shadow-lg transition-shadow"
-          >
-            <div
-              className="h-24 md:h-32 relative"
-              style={{
-                background: `linear-gradient(135deg, ${template.headerBgColor}, ${template.accentColor})`,
-              }}
+        <div className="flex gap-2">
+          {isAdmin && (
+            <Button 
+              onClick={() => {
+                setIsCreatingAdminTemplate(true);
+                handleOpenEditor();
+              }} 
+              variant="outline"
+              className="gap-2"
             >
-              <div className="absolute inset-0 flex items-center justify-center p-2">
-                <span className="text-white text-sm md:text-lg font-bold text-center">{template.headerTitle}</span>
-              </div>
-              {template.isDefault && (
-                <span className="absolute top-2 right-2 bg-white/20 text-white text-xs px-2 py-1 rounded-full">
-                  Par défaut
-                </span>
-              )}
-              <span className="absolute bottom-2 left-2 bg-black/30 text-white text-xs px-2 py-1 rounded">
-                {PAPER_FORMATS[template.paperFormat]?.name || template.paperFormat}
-              </span>
-            </div>
-            <div className="p-3 md:p-4">
-              <h3 className="font-semibold text-base md:text-lg">{template.name}</h3>
-              <p className="text-sm text-muted-foreground">
-                {documentTypeLabels[template.documentType]}
-              </p>
-              <div className="flex gap-2 mt-3">
-                <div
-                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
-                  style={{ backgroundColor: template.primaryColor }}
-                />
-                <div
-                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
-                  style={{ backgroundColor: template.secondaryColor }}
-                />
-                <div
-                  className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
-                  style={{ backgroundColor: template.headerBgColor }}
-                />
-              </div>
-              <div className="flex gap-2 mt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setPreviewTemplate(template)}
-                  className="flex-1 text-xs md:text-sm"
-                >
-                  <Eye className="w-3 h-3 md:w-4 md:h-4 mr-1" />
-                  Aperçu
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleOpenEditor(template)}
-                >
-                  <Edit className="w-3 h-3 md:w-4 md:h-4" />
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleDelete(template.id, template.name)}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="w-3 h-3 md:w-4 md:h-4" />
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
-
-        {templates.length === 0 && (
-          <div className="col-span-full text-center py-16">
-            <Palette className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-muted-foreground">Aucun modèle personnalisé</p>
-            <Button onClick={() => handleOpenEditor()} className="btn-facelect mt-4">
-              Créer votre premier modèle
+              <Shield className="w-4 h-4" />
+              Modèle Admin
             </Button>
-          </div>
-        )}
+          )}
+          <Button onClick={() => handleOpenEditor()} className="btn-facelect gap-2">
+            <Plus className="w-4 h-4" />
+            Nouveau modèle
+          </Button>
+        </div>
       </div>
+
+      {/* Tabs for My Templates and Admin Templates */}
+      <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'my-templates' | 'admin-templates')} className="space-y-4">
+        <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsTrigger value="my-templates" className="gap-2">
+            <Palette className="w-4 h-4" />
+            Mes modèles
+          </TabsTrigger>
+          <TabsTrigger value="admin-templates" className="gap-2">
+            <Shield className="w-4 h-4" />
+            Modèles officiels
+          </TabsTrigger>
+        </TabsList>
+
+        {/* My Templates Tab */}
+        <TabsContent value="my-templates">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+            {templates.filter(t => !t.isAdminTemplate).map((template) => (
+              <div
+                key={template.id}
+                className="bg-card rounded-xl border shadow-sm overflow-hidden hover:shadow-lg transition-shadow"
+              >
+                <div
+                  className="h-24 md:h-32 relative"
+                  style={{
+                    background: `linear-gradient(135deg, ${template.headerBgColor}, ${template.accentColor})`,
+                  }}
+                >
+                  <div className="absolute inset-0 flex items-center justify-center p-2">
+                    <span className="text-white text-sm md:text-lg font-bold text-center">{template.headerTitle}</span>
+                  </div>
+                  {template.isDefault && (
+                    <span className="absolute top-2 right-2 bg-white/20 text-white text-xs px-2 py-1 rounded-full">
+                      Par défaut
+                    </span>
+                  )}
+                  <span className="absolute bottom-2 left-2 bg-black/30 text-white text-xs px-2 py-1 rounded">
+                    {PAPER_FORMATS[template.paperFormat]?.name || template.paperFormat}
+                  </span>
+                </div>
+                <div className="p-3 md:p-4">
+                  <h3 className="font-semibold text-base md:text-lg">{template.name}</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {documentTypeLabels[template.documentType]}
+                  </p>
+                  <div className="flex gap-2 mt-3">
+                    <div
+                      className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
+                      style={{ backgroundColor: template.primaryColor }}
+                    />
+                    <div
+                      className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
+                      style={{ backgroundColor: template.secondaryColor }}
+                    />
+                    <div
+                      className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
+                      style={{ backgroundColor: template.headerBgColor }}
+                    />
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPreviewTemplate(template)}
+                      className="flex-1 text-xs md:text-sm"
+                    >
+                      <Eye className="w-3 h-3 md:w-4 md:h-4 mr-1" />
+                      Aperçu
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenEditor(template)}
+                    >
+                      <Edit className="w-3 h-3 md:w-4 md:h-4" />
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleDelete(template.id, template.name)}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      <Trash2 className="w-3 h-3 md:w-4 md:h-4" />
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {templates.filter(t => !t.isAdminTemplate).length === 0 && (
+              <div className="col-span-full text-center py-16">
+                <Palette className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                <p className="text-muted-foreground">Aucun modèle personnalisé</p>
+                <Button onClick={() => handleOpenEditor()} className="btn-facelect mt-4">
+                  Créer votre premier modèle
+                </Button>
+              </div>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Admin Templates Tab */}
+        <TabsContent value="admin-templates">
+          {adminLoading ? (
+            <div className="flex items-center justify-center h-64">
+              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
+              {adminTemplates.map((template) => (
+                <div
+                  key={template.id}
+                  className="bg-card rounded-xl border shadow-sm overflow-hidden hover:shadow-lg transition-shadow relative"
+                >
+                  <Badge 
+                    variant="secondary" 
+                    className="absolute top-2 left-2 z-10 bg-primary/90 text-primary-foreground"
+                  >
+                    <Shield className="w-3 h-3 mr-1" />
+                    Officiel
+                  </Badge>
+                  <div
+                    className="h-24 md:h-32 relative"
+                    style={{
+                      background: `linear-gradient(135deg, ${template.headerBgColor}, ${template.accentColor})`,
+                    }}
+                  >
+                    <div className="absolute inset-0 flex items-center justify-center p-2">
+                      <span className="text-white text-sm md:text-lg font-bold text-center">{template.headerTitle}</span>
+                    </div>
+                    <span className="absolute bottom-2 left-2 bg-black/30 text-white text-xs px-2 py-1 rounded">
+                      {PAPER_FORMATS[template.paperFormat]?.name || template.paperFormat}
+                    </span>
+                  </div>
+                  <div className="p-3 md:p-4">
+                    <h3 className="font-semibold text-base md:text-lg">{template.name}</h3>
+                    <p className="text-sm text-muted-foreground">
+                      {documentTypeLabels[template.documentType]}
+                    </p>
+                    <div className="flex gap-2 mt-3">
+                      <div
+                        className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
+                        style={{ backgroundColor: template.primaryColor }}
+                      />
+                      <div
+                        className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
+                        style={{ backgroundColor: template.secondaryColor }}
+                      />
+                      <div
+                        className="w-5 h-5 md:w-6 md:h-6 rounded-full border-2 border-white shadow"
+                        style={{ backgroundColor: template.headerBgColor }}
+                      />
+                    </div>
+                    <div className="flex gap-2 mt-4">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPreviewTemplate(template)}
+                        className="flex-1 text-xs md:text-sm"
+                      >
+                        <Eye className="w-3 h-3 md:w-4 md:h-4 mr-1" />
+                        Aperçu
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleCopyAdminTemplate(template)}
+                        className="flex-1 text-xs md:text-sm"
+                      >
+                        <Copy className="w-3 h-3 md:w-4 md:h-4 mr-1" />
+                        Utiliser
+                      </Button>
+                      {isAdmin && (
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setIsCreatingAdminTemplate(true);
+                              handleOpenEditor(template);
+                            }}
+                          >
+                            <Edit className="w-3 h-3 md:w-4 md:h-4" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(template.id, template.name, true)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <Trash2 className="w-3 h-3 md:w-4 md:h-4" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {adminTemplates.length === 0 && (
+                <div className="col-span-full text-center py-16">
+                  <Shield className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                  <p className="text-muted-foreground">Aucun modèle officiel disponible</p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    Les modèles officiels sont créés par l'administrateur
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Template Editor Dialog */}
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
@@ -409,6 +591,11 @@ export default function Templates() {
                           <SelectItem value="facture">Facture</SelectItem>
                           <SelectItem value="proforma">Proforma</SelectItem>
                           <SelectItem value="recu">Reçu</SelectItem>
+                          <SelectItem value="devis">Devis</SelectItem>
+                          <SelectItem value="bon_commande">Bon de Commande</SelectItem>
+                          <SelectItem value="bon_livraison">Bon de Livraison</SelectItem>
+                          <SelectItem value="avoir">Avoir</SelectItem>
+                          <SelectItem value="bon_retour">Bon de Retour</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>

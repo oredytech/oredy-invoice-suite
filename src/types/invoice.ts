@@ -1,5 +1,15 @@
-export type DocumentType = 'facture' | 'proforma' | 'recu';
-export type PaymentStatus = 'paid' | 'unpaid';
+// Document types - expanded to include all commercial document types
+export type DocumentType = 
+  | 'facture'       // Invoice
+  | 'proforma'      // Proforma Invoice
+  | 'recu'          // Receipt
+  | 'devis'         // Quote/Estimate
+  | 'bon_commande'  // Purchase Order
+  | 'bon_livraison' // Delivery Note
+  | 'avoir'         // Credit Note
+  | 'bon_retour';   // Return Note
+
+export type PaymentStatus = 'paid' | 'unpaid' | 'partial' | 'cancelled';
 export type Currency = 'USD' | 'CDF';
  
  // Extended currencies for multi-currency support
@@ -131,63 +141,123 @@ export interface Invoice {
    XOF: number;
  }
  
- // Language translations for invoices
- export const INVOICE_TRANSLATIONS = {
-   fr: {
-     invoice: 'Facture',
-     proforma: 'Facture Proforma',
-     receipt: 'Reçu',
-     date: 'Date',
-     dueDate: 'Date d\'échéance',
-     client: 'Client',
-     description: 'Description',
-     quantity: 'Quantité',
-     unitPrice: 'Prix unitaire',
-     total: 'Total',
-     subtotal: 'Sous-total',
-     paid: 'Payé',
-     unpaid: 'À payer',
-     paymentMethod: 'Mode de paiement',
-     notes: 'Notes',
-     thankYou: 'Merci pour votre confiance!',
-   },
-   en: {
-     invoice: 'Invoice',
-     proforma: 'Proforma Invoice',
-     receipt: 'Receipt',
-     date: 'Date',
-     dueDate: 'Due Date',
-     client: 'Client',
-     description: 'Description',
-     quantity: 'Quantity',
-     unitPrice: 'Unit Price',
-     total: 'Total',
-     subtotal: 'Subtotal',
-     paid: 'Paid',
-     unpaid: 'Unpaid',
-     paymentMethod: 'Payment Method',
-     notes: 'Notes',
-     thankYou: 'Thank you for your business!',
-   },
-   es: {
-     invoice: 'Factura',
-     proforma: 'Factura Proforma',
-     receipt: 'Recibo',
-     date: 'Fecha',
-     dueDate: 'Fecha de vencimiento',
-     client: 'Cliente',
-     description: 'Descripción',
-     quantity: 'Cantidad',
-     unitPrice: 'Precio unitario',
-     total: 'Total',
-     subtotal: 'Subtotal',
-     paid: 'Pagado',
-     unpaid: 'Pendiente',
-     paymentMethod: 'Método de pago',
-     notes: 'Notas',
-     thankYou: '¡Gracias por su confianza!',
-   },
- } as const;
+// Document type labels for UI
+export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { fr: string; en: string; es: string }> = {
+  facture: { fr: 'Facture', en: 'Invoice', es: 'Factura' },
+  proforma: { fr: 'Facture Proforma', en: 'Proforma Invoice', es: 'Factura Proforma' },
+  recu: { fr: 'Reçu', en: 'Receipt', es: 'Recibo' },
+  devis: { fr: 'Devis', en: 'Quote', es: 'Presupuesto' },
+  bon_commande: { fr: 'Bon de Commande', en: 'Purchase Order', es: 'Orden de Compra' },
+  bon_livraison: { fr: 'Bon de Livraison', en: 'Delivery Note', es: 'Nota de Entrega' },
+  avoir: { fr: 'Avoir', en: 'Credit Note', es: 'Nota de Crédito' },
+  bon_retour: { fr: 'Bon de Retour', en: 'Return Note', es: 'Nota de Devolución' },
+};
+
+// Document type prefixes for numbering
+export const DOCUMENT_NUMBER_PREFIXES: Record<DocumentType, string> = {
+  facture: 'FAC',
+  proforma: 'PRO',
+  recu: 'REC',
+  devis: 'DEV',
+  bon_commande: 'BC',
+  bon_livraison: 'BL',
+  avoir: 'AV',
+  bon_retour: 'BR',
+};
+
+// Language translations for invoices
+export const INVOICE_TRANSLATIONS = {
+  fr: {
+    invoice: 'Facture',
+    proforma: 'Facture Proforma',
+    receipt: 'Reçu',
+    quote: 'Devis',
+    purchaseOrder: 'Bon de Commande',
+    deliveryNote: 'Bon de Livraison',
+    creditNote: 'Avoir',
+    returnNote: 'Bon de Retour',
+    date: 'Date',
+    dueDate: 'Date d\'échéance',
+    validUntil: 'Valable jusqu\'au',
+    client: 'Client',
+    description: 'Description',
+    quantity: 'Quantité',
+    unitPrice: 'Prix unitaire',
+    total: 'Total',
+    subtotal: 'Sous-total',
+    paid: 'Payé',
+    unpaid: 'À payer',
+    partial: 'Partiel',
+    cancelled: 'Annulé',
+    paymentMethod: 'Mode de paiement',
+    notes: 'Notes',
+    thankYou: 'Merci pour votre confiance!',
+    deliveredBy: 'Livré par',
+    receivedBy: 'Reçu par',
+    orderReference: 'Référence commande',
+    returnReason: 'Motif du retour',
+  },
+  en: {
+    invoice: 'Invoice',
+    proforma: 'Proforma Invoice',
+    receipt: 'Receipt',
+    quote: 'Quote',
+    purchaseOrder: 'Purchase Order',
+    deliveryNote: 'Delivery Note',
+    creditNote: 'Credit Note',
+    returnNote: 'Return Note',
+    date: 'Date',
+    dueDate: 'Due Date',
+    validUntil: 'Valid Until',
+    client: 'Client',
+    description: 'Description',
+    quantity: 'Quantity',
+    unitPrice: 'Unit Price',
+    total: 'Total',
+    subtotal: 'Subtotal',
+    paid: 'Paid',
+    unpaid: 'Unpaid',
+    partial: 'Partial',
+    cancelled: 'Cancelled',
+    paymentMethod: 'Payment Method',
+    notes: 'Notes',
+    thankYou: 'Thank you for your business!',
+    deliveredBy: 'Delivered by',
+    receivedBy: 'Received by',
+    orderReference: 'Order Reference',
+    returnReason: 'Return Reason',
+  },
+  es: {
+    invoice: 'Factura',
+    proforma: 'Factura Proforma',
+    receipt: 'Recibo',
+    quote: 'Presupuesto',
+    purchaseOrder: 'Orden de Compra',
+    deliveryNote: 'Nota de Entrega',
+    creditNote: 'Nota de Crédito',
+    returnNote: 'Nota de Devolución',
+    date: 'Fecha',
+    dueDate: 'Fecha de vencimiento',
+    validUntil: 'Válido hasta',
+    client: 'Cliente',
+    description: 'Descripción',
+    quantity: 'Cantidad',
+    unitPrice: 'Precio unitario',
+    total: 'Total',
+    subtotal: 'Subtotal',
+    paid: 'Pagado',
+    unpaid: 'Pendiente',
+    partial: 'Parcial',
+    cancelled: 'Cancelado',
+    paymentMethod: 'Método de pago',
+    notes: 'Notas',
+    thankYou: '¡Gracias por su confianza!',
+    deliveredBy: 'Entregado por',
+    receivedBy: 'Recibido por',
+    orderReference: 'Referencia de pedido',
+    returnReason: 'Motivo de devolución',
+  },
+} as const;
  
  // Currency symbols and formatting
  export const CURRENCY_CONFIG: Record<ExtendedCurrency, { symbol: string; name: string; locale: string }> = {
@@ -230,6 +300,9 @@ export interface DocumentTemplate {
   marginRight: number;
   headerHeight: number;
   footerHeight: number;
+  // Admin template fields
+  isAdminTemplate: boolean;
+  createdByAdminEmail?: string;
   createdAt: string;
   updatedAt: string;
 }
