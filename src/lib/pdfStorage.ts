@@ -1,35 +1,18 @@
 import { supabase } from '@/integrations/supabase/client';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { Invoice } from '@/types/invoice';
+import { generateOptimizedPDF } from './pdfGenerator';
 
 export interface PDFUploadResult {
   url: string;
   fileName: string;
 }
 
-// Generate PDF blob from invoice element
+// Generate PDF blob from invoice element - now using optimized generator
 export async function generatePDFBlob(
   element: HTMLElement,
   invoice: Partial<Invoice>
 ): Promise<Blob> {
-  const canvas = await html2canvas(element, {
-    scale: 2,
-    useCORS: true,
-    backgroundColor: '#ffffff',
-  });
-
-  const pdf = new jsPDF('p', 'mm', 'a4');
-  pdf.addImage(
-    canvas.toDataURL('image/png'),
-    'PNG',
-    0,
-    0,
-    210,
-    (canvas.height * 210) / canvas.width
-  );
-
-  return pdf.output('blob');
+  return generateOptimizedPDF(element, invoice, { quality: 'medium' });
 }
 
 // Upload PDF to cloud storage
