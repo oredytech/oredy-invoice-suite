@@ -14,6 +14,7 @@ import EditInvoice from "@/pages/EditInvoice";
 import History from "@/pages/History";
 import Templates from "@/pages/Templates";
 import Settings from "@/pages/Settings";
+import Clients from "@/pages/Clients";
 import NotFound from "@/pages/NotFound";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
@@ -87,6 +88,16 @@ function App() {
                   <ProtectedRoute>
                     <AppLayout>
                       <Templates />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/clients"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Clients />
                     </AppLayout>
                   </ProtectedRoute>
                 }

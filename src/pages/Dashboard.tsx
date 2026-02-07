@@ -1,64 +1,46 @@
 import { Link } from 'react-router-dom';
- import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe } from 'lucide-react';
+import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe, Users, ArrowUpRight } from 'lucide-react';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { useClients } from '@/hooks/useClients';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
- import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
- import RecurringInvoiceManager from '@/components/recurring/RecurringInvoiceManager';
- import PaymentReminderPanel from '@/components/reminders/PaymentReminderPanel';
- import CurrencyConverter from '@/components/currency/CurrencyConverter';
- import LanguageSelector from '@/components/language/LanguageSelector';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import RecurringInvoiceManager from '@/components/recurring/RecurringInvoiceManager';
+import PaymentReminderPanel from '@/components/reminders/PaymentReminderPanel';
+import CurrencyConverter from '@/components/currency/CurrencyConverter';
+import LanguageSelector from '@/components/language/LanguageSelector';
 
-const COLORS = ['#10B981', '#0EA5E9', '#F59E0B'];
+const CHART_COLORS = ['#10B981', '#0EA5E9', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#6366F1'];
 
 export default function Dashboard() {
   const { isOnline, isSyncing, syncData } = useOfflineAuth();
-  const {
-    invoices,
-    loading,
-    getStats
-  } = useOfflineInvoices();
+  const { invoices, loading, getStats } = useOfflineInvoices();
+  const { clients } = useClients();
   const stats = getStats();
-  const recentInvoices = [...invoices].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 5);
+  const recentInvoices = [...invoices]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 5);
 
   // Document type distribution
-  const typeData = [{
-    name: 'Factures',
-    value: invoices.filter(i => i.documentType === 'facture').length
-  }, {
-    name: 'Proforma',
-    value: invoices.filter(i => i.documentType === 'proforma').length
-  }, {
-    name: 'Reçus',
-    value: invoices.filter(i => i.documentType === 'recu').length
-  }, {
-    name: 'Devis',
-    value: invoices.filter(i => i.documentType === 'devis').length
-  }, {
-    name: 'Bons de Commande',
-    value: invoices.filter(i => i.documentType === 'bon_commande').length
-  }, {
-    name: 'Bons de Livraison',
-    value: invoices.filter(i => i.documentType === 'bon_livraison').length
-  }, {
-    name: 'Avoirs',
-    value: invoices.filter(i => i.documentType === 'avoir').length
-  }, {
-    name: 'Bons de Retour',
-    value: invoices.filter(i => i.documentType === 'bon_retour').length
-  }].filter(d => d.value > 0);
+  const typeData = [
+    { name: 'Factures', value: invoices.filter(i => i.documentType === 'facture').length },
+    { name: 'Proforma', value: invoices.filter(i => i.documentType === 'proforma').length },
+    { name: 'Reçus', value: invoices.filter(i => i.documentType === 'recu').length },
+    { name: 'Devis', value: invoices.filter(i => i.documentType === 'devis').length },
+    { name: 'Bons de Commande', value: invoices.filter(i => i.documentType === 'bon_commande').length },
+    { name: 'Bons de Livraison', value: invoices.filter(i => i.documentType === 'bon_livraison').length },
+    { name: 'Avoirs', value: invoices.filter(i => i.documentType === 'avoir').length },
+    { name: 'Bons de Retour', value: invoices.filter(i => i.documentType === 'bon_retour').length },
+  ].filter(d => d.value > 0);
 
   // Monthly revenue (last 6 months)
-  const monthlyData = Array.from({
-    length: 6
-  }, (_, i) => {
+  const monthlyData = Array.from({ length: 6 }, (_, i) => {
     const date = new Date();
     date.setMonth(date.getMonth() - (5 - i));
-    const month = date.toLocaleDateString('fr-FR', {
-      month: 'short'
-    });
+    const month = date.toLocaleDateString('fr-FR', { month: 'short' });
     const year = date.getFullYear();
     const monthInvoices = invoices.filter(inv => {
       const invDate = new Date(inv.date);
@@ -67,48 +49,58 @@ export default function Dashboard() {
     return {
       name: month,
       revenus: monthInvoices.filter(i => i.paymentStatus === 'paid').reduce((sum, i) => sum + i.total, 0),
-      impayés: monthInvoices.filter(i => i.paymentStatus === 'unpaid').reduce((sum, i) => sum + i.total, 0)
+      impayés: monthInvoices.filter(i => i.paymentStatus === 'unpaid').reduce((sum, i) => sum + i.total, 0),
     };
   });
-  if (loading) {
-    return <div className="flex items-center justify-center h-64">
-        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-      </div>;
-  }
-  return <div className="space-y-6 md:space-y-8 animate-fade-in">
-      {/* Offline Status Banner */}
-      <div className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
-        <div className="flex items-center gap-3">
-           <LanguageSelector compact />
-          {isOnline ? (
-             <Badge variant="outline" className="gap-1.5 bg-primary/10 text-primary border-primary/30">
-              <Wifi className="w-3 h-3" />
-              En ligne
-            </Badge>
-          ) : (
-             <Badge variant="outline" className="gap-1.5 bg-accent/30 text-accent-foreground border-accent">
-              <WifiOff className="w-3 h-3" />
-              Hors ligne
-            </Badge>
-          )}
-          <span className="text-sm text-muted-foreground">
-            {isOnline ? 'Synchronisé avec le cloud' : 'Mode hors ligne - données locales'}
-          </span>
-        </div>
-        {isOnline && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={syncData}
-            disabled={isSyncing}
-            className="gap-1.5"
-          >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            {isSyncing ? 'Sync...' : 'Sync'}
-          </Button>
-        )}
-      </div>
 
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 md:space-y-8 animate-fade-in">
+      {/* Status Bar with gradient */}
+      <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-r from-primary/5 via-secondary/5 to-accent/5">
+        <CardContent className="p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <LanguageSelector compact />
+              {isOnline ? (
+                <Badge className="gap-1.5 bg-gradient-to-r from-primary to-secondary text-white border-0 shadow-md">
+                  <Wifi className="w-3 h-3" />
+                  En ligne
+                </Badge>
+              ) : (
+                <Badge variant="secondary" className="gap-1.5 shadow-sm">
+                  <WifiOff className="w-3 h-3" />
+                  Hors ligne
+                </Badge>
+              )}
+              <span className="text-sm text-muted-foreground hidden sm:inline">
+                {isOnline ? 'Synchronisé avec le cloud' : 'Mode hors ligne - données locales'}
+              </span>
+            </div>
+            {isOnline && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={syncData}
+                disabled={isSyncing}
+                className="gap-1.5 hover:bg-primary/10 hover:text-primary hover:border-primary transition-all duration-300"
+              >
+                <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                {isSyncing ? 'Sync...' : 'Synchroniser'}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Header with animated gradient text */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Tableau de bord</h1>
@@ -116,179 +108,262 @@ export default function Dashboard() {
             Bienvenue sur <span className="facelect-gradient-text font-semibold">FACELECT</span> - Facture Électronique
           </p>
         </div>
-        <Link to="/create" className="btn-facelect inline-flex items-center gap-2 px-4 py-2 rounded-lg">
-          <FileText className="w-4 h-4" /> Nouvelle facture
+        <Link 
+          to="/create" 
+          className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
+        >
+          <FileText className="w-4 h-4" /> 
+          Nouvelle facture
+          <ArrowUpRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
         </Link>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
-        {[{
-        title: 'Total Facturé',
-        value: `${stats.totalInvoiced.toLocaleString()} USD`,
-        icon: DollarSign
-      }, {
-        title: 'Impayées',
-        value: `${stats.unpaidInvoices.toLocaleString()} USD`,
-        icon: AlertCircle
-      }, {
-        title: 'Revenus Mensuels',
-        value: `${stats.monthlyRevenue.toLocaleString()} USD`,
-        icon: TrendingUp
-      }, {
-        title: 'Documents',
-        value: stats.totalDocuments.toString(),
-        icon: FileText
-      }].map(stat => <div key={stat.title} className="stat-card px-0">
-            <div className="p-2 md:p-3 rounded-xl bg-primary/10 text-primary w-fit mb-2 md:mb-4">
-              <stat.icon className="w-4 h-4 md:w-6 md:h-6" />
-            </div>
-            <p className="text-xs md:text-sm font-medium text-muted-foreground mb-1">{stat.title}</p>
-            <p className="text-lg md:text-2xl font-bold text-foreground">{stat.value}</p>
-          </div>)}
+      {/* Stats Cards with hover effects */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+        {[
+          { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: 'USD', icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
+          { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: 'USD', icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
+          { title: 'Revenus Mensuels', value: `${stats.monthlyRevenue.toLocaleString()}`, suffix: 'USD', icon: TrendingUp, gradient: 'from-secondary/20 to-secondary/5', iconBg: 'bg-secondary/20', iconColor: 'text-secondary' },
+          { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText, gradient: 'from-purple-500/20 to-purple-500/5', iconBg: 'bg-purple-500/20', iconColor: 'text-purple-600' },
+          { title: 'Clients', value: clients.length.toString(), icon: Users, gradient: 'from-pink-500/20 to-pink-500/5', iconBg: 'bg-pink-500/20', iconColor: 'text-pink-600' },
+        ].map(stat => (
+          <Card 
+            key={stat.title} 
+            className={`group overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}
+          >
+            <CardContent className="p-4">
+              <div className={`p-2.5 rounded-xl ${stat.iconBg} w-fit mb-3 group-hover:scale-110 transition-transform duration-300`}>
+                <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+              </div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">{stat.title}</p>
+              <div className="flex items-baseline gap-1">
+                <span className="text-xl md:text-2xl font-bold text-foreground">{stat.value}</span>
+                {stat.suffix && <span className="text-sm text-muted-foreground">{stat.suffix}</span>}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
-      {/* Charts */}
+      {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Monthly Revenue Chart */}
-        <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6 px-[2px]">
-          <h2 className="text-lg font-semibold mb-4">Revenus mensuels</h2>
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={monthlyData}>
-              <XAxis dataKey="name" fontSize={12} />
-              <YAxis fontSize={12} />
-              <Tooltip />
-              <Legend />
-              <Bar dataKey="revenus" fill="#10B981" name="Revenus" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="impayés" fill="#F59E0B" name="Impayés" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
+        <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/5 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <TrendingUp className="w-5 h-5 text-primary" />
+              Revenus mensuels
+            </CardTitle>
+            <CardDescription>Aperçu des 6 derniers mois</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <ResponsiveContainer width="100%" height={260}>
+              <BarChart data={monthlyData} barGap={4}>
+                <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+                <Tooltip 
+                  contentStyle={{ 
+                    borderRadius: '12px', 
+                    border: 'none', 
+                    boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
+                    background: 'white'
+                  }} 
+                  formatter={(value: number) => [`${value.toLocaleString()} USD`, '']}
+                />
+                <Legend />
+                <Bar dataKey="revenus" fill="hsl(160, 84%, 39%)" name="Revenus" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="impayés" fill="hsl(38, 92%, 50%)" name="Impayés" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
 
         {/* Document Type Distribution */}
-        <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6">
-          <h2 className="text-lg font-semibold mb-4">Répartition par type</h2>
-          {typeData.length > 0 ? <ResponsiveContainer width="100%" height={250}>
-              <PieChart>
-                <Pie data={typeData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value" label>
-                  {typeData.map((_, index) => <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />)}
-                </Pie>
-                <Tooltip />
-                <Legend />
-              </PieChart>
-            </ResponsiveContainer> : <div className="h-[250px] flex items-center justify-center text-muted-foreground">
-              Aucun document créé
-            </div>}
-        </div>
+        <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+          <CardHeader className="bg-gradient-to-r from-secondary/5 to-accent/5 pb-4">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <FileText className="w-5 h-5 text-secondary" />
+              Répartition par type
+            </CardTitle>
+            <CardDescription>Distribution des documents créés</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6">
+            {typeData.length > 0 ? (
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie
+                    data={typeData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={95}
+                    paddingAngle={4}
+                    dataKey="value"
+                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                    labelLine={false}
+                  >
+                    {typeData.map((_, index) => (
+                      <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ 
+                      borderRadius: '12px', 
+                      border: 'none', 
+                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)' 
+                    }} 
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-[260px] flex flex-col items-center justify-center text-muted-foreground">
+                <FileText className="w-12 h-12 mb-3 opacity-30" />
+                <p>Aucun document créé</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
-      {/* Recent Invoices */}
-      <div className="bg-card rounded-xl border shadow-sm p-4 md:p-6">
-         <Tabs defaultValue="recent" className="space-y-4">
-           <TabsList className="grid w-full grid-cols-4">
-             <TabsTrigger value="recent" className="gap-1">
-               <FileText className="w-3 h-3 hidden sm:block" /> Récents
-             </TabsTrigger>
-             <TabsTrigger value="recurring" className="gap-1">
-               <CalendarClock className="w-3 h-3 hidden sm:block" /> Récurrentes
-             </TabsTrigger>
-             <TabsTrigger value="reminders" className="gap-1">
-               <BellRing className="w-3 h-3 hidden sm:block" /> Rappels
-             </TabsTrigger>
-             <TabsTrigger value="currency" className="gap-1">
-               <Globe className="w-3 h-3 hidden sm:block" /> Devises
-             </TabsTrigger>
-           </TabsList>
- 
-           <TabsContent value="recent">
-             <div className="flex items-center justify-between mb-4">
-               <h2 className="text-lg font-semibold">Documents récents</h2>
-               <Link to="/history" className="text-primary hover:underline text-sm font-medium">Voir tout →</Link>
-             </div>
-             {recentInvoices.length > 0 ? (
-               <div className="overflow-x-auto">
-                 <table className="w-full text-sm">
-                   <thead>
-                     <tr className="border-b border-border">
-                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">N°</th>
-                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">Client</th>
-                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium hidden sm:table-cell">Montant</th>
-                       <th className="text-left py-3 px-2 md:px-4 text-muted-foreground font-medium">Statut</th>
-                     </tr>
-                   </thead>
-                   <tbody>
-                     {recentInvoices.map(inv => (
-                       <tr key={inv.id} className="border-b border-border hover:bg-muted/50">
-                         <td className="py-3 px-2 md:px-4 font-mono text-xs md:text-sm">{inv.invoiceNumber}</td>
-                         <td className="py-3 px-2 md:px-4 font-medium truncate max-w-[120px]">{inv.clientName}</td>
-                         <td className="py-3 px-2 md:px-4 font-semibold hidden sm:table-cell">{inv.total.toLocaleString()} {inv.currency}</td>
-                         <td className="py-3 px-2 md:px-4">
-                           <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
-                             {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
-                           </span>
-                         </td>
-                       </tr>
-                     ))}
-                   </tbody>
-                 </table>
-               </div>
-             ) : (
-               <div className="text-center py-12">
-                 <FileText className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-                 <p className="text-muted-foreground">Aucun document créé</p>
-                 <Link to="/create" className="btn-facelect inline-block mt-4 px-4 py-2 rounded-lg">
-                   Créer votre première facture
-                 </Link>
-               </div>
-             )}
-           </TabsContent>
- 
-           <TabsContent value="recurring">
-             <RecurringInvoiceManager />
-           </TabsContent>
- 
-           <TabsContent value="reminders">
-             <PaymentReminderPanel />
-           </TabsContent>
- 
-           <TabsContent value="currency">
-             <div className="grid gap-4 md:grid-cols-2">
-               <CurrencyConverter />
-               <div className="bg-muted/30 rounded-lg p-4 space-y-3">
-                 <h3 className="font-semibold flex items-center gap-2">
-                   <Globe className="w-4 h-4 text-primary" />
-                   Devises Supportées
-                 </h3>
-                 <ul className="space-y-2 text-sm">
-                   <li className="flex items-center justify-between p-2 bg-background rounded">
-                     <span>🇺🇸 Dollar américain</span>
-                     <span className="font-mono">USD</span>
-                   </li>
-                   <li className="flex items-center justify-between p-2 bg-background rounded">
-                     <span>🇪🇺 Euro</span>
-                     <span className="font-mono">EUR</span>
-                   </li>
-                   <li className="flex items-center justify-between p-2 bg-background rounded">
-                     <span>🇬🇧 Livre sterling</span>
-                     <span className="font-mono">GBP</span>
-                   </li>
-                   <li className="flex items-center justify-between p-2 bg-background rounded">
-                     <span>🇨🇩 Franc congolais</span>
-                     <span className="font-mono">CDF</span>
-                   </li>
-                   <li className="flex items-center justify-between p-2 bg-background rounded">
-                     <span>🌍 Franc CFA (CEMAC)</span>
-                     <span className="font-mono">XAF</span>
-                   </li>
-                   <li className="flex items-center justify-between p-2 bg-background rounded">
-                     <span>🌍 Franc CFA (UEMOA)</span>
-                     <span className="font-mono">XOF</span>
-                   </li>
-                 </ul>
-               </div>
-             </div>
-           </TabsContent>
-         </Tabs>
-      </div>
-    </div>;
+      {/* Tabbed Section with enhanced styling */}
+      <Card className="overflow-hidden border-0 shadow-lg">
+        <CardHeader className="bg-gradient-to-r from-muted/50 to-muted/30 border-b pb-4">
+          <Tabs defaultValue="recent" className="space-y-0">
+            <TabsList className="grid w-full grid-cols-4 bg-background/80 backdrop-blur-sm p-1 rounded-xl">
+              <TabsTrigger value="recent" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
+                <FileText className="w-4 h-4" /> 
+                <span className="hidden sm:inline">Récents</span>
+              </TabsTrigger>
+              <TabsTrigger value="recurring" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
+                <CalendarClock className="w-4 h-4" /> 
+                <span className="hidden sm:inline">Récurrentes</span>
+              </TabsTrigger>
+              <TabsTrigger value="reminders" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
+                <BellRing className="w-4 h-4" /> 
+                <span className="hidden sm:inline">Rappels</span>
+              </TabsTrigger>
+              <TabsTrigger value="currency" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
+                <Globe className="w-4 h-4" /> 
+                <span className="hidden sm:inline">Devises</span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        </CardHeader>
+        
+        <Tabs defaultValue="recent">
+          <TabsContent value="recent" className="m-0">
+            <CardContent className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold">Documents récents</h3>
+                <Link to="/history" className="text-primary hover:text-primary/80 text-sm font-medium inline-flex items-center gap-1 group transition-colors">
+                  Voir tout 
+                  <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </Link>
+              </div>
+              {recentInvoices.length > 0 ? (
+                <div className="space-y-3">
+                  {recentInvoices.map(inv => (
+                    <div 
+                      key={inv.id} 
+                      className="flex items-center justify-between p-4 rounded-xl bg-gradient-to-r from-muted/30 to-muted/10 hover:from-muted/50 hover:to-muted/20 transition-all duration-300 group"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-bold shadow-md">
+                          {inv.clientName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground">{inv.clientName}</p>
+                          <p className="text-sm text-muted-foreground font-mono">{inv.invoiceNumber}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right hidden sm:block">
+                          <p className="font-semibold">{inv.total.toLocaleString()} {inv.currency}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(inv.date).toLocaleDateString('fr-FR')}
+                          </p>
+                        </div>
+                        <Badge 
+                          className={`${
+                            inv.paymentStatus === 'paid' 
+                              ? 'bg-gradient-to-r from-green-500 to-emerald-500 text-white border-0' 
+                              : 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0'
+                          } shadow-sm`}
+                        >
+                          {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
+                        </Badge>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-muted to-muted/50 flex items-center justify-center mx-auto mb-4">
+                    <FileText className="w-8 h-8 text-muted-foreground/50" />
+                  </div>
+                  <p className="text-muted-foreground mb-4">Aucun document créé</p>
+                  <Link 
+                    to="/create" 
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-primary to-secondary text-white font-medium shadow-md hover:shadow-lg transition-all duration-300"
+                  >
+                    <FileText className="w-4 h-4" />
+                    Créer votre première facture
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </TabsContent>
+
+          <TabsContent value="recurring" className="m-0">
+            <CardContent className="p-6">
+              <RecurringInvoiceManager />
+            </CardContent>
+          </TabsContent>
+
+          <TabsContent value="reminders" className="m-0">
+            <CardContent className="p-6">
+              <PaymentReminderPanel />
+            </CardContent>
+          </TabsContent>
+
+          <TabsContent value="currency" className="m-0">
+            <CardContent className="p-6">
+              <div className="grid gap-6 md:grid-cols-2">
+                <CurrencyConverter />
+                <Card className="bg-gradient-to-br from-muted/30 to-muted/10 border-0 shadow-inner">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <Globe className="w-4 h-4 text-primary" />
+                      Devises Supportées
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {[
+                      { flag: '🇺🇸', name: 'Dollar américain', code: 'USD' },
+                      { flag: '🇪🇺', name: 'Euro', code: 'EUR' },
+                      { flag: '🇬🇧', name: 'Livre sterling', code: 'GBP' },
+                      { flag: '🇨🇩', name: 'Franc congolais', code: 'CDF' },
+                      { flag: '🌍', name: 'Franc CFA (CEMAC)', code: 'XAF' },
+                      { flag: '🌍', name: 'Franc CFA (UEMOA)', code: 'XOF' },
+                    ].map(currency => (
+                      <div 
+                        key={currency.code}
+                        className="flex items-center justify-between p-3 rounded-xl bg-background/80 hover:bg-background transition-colors"
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className="text-lg">{currency.flag}</span>
+                          <span className="text-sm">{currency.name}</span>
+                        </span>
+                        <Badge variant="outline" className="font-mono">{currency.code}</Badge>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              </div>
+            </CardContent>
+          </TabsContent>
+        </Tabs>
+      </Card>
+    </div>
+  );
 }
