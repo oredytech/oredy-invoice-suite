@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 
 export const useInvoices = () => {
-  const { user } = useAuth();
+  const { user } = useOfflineAuth();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
 

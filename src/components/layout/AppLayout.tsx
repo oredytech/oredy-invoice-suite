@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
 import facelecLogo from '@/assets/facelect-logo.png';
@@ -36,7 +36,7 @@ export default function AppLayout({
   const {
     signOut,
     user
-  } = useAuth();
+  } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   return <div className="min-h-screen flex flex-col lg:flex-row bg-background">
       {/* Mobile Header */}
