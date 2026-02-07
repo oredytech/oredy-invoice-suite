@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Invoice, DocumentTemplate } from '@/types/invoice';
 import {
   isOnline,
@@ -16,7 +16,7 @@ import {
 import { toast } from 'sonner';
 
 export function useOfflineSync() {
-  const { user } = useAuth();
+  const { user } = useOfflineAuth();
   const [online, setOnline] = useState(isOnline());
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<Date | null>(null);
