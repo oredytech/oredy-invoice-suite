@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily } from '@/types/invoice';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 
 // Default template values matching FACELECT branding
@@ -37,7 +37,7 @@ export const DEFAULT_TEMPLATE: Omit<DocumentTemplate, 'id' | 'userId' | 'created
 };
 
 export const useTemplates = () => {
-  const { user } = useAuth();
+  const { user } = useOfflineAuth();
   const [templates, setTemplates] = useState<DocumentTemplate[]>([]);
   const [loading, setLoading] = useState(true);
 

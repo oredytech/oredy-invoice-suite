@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 
 export const useFileUpload = () => {
-  const { user } = useAuth();
+  const { user } = useOfflineAuth();
   const [uploading, setUploading] = useState(false);
 
   const uploadFile = async (
