@@ -70,6 +70,10 @@ export default function Templates() {
   const [isDefault, setIsDefault] = useState(false);
   const [paperFormat, setPaperFormat] = useState<PaperFormat>('A4');
   const [fontFamily, setFontFamily] = useState<FontFamily>('Inter');
+  const [textColor, setTextColor] = useState('#1f2937');
+  const [headerTextColor, setHeaderTextColor] = useState('#ffffff');
+  const [tableHeaderTextColor, setTableHeaderTextColor] = useState('#ffffff');
+  const [footerTextColor, setFooterTextColor] = useState('#6b7280');
   const [marginTop, setMarginTop] = useState(20);
   const [marginBottom, setMarginBottom] = useState(20);
   const [marginLeft, setMarginLeft] = useState(20);
@@ -102,6 +106,10 @@ export default function Templates() {
     setIsDefault(false);
     setPaperFormat('A4');
     setFontFamily('Inter');
+    setTextColor('#1f2937');
+    setHeaderTextColor('#ffffff');
+    setTableHeaderTextColor('#ffffff');
+    setFooterTextColor('#6b7280');
     setMarginTop(20);
     setMarginBottom(20);
     setMarginLeft(20);
@@ -133,6 +141,10 @@ export default function Templates() {
     setIsDefault(template.isDefault);
     setPaperFormat(template.paperFormat);
     setFontFamily(template.fontFamily);
+    setTextColor(template.textColor || '#1f2937');
+    setHeaderTextColor(template.headerTextColor || '#ffffff');
+    setTableHeaderTextColor(template.tableHeaderTextColor || '#ffffff');
+    setFooterTextColor(template.footerTextColor || '#6b7280');
     setMarginTop(template.marginTop);
     setMarginBottom(template.marginBottom);
     setMarginLeft(template.marginLeft);
@@ -179,6 +191,10 @@ export default function Templates() {
       isDefault,
       paperFormat,
       fontFamily,
+      textColor,
+      headerTextColor,
+      tableHeaderTextColor,
+      footerTextColor,
       marginTop,
       marginBottom,
       marginLeft,
@@ -275,6 +291,10 @@ export default function Templates() {
     isDefault,
     paperFormat,
     fontFamily,
+    textColor,
+    headerTextColor,
+    tableHeaderTextColor,
+    footerTextColor,
     marginTop,
     marginBottom,
     marginLeft,
@@ -721,6 +741,7 @@ export default function Templates() {
                 </TabsContent>
 
                 <TabsContent value="colors" className="space-y-4">
+                  <h4 className="font-semibold text-sm text-muted-foreground">Couleurs de fond</h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label>Couleur principale</Label>
@@ -782,6 +803,74 @@ export default function Templates() {
                         <Input
                           value={accentColor}
                           onChange={(e) => setAccentColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <h4 className="font-semibold text-sm text-muted-foreground pt-4 border-t">Couleurs de texte</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Texte principal</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={textColor}
+                          onChange={(e) => setTextColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={textColor}
+                          onChange={(e) => setTextColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Texte en-tête</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={headerTextColor}
+                          onChange={(e) => setHeaderTextColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={headerTextColor}
+                          onChange={(e) => setHeaderTextColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>En-tête tableau</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={tableHeaderTextColor}
+                          onChange={(e) => setTableHeaderTextColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={tableHeaderTextColor}
+                          onChange={(e) => setTableHeaderTextColor(e.target.value)}
+                          className="input-facelect flex-1"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Texte pied de page</Label>
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={footerTextColor}
+                          onChange={(e) => setFooterTextColor(e.target.value)}
+                          className="w-12 h-10 rounded cursor-pointer"
+                        />
+                        <Input
+                          value={footerTextColor}
+                          onChange={(e) => setFooterTextColor(e.target.value)}
                           className="input-facelect flex-1"
                         />
                       </div>

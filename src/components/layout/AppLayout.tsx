@@ -5,46 +5,29 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
 import facelecLogo from '@/assets/facelect-logo.png';
-const navItems = [{
-  path: '/',
-  label: 'Tableau de bord',
-  icon: LayoutDashboard
-}, {
-  path: '/create',
-  label: 'Créer un document',
-  icon: FilePlus
-}, {
-  path: '/clients',
-  label: 'Clients',
-  icon: Users
-}, {
-  path: '/history',
-  label: 'Historique',
-  icon: History
-}, {
-  path: '/templates',
-  label: 'Mes modèles',
-  icon: Palette
-}, {
-  path: '/settings',
-  label: 'Paramètres',
-  icon: Settings
-}];
+
+const navItems = [
+  { path: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+  { path: '/create', label: 'Créer un document', icon: FilePlus },
+  { path: '/clients', label: 'Clients', icon: Users },
+  { path: '/history', label: 'Historique', icon: History },
+  { path: '/templates', label: 'Mes modèles', icon: Palette },
+  { path: '/settings', label: 'Paramètres', icon: Settings },
+];
+
 interface AppLayoutProps {
   children: React.ReactNode;
 }
-export default function AppLayout({
-  children
-}: AppLayoutProps) {
+
+export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
-  const {
-    signOut,
-    user
-  } = useOfflineAuth();
+  const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  return <div className="min-h-screen flex flex-col lg:flex-row bg-background">
-      {/* Mobile Header */}
-      <div className="lg:hidden flex items-center justify-between p-4 facelect-gradient border-b border-white/10">
+
+  return (
+    <div className="min-h-screen flex flex-col lg:flex-row bg-background">
+      {/* Mobile Header - Fixed */}
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between p-4 facelect-gradient border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-white/10">
             <img src={facelecLogo} alt="FACELECT" className="w-8 h-8 object-contain" />
@@ -56,15 +39,27 @@ export default function AppLayout({
         </div>
         <div className="flex items-center gap-2">
           <OfflineIndicator />
-          <Button variant="ghost" size="icon" onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="text-white hover:bg-white/10">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="text-white hover:bg-white/10"
+          >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </Button>
         </div>
       </div>
 
       {/* Mobile Navigation Overlay */}
-      {mobileMenuOpen && <div className="lg:hidden fixed inset-0 z-50 bg-black/50" onClick={() => setMobileMenuOpen(false)}>
-          <div className="absolute left-0 top-0 bottom-0 w-64 bg-sidebar text-sidebar-foreground flex flex-col shadow-xl" onClick={e => e.stopPropagation()}>
+      {mobileMenuOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/50"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="absolute left-0 top-0 bottom-0 w-64 bg-sidebar text-sidebar-foreground flex flex-col shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="p-6 border-b border-sidebar-border facelect-gradient">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-lg bg-white/10">
@@ -78,35 +73,51 @@ export default function AppLayout({
             </div>
 
             <nav className="flex-1 p-4 space-y-2">
-              {navItems.map(item => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-            return <Link key={item.path} to={item.path} onClick={() => setMobileMenuOpen(false)} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isActive ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'}`}>
+              {navItems.map((item) => {
+                const isActive = location.pathname === item.path;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                      isActive
+                        ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
+                        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
+                    }`}
+                  >
                     <Icon className="w-5 h-5" />
                     <span className="font-medium">{item.label}</span>
-                  </Link>;
-          })}
+                  </Link>
+                );
+              })}
             </nav>
 
             <div className="p-4 border-t border-sidebar-border">
-              {user && <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">
+              {user && (
+                <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">
                   {user.email}
-                </p>}
-              <Button variant="ghost" onClick={() => {
-            signOut();
-            setMobileMenuOpen(false);
-          }} className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent">
+                </p>
+              )}
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  signOut();
+                  setMobileMenuOpen(false);
+                }}
+                className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
+              >
                 <LogOut className="w-4 h-4 mr-2" />
                 Déconnexion
               </Button>
             </div>
-
-            
           </div>
-        </div>}
+        </div>
+      )}
 
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col shadow-xl">
+      {/* Desktop Sidebar - Fixed */}
+      <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col shadow-xl fixed top-0 left-0 bottom-0 z-40">
         <div className="p-6 border-b border-sidebar-border facelect-gradient">
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-lg bg-white/10">
@@ -119,23 +130,39 @@ export default function AppLayout({
           </div>
         </div>
 
-        <nav className="flex-1 p-4 space-y-2">
-          {navItems.map(item => {
-          const isActive = location.pathname === item.path;
-          const Icon = item.icon;
-          return <Link key={item.path} to={item.path} className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${isActive ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg' : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'}`}>
+        <nav className="flex-1 p-4 space-y-2 overflow-auto">
+          {navItems.map((item) => {
+            const isActive = location.pathname === item.path;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                  isActive
+                    ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
+                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
+                }`}
+              >
                 <Icon className="w-5 h-5" />
                 <span className="font-medium">{item.label}</span>
-              </Link>;
-        })}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="p-4 border-t border-sidebar-border">
           <OfflineIndicator />
-          {user && <p className="text-xs text-sidebar-foreground/60 my-3 truncate">
+          {user && (
+            <p className="text-xs text-sidebar-foreground/60 my-3 truncate">
               {user.email}
-            </p>}
-          <Button variant="ghost" onClick={signOut} className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent">
+            </p>
+          )}
+          <Button
+            variant="ghost"
+            onClick={signOut}
+            className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
+          >
             <LogOut className="w-4 h-4 mr-2" />
             Déconnexion
           </Button>
@@ -147,6 +174,10 @@ export default function AppLayout({
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8">{children}</main>
-    </div>;
+      {/* Main Content - With offset for fixed sidebar */}
+      <main className="flex-1 lg:ml-64 mt-[72px] lg:mt-0 overflow-auto">
+        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+      </main>
+    </div>
+  );
 }
