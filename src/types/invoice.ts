@@ -269,6 +269,17 @@ export const INVOICE_TRANSLATIONS = {
    XOF: { symbol: 'FCFA', name: 'Franc CFA (UEMOA)', locale: 'fr-SN' },
  };
 
+// Watermark configuration
+export interface WatermarkConfig {
+  enabled: boolean;
+  text: string;
+  color: string;
+  opacity: number;
+  fontSize: number;
+  rotation: number;
+  repeat: boolean;
+}
+
 export interface DocumentTemplate {
   id: string;
   userId: string;
@@ -292,14 +303,21 @@ export interface DocumentTemplate {
   signatureSize: number;
   logoSize: number;
   isDefault: boolean;
-  // New customization options
+  // Typography options
   fontFamily: FontFamily;
+  textColor: string;
+  headerTextColor: string;
+  tableHeaderTextColor: string;
+  footerTextColor: string;
+  // Layout options
   marginTop: number;
   marginBottom: number;
   marginLeft: number;
   marginRight: number;
   headerHeight: number;
   footerHeight: number;
+  // Watermark
+  watermark?: WatermarkConfig;
   // Admin template fields
   isAdminTemplate: boolean;
   createdByAdminEmail?: string;

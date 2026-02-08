@@ -51,6 +51,12 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
   const marginRight = template?.marginRight || 20;
   const headerHeight = template?.headerHeight || 80;
   const footerHeight = template?.footerHeight || 60;
+  
+  // Text colors
+  const textColor = template?.textColor || '#1f2937';
+  const headerTextColor = template?.headerTextColor || '#ffffff';
+  const tableHeaderTextColor = template?.tableHeaderTextColor || '#ffffff';
+  const footerTextColor = template?.footerTextColor || '#6b7280';
 
   // Get paper dimensions
   const paper = PAPER_FORMATS[paperFormat];
@@ -75,6 +81,7 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
         width: `${widthPx}px`,
         minHeight: `${heightPx}px`,
         fontSize: `${baseFontSize}px`,
+        color: textColor,
       }}
     >
       {/* Header */}
@@ -109,13 +116,13 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
           </div>
           <div>
             <h1 
-              className="font-bold text-white tracking-wide"
-              style={{ fontSize: `${headerTitleSize}px` }}
+              className="font-bold tracking-wide"
+              style={{ fontSize: `${headerTitleSize}px`, color: headerTextColor }}
             >
               {headerTitle}
             </h1>
             {!isThermal && (
-              <p className="mt-1 text-white/60" style={{ fontSize: `${baseFontSize * 0.8}px` }}>
+              <p className="mt-1" style={{ fontSize: `${baseFontSize * 0.8}px`, color: `${headerTextColor}99` }}>
                 {footerWebsite}
               </p>
             )}
@@ -216,25 +223,27 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
             <thead>
               <tr style={{ backgroundColor: secondaryColor }}>
                 <th 
-                  className="text-left font-semibold text-white"
+                  className="text-left font-semibold"
                   style={{ 
                     padding: isThermal ? '4px' : '12px 16px',
                     borderTopLeftRadius: isThermal ? '0' : '8px',
+                    color: tableHeaderTextColor,
                   }}
                 >
                   Désignation
                 </th>
                 {!isThermal && (
-                  <th className="text-center font-semibold text-white" style={{ padding: '12px 16px', width: '60px' }}>
+                  <th className="text-center font-semibold" style={{ padding: '12px 16px', width: '60px', color: tableHeaderTextColor }}>
                     Qté
                   </th>
                 )}
                 <th 
-                  className="text-right font-semibold text-white"
+                  className="text-right font-semibold"
                   style={{ 
                     padding: isThermal ? '4px' : '12px 16px',
                     width: isThermal ? '60px' : '100px',
                     borderTopRightRadius: isThermal ? '0' : '8px',
+                    color: tableHeaderTextColor,
                   }}
                 >
                   {isThermal ? 'Prix' : 'Prix HT'}
@@ -272,19 +281,21 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
               <tr style={{ backgroundColor: secondaryColor }}>
                 <td 
                   colSpan={isThermal ? 1 : 2} 
-                  className="text-right font-semibold text-white"
+                  className="text-right font-semibold"
                   style={{ 
                     padding: isThermal ? '4px' : '12px 16px',
                     borderBottomLeftRadius: isThermal ? '0' : '8px',
+                    color: tableHeaderTextColor,
                   }}
                 >
                   Total
                 </td>
                 <td 
-                  className="text-right font-bold text-white"
+                  className="text-right font-bold"
                   style={{ 
                     padding: isThermal ? '4px' : '12px 16px',
                     borderBottomRightRadius: isThermal ? '0' : '8px',
+                    color: tableHeaderTextColor,
                   }}
                 >
                   {total.toLocaleString()} {invoice.currency || 'USD'}
@@ -354,7 +365,7 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
           </p>
           {!isThermal && (
             <>
-              <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{footerPhone}</p>
+              <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.9}px` }}>{footerPhone}</p>
               <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.9}px` }}>{footerEmail}</p>
             </>
           )}

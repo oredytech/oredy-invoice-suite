@@ -9,13 +9,16 @@ import {
   Send,
   Phone,
   Eye,
+  User,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
+import { useClients } from '@/hooks/useClients';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
+import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,6 +31,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
+import { ClientSelector } from '@/components/invoice/ClientSelector';
+import { SubscriptionOptions } from '@/components/invoice/SubscriptionOptions';
+import { PreviewDialog } from '@/components/invoice/PreviewDialog';
 
 const defaultNote =
   "Si le paiement n'est pas effectué dans un mois suivant la date d'échéance, des pénalités pourront être appliquées ou le site web pourra être supprimé.";
@@ -37,10 +43,15 @@ export default function CreateInvoice() {
   const { addInvoice, invoices } = useOfflineInvoices();
   const { templates, getDefaultTemplate, getNextInvoiceNumber, incrementInvoiceNumber } =
     useOfflineTemplates();
+  const { clients, createClient, getClientByName } = useClients();
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const [documentType, setDocumentType] = useState<DocumentType>('facture');
+  const [selectedClientId, setSelectedClientId] = useState<string | undefined>();
   const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
+  const [clientAddress, setClientAddress] = useState('');
   const [clientWebsite, setClientWebsite] = useState('');
   const [clientTVA, setClientTVA] = useState('');
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('unpaid');
@@ -55,6 +66,37 @@ export default function CreateInvoice() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
   const [saving, setSaving] = useState(false);
 
+  // Subscription options
+  const [isSubscription, setIsSubscription] = useState(false);
+  const [subscriptionFrequency, setSubscriptionFrequency] = useState<RecurrenceFrequency>('monthly');
+  const [serviceName, setServiceName] = useState('');
+  const [renewalDate, setRenewalDate] = useState(() => {
+    const nextMonth = new Date();
+    nextMonth.setMonth(nextMonth.getMonth() + 1);
+    return nextMonth.toISOString().split('T')[0];
+  });
+
+  // When a client is selected from the address book
+  const handleClientSelect = (client: ClientWithStats | null) => {
+    if (client) {
+      setSelectedClientId(client.id);
+      setClientName(client.name);
+      setClientEmail(client.email || '');
+      setClientPhone(client.phone || '');
+      setClientAddress(client.address || '');
+      setClientWebsite(client.website || '');
+      setClientTVA(client.taxNumber || '');
+    } else {
+      setSelectedClientId(undefined);
+      setClientName('');
+      setClientEmail('');
+      setClientPhone('');
+      setClientAddress('');
+      setClientWebsite('');
+      setClientTVA('');
+    }
+  };
+
   // Get the selected template
   const selectedTemplate =
     selectedTemplateId === 'default'
@@ -66,7 +108,6 @@ export default function CreateInvoice() {
     if (selectedTemplate) {
       return getNextInvoiceNumber(selectedTemplate);
     }
-    // If no template, generate based on existing invoices count
     const existingNumbers = invoices
       .map((inv) => parseInt(inv.invoiceNumber.replace(/\D/g, ''), 10))
       .filter((n) => !isNaN(n));
@@ -75,8 +116,10 @@ export default function CreateInvoice() {
   };
 
   const invoiceNumber = getInvoiceNumber();
-
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
+
+  // Check if selected client exists in address book
+  const clientExists = selectedClientId ? true : getClientByName(clientName) !== undefined;
 
   const invoiceData: Partial<Invoice> = {
     documentType,
@@ -140,6 +183,18 @@ export default function CreateInvoice() {
 
     setSaving(true);
 
+    // Auto-add client to address book if not exists
+    if (!clientExists && clientName) {
+      await createClient({
+        name: clientName,
+        email: clientEmail || undefined,
+        phone: clientPhone || undefined,
+        address: clientAddress || undefined,
+        website: clientWebsite || undefined,
+        taxNumber: clientTVA || undefined,
+      });
+    }
+
     const result = await addInvoice({
       documentType,
       clientName,
@@ -157,7 +212,6 @@ export default function CreateInvoice() {
     });
 
     if (result) {
-      // Increment the template's invoice number if using a template
       if (selectedTemplate) {
         await incrementInvoiceNumber(selectedTemplate.id);
       }
@@ -179,8 +233,8 @@ export default function CreateInvoice() {
       });
       const pdf = new jsPDF('p', 'mm', 'a4');
       pdf.addImage(
-        canvas.toDataURL('image/png'),
-        'PNG',
+        canvas.toDataURL('image/jpeg', 0.8),
+        'JPEG',
         0,
         0,
         210,
@@ -208,32 +262,34 @@ export default function CreateInvoice() {
   const shareSMS = () =>
     window.open(`sms:?body=${encodeURIComponent(shareMessage)}`, '_blank');
 
-  // Filter templates by document type
   const availableTemplates = templates.filter((t) => t.documentType === documentType);
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Créer un document</h1>
-          <p className="text-muted-foreground mt-1">
-            Remplissez les informations pour générer votre document
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={() => setShowPreview(!showPreview)}>
-            <Eye className="w-4 h-4 mr-2" />
-            {showPreview ? 'Masquer' : 'Aperçu'}
-          </Button>
-          <Button onClick={handleSave} className="btn-oredy" disabled={saving}>
-            {saving ? 'Enregistrement...' : 'Enregistrer'}
-          </Button>
+    <div className="animate-fade-in">
+      {/* Fixed Header */}
+      <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 pt-0 border-b mb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl font-bold text-foreground">Créer un document</h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Remplissez les informations pour générer votre document
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" onClick={() => setShowPreview(true)}>
+              <Eye className="w-4 h-4 mr-2" />
+              Aperçu
+            </Button>
+            <Button onClick={handleSave} className="btn-oredy" disabled={saving}>
+              {saving ? 'Enregistrement...' : 'Enregistrer'}
+            </Button>
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
-        {/* Form */}
-        <div className="bg-card rounded-xl border shadow-sm p-6 space-y-6">
+        {/* Form - Scrollable */}
+        <div className="bg-card rounded-xl border shadow-sm p-6 space-y-6 max-h-[calc(100vh-200px)] overflow-auto">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Type de document</Label>
@@ -293,37 +349,97 @@ export default function CreateInvoice() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* Client Selection */}
+          <div className="space-y-4 p-4 border rounded-lg bg-muted/20">
+            <div className="flex items-center gap-2 mb-2">
+              <User className="w-4 h-4 text-primary" />
+              <Label className="text-base font-semibold">Informations client</Label>
+            </div>
+
             <div className="space-y-2">
-              <Label>Nom du client *</Label>
-              <Input
-                value={clientName}
-                onChange={(e) => setClientName(e.target.value)}
-                className="input-oredy"
-                placeholder="Nom ou entreprise"
+              <Label>Sélectionner un client existant</Label>
+              <ClientSelector
+                clients={clients}
+                selectedClientId={selectedClientId}
+                onSelect={handleClientSelect}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Site web</Label>
-              <Input
-                value={clientWebsite}
-                onChange={(e) => setClientWebsite(e.target.value)}
-                className="input-oredy"
-                placeholder="www.exemple.com"
-              />
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Nom du client *</Label>
+                <Input
+                  value={clientName}
+                  onChange={(e) => {
+                    setClientName(e.target.value);
+                    setSelectedClientId(undefined);
+                  }}
+                  className="input-oredy"
+                  placeholder="Nom ou entreprise"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Email</Label>
+                <Input
+                  type="email"
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                  className="input-oredy"
+                  placeholder="email@exemple.com"
+                />
+              </div>
             </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Téléphone</Label>
+                <Input
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(e.target.value)}
+                  className="input-oredy"
+                  placeholder="+243..."
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Adresse</Label>
+                <Input
+                  value={clientAddress}
+                  onChange={(e) => setClientAddress(e.target.value)}
+                  className="input-oredy"
+                  placeholder="Adresse complète"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Site web</Label>
+                <Input
+                  value={clientWebsite}
+                  onChange={(e) => setClientWebsite(e.target.value)}
+                  className="input-oredy"
+                  placeholder="www.exemple.com"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>N° TVA</Label>
+                <Input
+                  value={clientTVA}
+                  onChange={(e) => setClientTVA(e.target.value)}
+                  className="input-oredy"
+                  placeholder="Optionnel"
+                />
+              </div>
+            </div>
+
+            {!clientExists && clientName && (
+              <p className="text-xs text-muted-foreground bg-primary/10 p-2 rounded">
+                ℹ️ Ce client sera automatiquement ajouté au carnet d'adresses lors de l'enregistrement.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>N° TVA</Label>
-              <Input
-                value={clientTVA}
-                onChange={(e) => setClientTVA(e.target.value)}
-                className="input-oredy"
-                placeholder="Optionnel"
-              />
-            </div>
             <div className="space-y-2">
               <Label>Devise</Label>
               <Select value={currency} onValueChange={(v) => setCurrency(v as Currency)}>
@@ -336,9 +452,6 @@ export default function CreateInvoice() {
                 </SelectContent>
               </Select>
             </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label>Statut</Label>
               <Select
@@ -354,21 +467,34 @@ export default function CreateInvoice() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label>Méthode de paiement</Label>
-              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
-                <SelectTrigger className="input-oredy">
-                  <SelectValue placeholder="Sélectionner" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Virement bancaire">Virement bancaire</SelectItem>
-                  <SelectItem value="Mobile Money">Mobile Money</SelectItem>
-                  <SelectItem value="Espèces">Espèces</SelectItem>
-                  <SelectItem value="PayPal">PayPal</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
           </div>
+
+          <div className="space-y-2">
+            <Label>Méthode de paiement</Label>
+            <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+              <SelectTrigger className="input-oredy">
+                <SelectValue placeholder="Sélectionner" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Virement bancaire">Virement bancaire</SelectItem>
+                <SelectItem value="Mobile Money">Mobile Money</SelectItem>
+                <SelectItem value="Espèces">Espèces</SelectItem>
+                <SelectItem value="PayPal">PayPal</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Subscription Options */}
+          <SubscriptionOptions
+            isSubscription={isSubscription}
+            onSubscriptionChange={setIsSubscription}
+            frequency={subscriptionFrequency}
+            onFrequencyChange={setSubscriptionFrequency}
+            serviceName={serviceName}
+            onServiceNameChange={setServiceName}
+            renewalDate={renewalDate}
+            onRenewalDateChange={setRenewalDate}
+          />
 
           {/* Items */}
           <div className="space-y-4">
@@ -455,8 +581,8 @@ export default function CreateInvoice() {
           </div>
         </div>
 
-        {/* Actions & Preview */}
-        <div className="space-y-6">
+        {/* Actions Panel - Fixed */}
+        <div className="space-y-6 lg:sticky lg:top-[140px] lg:self-start">
           <div className="bg-card rounded-xl border shadow-sm p-6 space-y-4">
             <h3 className="font-semibold text-lg">Actions</h3>
             <Button onClick={handleDownloadPDF} className="w-full btn-oredy gap-2 py-6">
@@ -469,7 +595,7 @@ export default function CreateInvoice() {
                 <Button
                   variant="outline"
                   onClick={shareWhatsApp}
-                  className="gap-2 py-5 border-green-500/30 text-green-600 hover:bg-green-50"
+                  className="gap-2 py-5 border-green-500/30 text-green-600 hover:bg-green-50 dark:hover:bg-green-950"
                 >
                   <MessageCircle className="w-4 h-4" />
                   WhatsApp
@@ -477,7 +603,7 @@ export default function CreateInvoice() {
                 <Button
                   variant="outline"
                   onClick={shareEmail}
-                  className="gap-2 py-5 border-blue-500/30 text-blue-600 hover:bg-blue-50"
+                  className="gap-2 py-5 border-blue-500/30 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950"
                 >
                   <Mail className="w-4 h-4" />
                   Email
@@ -485,7 +611,7 @@ export default function CreateInvoice() {
                 <Button
                   variant="outline"
                   onClick={shareTelegram}
-                  className="gap-2 py-5 border-sky-500/30 text-sky-600 hover:bg-sky-50"
+                  className="gap-2 py-5 border-sky-500/30 text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950"
                 >
                   <Send className="w-4 h-4" />
                   Telegram
@@ -493,7 +619,7 @@ export default function CreateInvoice() {
                 <Button
                   variant="outline"
                   onClick={shareSMS}
-                  className="gap-2 py-5 border-purple-500/30 text-purple-600 hover:bg-purple-50"
+                  className="gap-2 py-5 border-purple-500/30 text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950"
                 >
                   <Phone className="w-4 h-4" />
                   SMS
@@ -501,17 +627,17 @@ export default function CreateInvoice() {
               </div>
             </div>
           </div>
-
-          {showPreview && (
-            <div className="bg-muted/50 rounded-xl p-4 overflow-auto max-h-[700px]">
-              <p className="text-sm text-muted-foreground mb-4 text-center">Aperçu</p>
-              <div className="transform scale-[0.55] origin-top">
-                <InvoicePreview invoice={invoiceData} template={selectedTemplate} />
-              </div>
-            </div>
-          )}
         </div>
       </div>
+
+      {/* Preview Dialog */}
+      <PreviewDialog
+        open={showPreview}
+        onOpenChange={setShowPreview}
+        invoice={invoiceData}
+        template={selectedTemplate}
+        onDownload={handleDownloadPDF}
+      />
 
       {/* Hidden PDF render */}
       <div className="fixed left-[-9999px] top-0">
