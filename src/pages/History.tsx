@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Eye, Trash2, Download, Edit, Share2, FileCheck, ArrowRightLeft } from 'lucide-react';
+import { Search, Filter, Eye, Trash2, Download, Edit, Share2, FileCheck, ArrowRightLeft, MoreVertical } from 'lucide-react';
 import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
@@ -32,6 +32,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
 import ShareDialog from '@/components/invoice/ShareDialog';
 import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
@@ -158,109 +164,111 @@ export default function History() {
 
       <div className="bg-card rounded-xl border shadow-sm overflow-hidden">
         {filtered.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="text-left py-4 px-6 text-sm font-semibold">N°</th>
-                  <th className="text-left py-4 px-6 text-sm font-semibold">Client</th>
-                  <th className="text-left py-4 px-6 text-sm font-semibold">Type</th>
-                  <th className="text-left py-4 px-6 text-sm font-semibold">Montant</th>
-                  <th className="text-left py-4 px-6 text-sm font-semibold">Statut</th>
-                  <th className="text-left py-4 px-6 text-sm font-semibold">Date</th>
-                  <th className="text-right py-4 px-6 text-sm font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((inv) => (
-                  <tr key={inv.id} className="border-t border-border hover:bg-muted/30">
-                    <td className="py-4 px-6 font-mono">{inv.invoiceNumber}</td>
-                    <td className="py-4 px-6 font-medium">{inv.clientName}</td>
-                    <td className="py-4 px-6">
-                      <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm">
-                        {DOCUMENT_TYPE_LABELS[inv.documentType as DocumentType]?.fr || inv.documentType}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 font-semibold">
-                      {inv.total.toLocaleString()} {inv.currency}
-                    </td>
-                    <td className="py-4 px-6">
-                      <span
-                        className={`status-badge ${
-                          inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'
-                        }`}
-                      >
-                        {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
-                      </span>
-                    </td>
-                    <td className="py-4 px-6 text-muted-foreground">
-                      {new Date(inv.createdAt).toLocaleDateString('fr-FR')}
-                    </td>
-                    <td className="py-4 px-6">
-                      <div className="flex justify-end gap-1 sm:gap-2 flex-wrap">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setSelectedInvoice(inv)}
-                          className="text-primary"
-                          title="Aperçu"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => setShareInvoice(inv)}
-                          className="text-facelect-blue"
-                          title="Partager"
-                        >
-                          <Share2 className="w-4 h-4" />
-                        </Button>
-                        {inv.documentType === 'proforma' && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setConvertingInvoice(inv)}
-                            className="text-emerald-600"
-                            title="Convertir en facture"
-                          >
-                            <ArrowRightLeft className="w-4 h-4" />
-                          </Button>
-                        )}
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => navigate(`/edit/${inv.id}`)}
-                          className="text-orange-500"
-                          title="Modifier"
-                        >
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDownloadPDF(inv)}
-                          className="text-green-600"
-                          title="Télécharger"
-                        >
-                          <Download className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(inv.id, inv.invoiceNumber)}
-                          className="text-destructive"
-                          title="Supprimer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </td>
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full">
+                <thead className="bg-muted/50">
+                  <tr>
+                    <th className="text-left py-4 px-6 text-sm font-semibold">N°</th>
+                    <th className="text-left py-4 px-6 text-sm font-semibold">Client</th>
+                    <th className="text-left py-4 px-6 text-sm font-semibold">Type</th>
+                    <th className="text-left py-4 px-6 text-sm font-semibold">Montant</th>
+                    <th className="text-left py-4 px-6 text-sm font-semibold">Statut</th>
+                    <th className="text-left py-4 px-6 text-sm font-semibold">Date</th>
+                    <th className="text-right py-4 px-6 text-sm font-semibold">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filtered.map((inv) => (
+                    <tr key={inv.id} className="border-t border-border hover:bg-muted/30">
+                      <td className="py-4 px-6 font-mono">{inv.invoiceNumber}</td>
+                      <td className="py-4 px-6 font-medium">{inv.clientName}</td>
+                      <td className="py-4 px-6">
+                        <span className="bg-primary/10 text-primary px-3 py-1 rounded-full text-sm">
+                          {DOCUMENT_TYPE_LABELS[inv.documentType as DocumentType]?.fr || inv.documentType}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 font-semibold">{inv.total.toLocaleString()} {inv.currency}</td>
+                      <td className="py-4 px-6">
+                        <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
+                          {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
+                        </span>
+                      </td>
+                      <td className="py-4 px-6 text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString('fr-FR')}</td>
+                      <td className="py-4 px-6">
+                        <div className="flex justify-end gap-1">
+                          <Button variant="ghost" size="icon" onClick={() => setSelectedInvoice(inv)} className="text-primary"><Eye className="w-4 h-4" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => setShareInvoice(inv)}><Share2 className="w-4 h-4" /></Button>
+                          {inv.documentType === 'proforma' && (
+                            <Button variant="ghost" size="icon" onClick={() => setConvertingInvoice(inv)} className="text-emerald-600"><ArrowRightLeft className="w-4 h-4" /></Button>
+                          )}
+                          <Button variant="ghost" size="icon" onClick={() => navigate(`/edit/${inv.id}`)} className="text-orange-500"><Edit className="w-4 h-4" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDownloadPDF(inv)} className="text-green-600"><Download className="w-4 h-4" /></Button>
+                          <Button variant="ghost" size="icon" onClick={() => handleDelete(inv.id, inv.invoiceNumber)} className="text-destructive"><Trash2 className="w-4 h-4" /></Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Mobile Cards with dropdown actions */}
+            <div className="md:hidden divide-y divide-border">
+              {filtered.map((inv) => (
+                <div key={inv.id} className="p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-semibold text-sm">{inv.clientName}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{inv.invoiceNumber}</p>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                          <MoreVertical className="w-4 h-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setSelectedInvoice(inv)}>
+                          <Eye className="w-4 h-4 mr-2" /> Aperçu
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setShareInvoice(inv)}>
+                          <Share2 className="w-4 h-4 mr-2" /> Partager
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleDownloadPDF(inv)}>
+                          <Download className="w-4 h-4 mr-2" /> Télécharger
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => navigate(`/edit/${inv.id}`)}>
+                          <Edit className="w-4 h-4 mr-2" /> Modifier
+                        </DropdownMenuItem>
+                        {inv.documentType === 'proforma' && (
+                          <DropdownMenuItem onClick={() => setConvertingInvoice(inv)}>
+                            <ArrowRightLeft className="w-4 h-4 mr-2" /> Convertir
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem onClick={() => handleDelete(inv.id, inv.invoiceNumber)} className="text-destructive">
+                          <Trash2 className="w-4 h-4 mr-2" /> Supprimer
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs">
+                      {DOCUMENT_TYPE_LABELS[inv.documentType as DocumentType]?.fr || inv.documentType}
+                    </span>
+                    <span className="font-semibold">{inv.total.toLocaleString()} {inv.currency}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{new Date(inv.createdAt).toLocaleDateString('fr-FR')}</span>
+                    <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
+                      {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         ) : (
           <div className="text-center py-16">
             <Search className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />

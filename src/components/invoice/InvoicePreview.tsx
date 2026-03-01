@@ -43,6 +43,8 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
   const footerEmail = template?.footerEmail || 'contact@facelect.com';
   const logoUrl = template?.logoUrl || facelecLogo;
   const signatureUrl = template?.signatureUrl || ceoSignature;
+  const stampUrl = (template as any)?.stampUrl;
+  const stampSize = (template as any)?.stampSize || 80;
   const fontFamily = template?.fontFamily || 'Inter';
   const paperFormat: PaperFormat = template?.paperFormat || 'A4';
   const marginTop = template?.marginTop || 20;
@@ -320,7 +322,7 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
           </div>
         )}
 
-        {/* Signature */}
+        {/* Signature & Stamp */}
         {!isThermal && (
           <div className="relative" style={{ padding: '32px 0' }}>
             {showCurves && (
@@ -338,7 +340,15 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
                 </svg>
               </div>
             )}
-            <div className="flex justify-end">
+            <div className="flex justify-end items-end gap-4">
+              {stampUrl && (
+                <img
+                  src={stampUrl}
+                  alt="Cachet"
+                  style={{ width: stampSize, height: stampSize }}
+                  className="object-contain opacity-80"
+                />
+              )}
               <img
                 src={signatureUrl}
                 alt="Signature"
