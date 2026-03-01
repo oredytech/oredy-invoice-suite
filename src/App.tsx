@@ -15,6 +15,8 @@ import History from "@/pages/History";
 import Templates from "@/pages/Templates";
 import Settings from "@/pages/Settings";
 import Clients from "@/pages/Clients";
+import Subscriptions from "@/pages/Subscriptions";
+import Stock from "@/pages/Stock";
 import NotFound from "@/pages/NotFound";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
@@ -98,6 +100,26 @@ function App() {
                   <ProtectedRoute>
                     <AppLayout>
                       <Clients />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/subscriptions"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Subscriptions />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/stock"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Stock />
                     </AppLayout>
                   </ProtectedRoute>
                 }

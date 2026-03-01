@@ -91,6 +91,8 @@ export type Database = {
           show_footer: boolean | null
           signature_size: number | null
           signature_url: string | null
+          stamp_size: number | null
+          stamp_url: string | null
           updated_at: string
           user_id: string
         }
@@ -119,6 +121,8 @@ export type Database = {
           show_footer?: boolean | null
           signature_size?: number | null
           signature_url?: string | null
+          stamp_size?: number | null
+          stamp_url?: string | null
           updated_at?: string
           user_id: string
         }
@@ -147,6 +151,8 @@ export type Database = {
           show_footer?: boolean | null
           signature_size?: number | null
           signature_url?: string | null
+          stamp_size?: number | null
+          stamp_url?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -268,11 +274,66 @@ export type Database = {
           },
         ]
       }
+      products: {
+        Row: {
+          category: string | null
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          is_active: boolean
+          min_stock_alert: number
+          name: string
+          price: number
+          quantity_in_stock: number
+          sku: string | null
+          unit: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          min_stock_alert?: number
+          name: string
+          price?: number
+          quantity_in_stock?: number
+          sku?: string | null
+          unit?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          min_stock_alert?: number
+          name?: string
+          price?: number
+          quantity_in_stock?: number
+          sku?: string | null
+          unit?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          company_address: string | null
+          company_city: string | null
+          company_country: string | null
           company_email: string | null
           company_name: string | null
           company_phone: string | null
+          company_postal_code: string | null
           company_website: string | null
           created_at: string
           id: string
@@ -280,9 +341,13 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          company_address?: string | null
+          company_city?: string | null
+          company_country?: string | null
           company_email?: string | null
           company_name?: string | null
           company_phone?: string | null
+          company_postal_code?: string | null
           company_website?: string | null
           created_at?: string
           id?: string
@@ -290,9 +355,13 @@ export type Database = {
           user_id: string
         }
         Update: {
+          company_address?: string | null
+          company_city?: string | null
+          company_country?: string | null
           company_email?: string | null
           company_name?: string | null
           company_phone?: string | null
+          company_postal_code?: string | null
           company_website?: string | null
           created_at?: string
           id?: string
@@ -300,6 +369,80 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          amount: number
+          auto_renew: boolean
+          client_id: string | null
+          client_name: string
+          created_at: string
+          currency: string
+          end_date: string | null
+          frequency: string
+          generated_count: number
+          id: string
+          is_active: boolean
+          last_generated_at: string | null
+          next_due_date: string
+          notes: string | null
+          payment_method: string | null
+          service_name: string
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          auto_renew?: boolean
+          client_id?: string | null
+          client_name: string
+          created_at?: string
+          currency?: string
+          end_date?: string | null
+          frequency?: string
+          generated_count?: number
+          id?: string
+          is_active?: boolean
+          last_generated_at?: string | null
+          next_due_date: string
+          notes?: string | null
+          payment_method?: string | null
+          service_name: string
+          start_date: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          auto_renew?: boolean
+          client_id?: string | null
+          client_name?: string
+          created_at?: string
+          currency?: string
+          end_date?: string | null
+          frequency?: string
+          generated_count?: number
+          id?: string
+          is_active?: boolean
+          last_generated_at?: string | null
+          next_due_date?: string
+          notes?: string | null
+          payment_method?: string | null
+          service_name?: string
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

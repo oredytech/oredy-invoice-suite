@@ -494,6 +494,7 @@ export default function CreateInvoice() {
             onServiceNameChange={setServiceName}
             renewalDate={renewalDate}
             onRenewalDateChange={setRenewalDate}
+            documentDate={date}
           />
 
           {/* Items */}

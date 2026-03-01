@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import {
 } from '@/components/ui/select';
 import { RecurrenceFrequency } from '@/types/invoice';
 import { CalendarClock, RefreshCw } from 'lucide-react';
+import { calculateDueDate } from '@/hooks/useSubscriptions';
 
 interface SubscriptionOptionsProps {
   isSubscription: boolean;
@@ -20,6 +22,7 @@ interface SubscriptionOptionsProps {
   onServiceNameChange: (value: string) => void;
   renewalDate: string;
   onRenewalDateChange: (value: string) => void;
+  documentDate?: string;
 }
 
 const frequencyLabels: Record<RecurrenceFrequency, string> = {
@@ -38,7 +41,16 @@ export function SubscriptionOptions({
   onServiceNameChange,
   renewalDate,
   onRenewalDateChange,
+  documentDate,
 }: SubscriptionOptionsProps) {
+  // Auto-calculate renewal date when frequency or document date changes
+  useEffect(() => {
+    if (isSubscription && documentDate) {
+      const calculated = calculateDueDate(documentDate, frequency);
+      onRenewalDateChange(calculated);
+    }
+  }, [frequency, documentDate, isSubscription]);
+
   return (
     <div className="space-y-4 p-4 border rounded-lg bg-muted/30">
       <div className="flex items-center justify-between">
@@ -84,19 +96,20 @@ export function SubscriptionOptions({
             <div className="space-y-2">
               <Label className="flex items-center gap-1">
                 <CalendarClock className="w-3 h-3" />
-                Prochaine échéance
+                Date d'échéance (auto)
               </Label>
               <Input
                 type="date"
                 value={renewalDate}
-                onChange={(e) => onRenewalDateChange(e.target.value)}
-                className="input-oredy"
+                readOnly
+                className="input-oredy bg-muted cursor-not-allowed"
               />
             </div>
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            Un email sera envoyé automatiquement au client avant l'échéance avec un lien de paiement.
+          <p className="text-xs text-muted-foreground bg-primary/10 p-2 rounded">
+            📅 La date d'échéance est calculée automatiquement à partir de la date du document et de la fréquence choisie.
+            Un email sera envoyé au client avant l'échéance avec un lien de paiement.
           </p>
         </div>
       )}

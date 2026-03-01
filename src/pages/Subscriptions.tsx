@@ -1,0 +1,409 @@
+import { useState } from 'react';
+import {
+  RefreshCw, Plus, Trash2, Play, Pause, Mail, Eye, Users,
+  CalendarClock, ChevronDown, ChevronUp, Send,
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
+import { useClients } from '@/hooks/useClients';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
+import { RecurrenceFrequency } from '@/types/invoice';
+import { ClientSelector } from '@/components/invoice/ClientSelector';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
+import {
+  Collapsible, CollapsibleContent, CollapsibleTrigger,
+} from '@/components/ui/collapsible';
+
+const FREQ_LABELS: Record<RecurrenceFrequency, string> = {
+  weekly: 'Hebdomadaire',
+  monthly: 'Mensuel',
+  quarterly: 'Trimestriel',
+  yearly: 'Annuel',
+};
+
+export default function Subscriptions() {
+  const {
+    subscriptions, loading, createSubscription, deleteSubscription, toggleActive,
+    getUniqueServices, getSubscriptionsForClient,
+  } = useSubscriptions();
+  const { clients } = useClients();
+  const { profile } = useOfflineProfile();
+
+  const [showDialog, setShowDialog] = useState(false);
+  const [expandedService, setExpandedService] = useState<string | null>(null);
+  const [showEmailDialog, setShowEmailDialog] = useState(false);
+  const [emailTarget, setEmailTarget] = useState<Subscription | null>(null);
+  const [emailMessage, setEmailMessage] = useState('');
+
+  // Form state
+  const [clientName, setClientName] = useState('');
+  const [clientId, setClientId] = useState<string | undefined>();
+  const [serviceName, setServiceName] = useState('');
+  const [frequency, setFrequency] = useState<RecurrenceFrequency>('monthly');
+  const [amount, setAmount] = useState(0);
+  const [currency, setCurrency] = useState('USD');
+  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [notes, setNotes] = useState('');
+
+  const companyName = profile?.companyName || 'Notre entreprise';
+
+  const handleCreate = async () => {
+    if (!clientName || !serviceName) {
+      toast.error('Remplissez les champs obligatoires');
+      return;
+    }
+
+    const nextDueDate = calculateDueDate(startDate, frequency);
+
+    await createSubscription({
+      clientName,
+      clientId,
+      serviceName,
+      frequency,
+      amount,
+      currency,
+      startDate,
+      nextDueDate,
+      isActive: true,
+      autoRenew: true,
+      notes,
+    });
+
+    setShowDialog(false);
+    resetForm();
+  };
+
+  const resetForm = () => {
+    setClientName('');
+    setClientId(undefined);
+    setServiceName('');
+    setFrequency('monthly');
+    setAmount(0);
+    setCurrency('USD');
+    setStartDate(new Date().toISOString().split('T')[0]);
+    setNotes('');
+  };
+
+  const openEmailDialog = (sub: Subscription) => {
+    setEmailTarget(sub);
+    const freqLabel = FREQ_LABELS[sub.frequency].toLowerCase();
+    setEmailMessage(
+      `Cher client de "${companyName}",\n\nVotre abonnement ${freqLabel} "${sub.serviceName}" arrive à sa fin en date du ${new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}.\n\nPensez à renouveler pour éviter la coupure et la suspension de votre service.\n\nCliquez sur le lien suivant pour renouveler :\n[Lien de paiement]\n\nMerci de nous faire confiance.\n\n${companyName}`
+    );
+    setShowEmailDialog(true);
+  };
+
+  const sendEmail = () => {
+    if (!emailTarget) return;
+    const clientObj = clients.find(c => c.name.toLowerCase() === emailTarget.clientName.toLowerCase());
+    const email = clientObj?.email;
+    if (email) {
+      window.open(`mailto:${email}?subject=Renouvellement - ${emailTarget.serviceName}&body=${encodeURIComponent(emailMessage)}`, '_blank');
+      toast.success('Email ouvert dans votre client mail');
+    } else {
+      toast.error('Aucun email trouvé pour ce client');
+    }
+    setShowEmailDialog(false);
+  };
+
+  const services = getUniqueServices();
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Abonnements</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Gérez vos services et abonnements récurrents
+          </p>
+        </div>
+        <Button onClick={() => setShowDialog(true)} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
+          <Plus className="w-4 h-4" />
+          Nouvel abonnement
+        </Button>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-0 shadow-md">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Services</p>
+            <p className="text-2xl font-bold">{services.length}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5 border-0 shadow-md">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Abonnés actifs</p>
+            <p className="text-2xl font-bold">{subscriptions.filter(s => s.isActive).length}</p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-0 shadow-md">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Revenus mensuels</p>
+            <p className="text-2xl font-bold">
+              {subscriptions
+                .filter(s => s.isActive && s.frequency === 'monthly')
+                .reduce((sum, s) => sum + s.amount, 0)
+                .toLocaleString()} $
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-amber-500/10 to-amber-500/5 border-0 shadow-md">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">À renouveler</p>
+            <p className="text-2xl font-bold">
+              {subscriptions.filter(s => {
+                const today = new Date().toISOString().split('T')[0];
+                const sevenDaysLater = new Date();
+                sevenDaysLater.setDate(sevenDaysLater.getDate() + 7);
+                return s.isActive && s.nextDueDate <= sevenDaysLater.toISOString().split('T')[0];
+              }).length}
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Services list */}
+      {services.length > 0 ? (
+        <div className="space-y-4">
+          {services.map(service => {
+            const serviceSubscriptions = subscriptions.filter(
+              s => s.serviceName.toLowerCase() === service.name.toLowerCase()
+            );
+            const isExpanded = expandedService === service.name;
+
+            return (
+              <Card key={service.name} className="overflow-hidden border-0 shadow-md">
+                <Collapsible open={isExpanded} onOpenChange={() => setExpandedService(isExpanded ? null : service.name)}>
+                  <CollapsibleTrigger className="w-full">
+                    <CardHeader className="flex flex-row items-center justify-between cursor-pointer hover:bg-muted/30 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white">
+                          <RefreshCw className="w-5 h-5" />
+                        </div>
+                        <div className="text-left">
+                          <CardTitle className="text-base">{service.name}</CardTitle>
+                          <p className="text-sm text-muted-foreground">
+                            {service.subscriberCount} abonné{service.subscriberCount > 1 ? 's' : ''} actif{service.subscriberCount > 1 ? 's' : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Badge variant="secondary" className="gap-1">
+                          <Users className="w-3 h-3" />
+                          {serviceSubscriptions.length}
+                        </Badge>
+                        {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                      </div>
+                    </CardHeader>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <CardContent className="pt-0 space-y-3">
+                      {serviceSubscriptions.map(sub => {
+                        const daysUntilDue = Math.ceil(
+                          (new Date(sub.nextDueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+                        );
+                        const isOverdue = daysUntilDue < 0;
+                        const isDueSoon = daysUntilDue >= 0 && daysUntilDue <= 7;
+
+                        return (
+                          <div
+                            key={sub.id}
+                            className="p-4 rounded-xl bg-gradient-to-r from-muted/30 to-muted/10 border"
+                          >
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="font-semibold">{sub.clientName}</span>
+                                  <Badge variant={sub.isActive ? 'default' : 'secondary'} className="text-xs">
+                                    {sub.isActive ? 'Actif' : 'Pausé'}
+                                  </Badge>
+                                  {isOverdue && (
+                                    <Badge variant="destructive" className="text-xs">En retard</Badge>
+                                  )}
+                                  {isDueSoon && !isOverdue && (
+                                    <Badge className="text-xs bg-amber-500 text-white border-0">Bientôt</Badge>
+                                  )}
+                                </div>
+                                <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                                  <span>Début: {new Date(sub.startDate).toLocaleDateString('fr-FR')}</span>
+                                  <span>Échéance: {new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}</span>
+                                  <span>{FREQ_LABELS[sub.frequency]}</span>
+                                  <span className="font-medium text-foreground">{sub.amount.toLocaleString()} {sub.currency}</span>
+                                  <span>Renouvellements: {sub.generatedCount}</span>
+                                </div>
+                              </div>
+                              <div className="flex gap-2 flex-wrap">
+                                <Button variant="outline" size="sm" onClick={() => openEmailDialog(sub)} className="gap-1">
+                                  <Mail className="w-3 h-3" />
+                                  <span className="hidden sm:inline">Email</span>
+                                </Button>
+                                <Button variant="outline" size="sm" onClick={() => toggleActive(sub.id)} className="gap-1">
+                                  {sub.isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                                  <span className="hidden sm:inline">{sub.isActive ? 'Pause' : 'Activer'}</span>
+                                </Button>
+                                <Button variant="ghost" size="icon" onClick={() => deleteSubscription(sub.id)} className="text-destructive h-8 w-8">
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </CollapsibleContent>
+                </Collapsible>
+              </Card>
+            );
+          })}
+        </div>
+      ) : (
+        <Card className="text-center py-12 border-0 shadow-md">
+          <CardContent>
+            <RefreshCw className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+            <p className="text-muted-foreground mb-4">Aucun abonnement enregistré</p>
+            <Button onClick={() => setShowDialog(true)} variant="outline" className="gap-2">
+              <Plus className="w-4 h-4" />
+              Créer un abonnement
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Create Dialog */}
+      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <CalendarClock className="w-5 h-5 text-primary" />
+              Nouvel abonnement
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Client *</Label>
+              <ClientSelector
+                clients={clients}
+                selectedClientId={clientId}
+                onSelect={(c) => {
+                  if (c) {
+                    setClientId(c.id);
+                    setClientName(c.name);
+                  } else {
+                    setClientId(undefined);
+                    setClientName('');
+                  }
+                }}
+              />
+              {!clientId && (
+                <Input
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  placeholder="Ou saisir le nom du client"
+                />
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label>Service *</Label>
+              <Input value={serviceName} onChange={(e) => setServiceName(e.target.value)} placeholder="Ex: Hébergement web, Maintenance..." />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Fréquence</Label>
+                <Select value={frequency} onValueChange={(v) => setFrequency(v as RecurrenceFrequency)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(FREQ_LABELS).map(([k, v]) => (
+                      <SelectItem key={k} value={k}>{v}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Date de début</Label>
+                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Montant</Label>
+                <Input type="number" value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} placeholder="0" />
+              </div>
+              <div className="space-y-2">
+                <Label>Devise</Label>
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="USD">USD ($)</SelectItem>
+                    <SelectItem value="CDF">CDF (Fc)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-lg bg-muted/50 text-sm">
+              <p className="text-muted-foreground">
+                📅 Prochaine échéance calculée automatiquement :{' '}
+                <strong>{new Date(calculateDueDate(startDate, frequency)).toLocaleDateString('fr-FR')}</strong>
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Notes..." rows={2} />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-4">
+              <Button variant="outline" onClick={() => setShowDialog(false)}>Annuler</Button>
+              <Button onClick={handleCreate} className="bg-gradient-to-r from-primary to-secondary text-white">Créer</Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Email Dialog */}
+      <Dialog open={showEmailDialog} onOpenChange={setShowEmailDialog}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Mail className="w-5 h-5 text-primary" />
+              Email de rappel - {emailTarget?.clientName}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <Textarea value={emailMessage} onChange={(e) => setEmailMessage(e.target.value)} rows={10} />
+            <div className="flex justify-end gap-3">
+              <Button variant="outline" onClick={() => setShowEmailDialog(false)}>Annuler</Button>
+              <Button onClick={sendEmail} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
+                <Send className="w-4 h-4" />
+                Envoyer
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
