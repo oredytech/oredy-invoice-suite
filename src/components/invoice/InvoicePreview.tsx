@@ -10,9 +10,18 @@ interface InvoicePreviewProps {
   invoice: Partial<Invoice>;
   template?: DocumentTemplate | null;
   onDownload?: () => void;
+  companyProfile?: {
+    companyName?: string | null;
+    companyAddress?: string | null;
+    companyCity?: string | null;
+    companyCountry?: string | null;
+    companyPostalCode?: string | null;
+    companyPhone?: string | null;
+    companyEmail?: string | null;
+  } | null;
 }
 
-export default function InvoicePreview({ invoice, template, onDownload }: InvoicePreviewProps) {
+export default function InvoicePreview({ invoice, template, onDownload, companyProfile }: InvoicePreviewProps) {
   const items = invoice.items || [];
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
 
@@ -60,7 +69,10 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
   const tableHeaderTextColor = template?.tableHeaderTextColor || '#ffffff';
   const footerTextColor = template?.footerTextColor || '#6b7280';
 
-  // Get paper dimensions
+  // Watermark
+  const watermark = template?.watermark;
+
+  // Get paper dimensions (1mm = 3.78px at 96dpi)
   const paper = PAPER_FORMATS[paperFormat];
   const isReceipt = paper.category === 'receipt';
   const isThermal = paperFormat === 'THERMAL_80' || paperFormat === 'THERMAL_57';
@@ -85,7 +97,31 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
         fontSize: `${baseFontSize}px`,
         color: textColor,
       }}
-    >
+      >
+      {/* Watermark */}
+      {watermark?.enabled && (
+        <div
+          className="absolute inset-0 overflow-hidden pointer-events-none z-0"
+          style={{ opacity: watermark.opacity / 100 }}
+        >
+          {watermark.repeat ? (
+            <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+              {Array.from({ length: 20 }).map((_, i) => (
+                <span key={i} style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold whitespace-nowrap">
+                  {watermark.text}
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+              <span style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold">
+                {watermark.text}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Header */}
       <div
         className="relative overflow-hidden"
@@ -192,6 +228,21 @@ export default function InvoicePreview({ invoice, template, onDownload }: Invoic
         {!isThermal && (
           <div className="grid grid-cols-2 gap-4 mb-6" style={{ marginBottom: isReceipt ? '12px' : '24px' }}>
             <div>
+              {/* Company info */}
+              {companyProfile?.companyName && (
+                <div className="mb-3">
+                  <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Émetteur:</p>
+                  <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{companyProfile.companyName}</p>
+                  {companyProfile.companyAddress && (
+                    <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{companyProfile.companyAddress}</p>
+                  )}
+                  {(companyProfile.companyCity || companyProfile.companyCountry) && (
+                    <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>
+                      {[companyProfile.companyCity, companyProfile.companyPostalCode, companyProfile.companyCountry].filter(Boolean).join(', ')}
+                    </p>
+                  )}
+                </div>
+              )}
               <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Client facturé:</p>
               <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{invoice.clientName || '-'}</p>
               {invoice.clientWebsite && (

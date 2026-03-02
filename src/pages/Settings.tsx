@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
@@ -20,6 +20,10 @@ export default function Settings() {
   const [companyEmail, setCompanyEmail] = useState('');
   const [companyPhone, setCompanyPhone] = useState('');
   const [companyWebsite, setCompanyWebsite] = useState('');
+  const [companyAddress, setCompanyAddress] = useState('');
+  const [companyCity, setCompanyCity] = useState('');
+  const [companyCountry, setCompanyCountry] = useState('');
+  const [companyPostalCode, setCompanyPostalCode] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -28,6 +32,10 @@ export default function Settings() {
       setCompanyEmail(profile.companyEmail || '');
       setCompanyPhone(profile.companyPhone || '');
       setCompanyWebsite(profile.companyWebsite || '');
+      setCompanyAddress(profile.companyAddress || '');
+      setCompanyCity(profile.companyCity || '');
+      setCompanyCountry(profile.companyCountry || '');
+      setCompanyPostalCode(profile.companyPostalCode || '');
     }
   }, [profile]);
 
@@ -38,6 +46,10 @@ export default function Settings() {
       companyEmail,
       companyPhone,
       companyWebsite,
+      companyAddress,
+      companyCity,
+      companyCountry,
+      companyPostalCode,
     });
     setSaving(false);
   };
@@ -52,7 +64,6 @@ export default function Settings() {
 
   return (
     <div className="space-y-4 sm:space-y-6 animate-fade-in px-1 sm:px-0">
-      {/* Header with online status */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Paramètres</h1>
@@ -70,13 +81,7 @@ export default function Settings() {
             <span className="font-medium">{isOnline ? 'En ligne' : 'Hors ligne'}</span>
           </div>
           {isOnline && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={syncData}
-              disabled={isSyncing}
-              className="gap-1.5"
-            >
+            <Button variant="outline" size="sm" onClick={syncData} disabled={isSyncing} className="gap-1.5">
               <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
               Sync
             </Button>
@@ -85,7 +90,6 @@ export default function Settings() {
       </div>
 
       <Tabs defaultValue="company" className="space-y-4 sm:space-y-6">
-        {/* Scrollable tabs on mobile */}
         <ScrollArea className="w-full">
           <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-2xl sm:grid-cols-5 h-auto p-1">
             <TabsTrigger value="company" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
@@ -129,27 +133,14 @@ export default function Settings() {
                   <Label htmlFor="companyName" className="text-sm">Nom de l'entreprise</Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="companyName"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="Votre entreprise"
-                      className="input-facelect pl-10"
-                    />
+                    <Input id="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Votre entreprise" className="input-facelect pl-10" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="companyEmail" className="text-sm">Email professionnel</Label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      id="companyEmail"
-                      type="email"
-                      value={companyEmail}
-                      onChange={(e) => setCompanyEmail(e.target.value)}
-                      placeholder="contact@entreprise.com"
-                      className="input-facelect pl-10"
-                    />
+                    <Input id="companyEmail" type="email" value={companyEmail} onChange={(e) => setCompanyEmail(e.target.value)} placeholder="contact@entreprise.com" className="input-facelect pl-10" />
                   </div>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -157,30 +148,45 @@ export default function Settings() {
                     <Label htmlFor="companyPhone" className="text-sm">Téléphone</Label>
                     <div className="relative">
                       <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
-                        id="companyPhone"
-                        value={companyPhone}
-                        onChange={(e) => setCompanyPhone(e.target.value)}
-                        placeholder="+243 XXX XXX XXX"
-                        className="input-facelect pl-10"
-                      />
+                      <Input id="companyPhone" value={companyPhone} onChange={(e) => setCompanyPhone(e.target.value)} placeholder="+243 XXX XXX XXX" className="input-facelect pl-10" />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="companyWebsite" className="text-sm">Site web</Label>
                     <div className="relative">
                       <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                      <Input
-                        id="companyWebsite"
-                        value={companyWebsite}
-                        onChange={(e) => setCompanyWebsite(e.target.value)}
-                        placeholder="www.entreprise.com"
-                        className="input-facelect pl-10"
-                      />
+                      <Input id="companyWebsite" value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} placeholder="www.entreprise.com" className="input-facelect pl-10" />
                     </div>
                   </div>
                 </div>
               </div>
+
+              {/* Company Address */}
+              <div className="pt-4 border-t space-y-4">
+                <h4 className="font-semibold flex items-center gap-2 text-sm">
+                  <MapPin className="w-4 h-4 text-primary" />
+                  Adresse de l'entreprise
+                </h4>
+                <div className="space-y-2">
+                  <Label className="text-sm">Adresse</Label>
+                  <Input value={companyAddress} onChange={(e) => setCompanyAddress(e.target.value)} placeholder="Rue, numéro, avenue..." className="input-facelect" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-sm">Ville</Label>
+                    <Input value={companyCity} onChange={(e) => setCompanyCity(e.target.value)} placeholder="Kinshasa" className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">Pays</Label>
+                    <Input value={companyCountry} onChange={(e) => setCompanyCountry(e.target.value)} placeholder="RDC" className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">Code postal</Label>
+                    <Input value={companyPostalCode} onChange={(e) => setCompanyPostalCode(e.target.value)} placeholder="00000" className="input-facelect" />
+                  </div>
+                </div>
+              </div>
+
               <Button onClick={handleSaveProfile} className="btn-facelect w-full sm:w-auto" disabled={saving}>
                 {saving ? 'Enregistrement...' : 'Enregistrer les modifications'}
               </Button>
@@ -210,27 +216,15 @@ export default function Settings() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label className="text-sm">Email</Label>
-                <Input
-                  value={user?.email || ''}
-                  disabled
-                  className="input-facelect bg-muted text-sm"
-                />
+                <Input value={user?.email || ''} disabled className="input-facelect bg-muted text-sm" />
               </div>
               <div className="space-y-2">
                 <Label className="text-sm">ID Utilisateur</Label>
-                <Input
-                  value={user?.id || ''}
-                  disabled
-                  className="input-facelect bg-muted text-xs font-mono truncate"
-                />
+                <Input value={user?.id || ''} disabled className="input-facelect bg-muted text-xs font-mono truncate" />
               </div>
               <div className="space-y-2">
                 <Label className="text-sm">Date de création</Label>
-                <Input
-                  value={user?.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : ''}
-                  disabled
-                  className="input-facelect bg-muted text-sm"
-                />
+                <Input value={user?.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR') : ''} disabled className="input-facelect bg-muted text-sm" />
               </div>
             </CardContent>
           </Card>

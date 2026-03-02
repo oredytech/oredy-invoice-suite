@@ -16,6 +16,10 @@ export interface Profile {
   companyEmail: string | null;
   companyPhone: string | null;
   companyWebsite: string | null;
+  companyAddress: string | null;
+  companyCity: string | null;
+  companyCountry: string | null;
+  companyPostalCode: string | null;
 }
 
 export function useOfflineProfile() {
@@ -45,9 +49,12 @@ export function useOfflineProfile() {
           companyEmail: data.company_email,
           companyPhone: data.company_phone,
           companyWebsite: data.company_website,
+          companyAddress: data.company_address,
+          companyCity: data.company_city,
+          companyCountry: data.company_country,
+          companyPostalCode: data.company_postal_code,
         };
 
-        // Save to offline storage
         await saveProfileOffline({
           userId: data.user_id,
           companyName: data.company_name,
@@ -77,7 +84,6 @@ export function useOfflineProfile() {
     setLoading(true);
 
     try {
-      // Always try local first
       const localProfile = await getProfileOffline(user.id);
       
       if (localProfile) {
@@ -88,10 +94,13 @@ export function useOfflineProfile() {
           companyEmail: localProfile.companyEmail,
           companyPhone: localProfile.companyPhone,
           companyWebsite: localProfile.companyWebsite,
+          companyAddress: null,
+          companyCity: null,
+          companyCountry: null,
+          companyPostalCode: null,
         });
       }
 
-      // If online, sync with cloud
       if (isOnline && !user.isOffline) {
         try {
           const cloudProfile = await fetchFromCloud();
@@ -126,7 +135,6 @@ export function useOfflineProfile() {
     };
 
     try {
-      // Save locally first
       await saveProfileOffline(updatedProfile);
       setProfile({
         id: profile?.id || user.id,
@@ -135,19 +143,26 @@ export function useOfflineProfile() {
         companyEmail: updatedProfile.companyEmail,
         companyPhone: updatedProfile.companyPhone,
         companyWebsite: updatedProfile.companyWebsite,
+        companyAddress: updates.companyAddress ?? profile?.companyAddress ?? null,
+        companyCity: updates.companyCity ?? profile?.companyCity ?? null,
+        companyCountry: updates.companyCountry ?? profile?.companyCountry ?? null,
+        companyPostalCode: updates.companyPostalCode ?? profile?.companyPostalCode ?? null,
       });
 
-      // If online, update cloud
       if (isOnline && !user.isOffline) {
         try {
           const { error } = await supabase
             .from('profiles')
             .upsert({
               user_id: user.id,
-              company_name: updates.companyName,
-              company_email: updates.companyEmail,
-              company_phone: updates.companyPhone,
-              company_website: updates.companyWebsite,
+              company_name: updates.companyName ?? profile?.companyName,
+              company_email: updates.companyEmail ?? profile?.companyEmail,
+              company_phone: updates.companyPhone ?? profile?.companyPhone,
+              company_website: updates.companyWebsite ?? profile?.companyWebsite,
+              company_address: updates.companyAddress ?? profile?.companyAddress,
+              company_city: updates.companyCity ?? profile?.companyCity,
+              company_country: updates.companyCountry ?? profile?.companyCountry,
+              company_postal_code: updates.companyPostalCode ?? profile?.companyPostalCode,
               updated_at: new Date().toISOString(),
             });
 

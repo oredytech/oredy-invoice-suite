@@ -17,6 +17,7 @@ import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useClients } from '@/hooks/useClients';
+import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ export default function CreateInvoice() {
   const { templates, getDefaultTemplate, getNextInvoiceNumber, incrementInvoiceNumber } =
     useOfflineTemplates();
   const { clients, createClient, getClientByName } = useClients();
+  const { createSubscription } = useSubscriptions();
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const [documentType, setDocumentType] = useState<DocumentType>('facture');
@@ -215,6 +217,25 @@ export default function CreateInvoice() {
       if (selectedTemplate) {
         await incrementInvoiceNumber(selectedTemplate.id);
       }
+
+      // Create subscription if enabled
+      if (isSubscription && serviceName) {
+        const nextDueDate = calculateDueDate(date, subscriptionFrequency);
+        await createSubscription({
+          clientName,
+          clientId: selectedClientId,
+          serviceName,
+          frequency: subscriptionFrequency,
+          amount: total,
+          currency,
+          startDate: date,
+          nextDueDate,
+          isActive: true,
+          autoRenew: true,
+          notes: `Créé depuis le document ${invoiceNumber}`,
+        });
+      }
+
       toast.success('Document enregistré!');
       navigate('/history');
     }
