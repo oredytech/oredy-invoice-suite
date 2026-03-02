@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
-import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES } from '@/types/invoice';
+import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -80,77 +80,67 @@ export default function Templates() {
   const [marginRight, setMarginRight] = useState(20);
   const [headerHeight, setHeaderHeight] = useState(80);
   const [footerHeight, setFooterHeight] = useState(60);
+  const [stampUrl, setStampUrl] = useState('');
+  const [stampSize, setStampSize] = useState(80);
+  // Watermark
+  const [watermarkEnabled, setWatermarkEnabled] = useState(false);
+  const [watermarkText, setWatermarkText] = useState('CONFIDENTIEL');
+  const [watermarkColor, setWatermarkColor] = useState('#cccccc');
+  const [watermarkOpacity, setWatermarkOpacity] = useState(15);
+  const [watermarkFontSize, setWatermarkFontSize] = useState(60);
+  const [watermarkRotation, setWatermarkRotation] = useState(-30);
+  const [watermarkRepeat, setWatermarkRepeat] = useState(false);
 
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
+  const stampInputRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
-    setName('');
-    setDocumentType('facture');
-    setPrimaryColor('#10B981');
-    setSecondaryColor('#0EA5E9');
-    setHeaderBgColor('#065F46');
-    setAccentColor('#059669');
-    setShowCurves(true);
-    setShowFooter(true);
-    setFooterWebsite('www.facelect.com');
-    setFooterPhone('+243 851 006 476');
-    setFooterEmail('contact@facelect.com');
-    setHeaderTitle('FACELECT');
-    setCustomNumberPrefix('');
-    setNextInvoiceNumber(1);
-    setSignatureSize(120);
-    setLogoSize(64);
-    setLogoUrl('');
-    setSignatureUrl('');
-    setIsDefault(false);
-    setPaperFormat('A4');
-    setFontFamily('Inter');
-    setTextColor('#1f2937');
-    setHeaderTextColor('#ffffff');
-    setTableHeaderTextColor('#ffffff');
-    setFooterTextColor('#6b7280');
-    setMarginTop(20);
-    setMarginBottom(20);
-    setMarginLeft(20);
-    setMarginRight(20);
-    setHeaderHeight(80);
-    setFooterHeight(60);
+    setName(''); setDocumentType('facture');
+    setPrimaryColor('#10B981'); setSecondaryColor('#0EA5E9');
+    setHeaderBgColor('#065F46'); setAccentColor('#059669');
+    setShowCurves(true); setShowFooter(true);
+    setFooterWebsite('www.facelect.com'); setFooterPhone('+243 851 006 476');
+    setFooterEmail('contact@facelect.com'); setHeaderTitle('FACELECT');
+    setCustomNumberPrefix(''); setNextInvoiceNumber(1);
+    setSignatureSize(120); setLogoSize(64);
+    setLogoUrl(''); setSignatureUrl(''); setStampUrl(''); setStampSize(80);
+    setIsDefault(false); setPaperFormat('A4'); setFontFamily('Inter');
+    setTextColor('#1f2937'); setHeaderTextColor('#ffffff');
+    setTableHeaderTextColor('#ffffff'); setFooterTextColor('#6b7280');
+    setMarginTop(20); setMarginBottom(20);
+    setMarginLeft(20); setMarginRight(20);
+    setHeaderHeight(80); setFooterHeight(60);
+    setWatermarkEnabled(false); setWatermarkText('CONFIDENTIEL');
+    setWatermarkColor('#cccccc'); setWatermarkOpacity(15);
+    setWatermarkFontSize(60); setWatermarkRotation(-30); setWatermarkRepeat(false);
     setEditingTemplate(null);
   };
 
   const loadTemplate = (template: DocumentTemplate) => {
-    setName(template.name);
-    setDocumentType(template.documentType);
-    setPrimaryColor(template.primaryColor);
-    setSecondaryColor(template.secondaryColor);
-    setHeaderBgColor(template.headerBgColor);
-    setAccentColor(template.accentColor);
-    setShowCurves(template.showCurves);
-    setShowFooter(template.showFooter);
-    setFooterWebsite(template.footerWebsite || '');
-    setFooterPhone(template.footerPhone || '');
-    setFooterEmail(template.footerEmail || '');
-    setHeaderTitle(template.headerTitle || '');
-    setCustomNumberPrefix(template.customNumberPrefix);
-    setNextInvoiceNumber(template.nextInvoiceNumber);
-    setSignatureSize(template.signatureSize);
-    setLogoSize(template.logoSize);
-    setLogoUrl(template.logoUrl || '');
-    setSignatureUrl(template.signatureUrl || '');
-    setIsDefault(template.isDefault);
-    setPaperFormat(template.paperFormat);
+    setName(template.name); setDocumentType(template.documentType);
+    setPrimaryColor(template.primaryColor); setSecondaryColor(template.secondaryColor);
+    setHeaderBgColor(template.headerBgColor); setAccentColor(template.accentColor);
+    setShowCurves(template.showCurves); setShowFooter(template.showFooter);
+    setFooterWebsite(template.footerWebsite || ''); setFooterPhone(template.footerPhone || '');
+    setFooterEmail(template.footerEmail || ''); setHeaderTitle(template.headerTitle || '');
+    setCustomNumberPrefix(template.customNumberPrefix); setNextInvoiceNumber(template.nextInvoiceNumber);
+    setSignatureSize(template.signatureSize); setLogoSize(template.logoSize);
+    setLogoUrl(template.logoUrl || ''); setSignatureUrl(template.signatureUrl || '');
+    setStampUrl((template as any).stampUrl || ''); setStampSize((template as any).stampSize || 80);
+    setIsDefault(template.isDefault); setPaperFormat(template.paperFormat);
     setFontFamily(template.fontFamily);
-    setTextColor(template.textColor || '#1f2937');
-    setHeaderTextColor(template.headerTextColor || '#ffffff');
-    setTableHeaderTextColor(template.tableHeaderTextColor || '#ffffff');
-    setFooterTextColor(template.footerTextColor || '#6b7280');
-    setMarginTop(template.marginTop);
-    setMarginBottom(template.marginBottom);
-    setMarginLeft(template.marginLeft);
-    setMarginRight(template.marginRight);
-    setHeaderHeight(template.headerHeight);
-    setFooterHeight(template.footerHeight);
+    setTextColor(template.textColor || '#1f2937'); setHeaderTextColor(template.headerTextColor || '#ffffff');
+    setTableHeaderTextColor(template.tableHeaderTextColor || '#ffffff'); setFooterTextColor(template.footerTextColor || '#6b7280');
+    setMarginTop(template.marginTop); setMarginBottom(template.marginBottom);
+    setMarginLeft(template.marginLeft); setMarginRight(template.marginRight);
+    setHeaderHeight(template.headerHeight); setFooterHeight(template.footerHeight);
+    // Watermark
+    const wm = template.watermark;
+    setWatermarkEnabled(wm?.enabled || false); setWatermarkText(wm?.text || 'CONFIDENTIEL');
+    setWatermarkColor(wm?.color || '#cccccc'); setWatermarkOpacity(wm?.opacity || 15);
+    setWatermarkFontSize(wm?.fontSize || 60); setWatermarkRotation(wm?.rotation || -30);
+    setWatermarkRepeat(wm?.repeat || false);
     setEditingTemplate(template);
   };
 
@@ -169,38 +159,18 @@ export default function Templates() {
       return;
     }
 
+    const watermarkConfig: WatermarkConfig | undefined = watermarkEnabled ? {
+      enabled: watermarkEnabled, text: watermarkText, color: watermarkColor,
+      opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat,
+    } : undefined;
+
     const templateData: Omit<DocumentTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
-      name,
-      documentType,
-      primaryColor,
-      secondaryColor,
-      headerBgColor,
-      accentColor,
-      showCurves,
-      showFooter,
-      footerWebsite,
-      footerPhone,
-      footerEmail,
-      headerTitle,
-      customNumberPrefix,
-      nextInvoiceNumber,
-      signatureSize,
-      logoSize,
-      logoUrl,
-      signatureUrl,
-      isDefault,
-      paperFormat,
-      fontFamily,
-      textColor,
-      headerTextColor,
-      tableHeaderTextColor,
-      footerTextColor,
-      marginTop,
-      marginBottom,
-      marginLeft,
-      marginRight,
-      headerHeight,
-      footerHeight,
+      name, documentType, primaryColor, secondaryColor, headerBgColor, accentColor,
+      showCurves, showFooter, footerWebsite, footerPhone, footerEmail, headerTitle,
+      customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
+      isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
+      marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
+      watermark: watermarkConfig,
       isAdminTemplate: isCreatingAdminTemplate,
     };
 
@@ -250,60 +220,30 @@ export default function Templates() {
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: 'logo' | 'signature'
+    type: 'logo' | 'signature' | 'stamp'
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const url = await uploadFile(file, type);
+    const uploadType = type === 'stamp' ? 'signature' : type;
+    const url = await uploadFile(file, uploadType);
     if (url) {
-      if (type === 'logo') {
-        setLogoUrl(url);
-      } else {
-        setSignatureUrl(url);
-      }
-      toast.success(`${type === 'logo' ? 'Logo' : 'Signature'} téléchargé`);
+      if (type === 'logo') setLogoUrl(url);
+      else if (type === 'signature') setSignatureUrl(url);
+      else setStampUrl(url);
+      toast.success(`${type === 'logo' ? 'Logo' : type === 'signature' ? 'Signature' : 'Cachet'} téléchargé`);
     }
   };
 
-  // Create a preview template object
   const currentTemplatePreview: DocumentTemplate = {
-    id: editingTemplate?.id || 'preview',
-    userId: '',
-    name,
-    documentType,
-    primaryColor,
-    secondaryColor,
-    headerBgColor,
-    accentColor,
-    showCurves,
-    showFooter,
-    footerWebsite,
-    footerPhone,
-    footerEmail,
-    headerTitle,
-    customNumberPrefix,
-    nextInvoiceNumber,
-    signatureSize,
-    logoSize,
-    logoUrl,
-    signatureUrl,
-    isDefault,
-    paperFormat,
-    fontFamily,
-    textColor,
-    headerTextColor,
-    tableHeaderTextColor,
-    footerTextColor,
-    marginTop,
-    marginBottom,
-    marginLeft,
-    marginRight,
-    headerHeight,
-    footerHeight,
-    isAdminTemplate: false,
-    createdAt: '',
-    updatedAt: '',
+    id: editingTemplate?.id || 'preview', userId: '', name, documentType,
+    primaryColor, secondaryColor, headerBgColor, accentColor,
+    showCurves, showFooter, footerWebsite, footerPhone, footerEmail, headerTitle,
+    customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
+    isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
+    marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
+    watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat } : undefined,
+    isAdminTemplate: false, createdAt: '', updatedAt: '',
   };
 
   // Get paper formats based on document type
@@ -711,6 +651,69 @@ export default function Templates() {
                         />
                       </div>
                     </div>
+
+                    {/* Stamp/Seal */}
+                    <div className="space-y-2">
+                      <Label>Cachet / Sceau</Label>
+                      <input ref={stampInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'stamp')} />
+                      <Button variant="outline" className="w-full" onClick={() => stampInputRef.current?.click()} disabled={uploading}>
+                        <Upload className="w-4 h-4 mr-2" />
+                        {stampUrl ? 'Changer' : 'Télécharger'}
+                      </Button>
+                      {stampUrl && <img src={stampUrl} alt="Cachet" className="h-12 object-contain mt-2" />}
+                    </div>
+                    {stampUrl && (
+                      <div className="space-y-2">
+                        <Label>Taille cachet: {stampSize}px</Label>
+                        <Slider value={[stampSize]} onValueChange={(v) => setStampSize(v[0])} min={40} max={160} step={8} />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Watermark */}
+                  <div className="space-y-4 pt-4 border-t">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-semibold flex items-center gap-2">
+                        <Droplets className="w-4 h-4" />
+                        Filigrane
+                      </h4>
+                      <Switch checked={watermarkEnabled} onCheckedChange={setWatermarkEnabled} />
+                    </div>
+                    {watermarkEnabled && (
+                      <div className="space-y-3 animate-fade-in">
+                        <div className="space-y-2">
+                          <Label>Texte</Label>
+                          <Input value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} placeholder="CONFIDENTIEL" className="input-facelect" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Couleur</Label>
+                            <div className="flex gap-2">
+                              <input type="color" value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="w-12 h-10 rounded cursor-pointer" />
+                              <Input value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="input-facelect flex-1" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Opacité: {watermarkOpacity}%</Label>
+                            <Slider value={[watermarkOpacity]} onValueChange={(v) => setWatermarkOpacity(v[0])} min={5} max={50} step={5} />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-2">
+                            <Label>Taille: {watermarkFontSize}px</Label>
+                            <Slider value={[watermarkFontSize]} onValueChange={(v) => setWatermarkFontSize(v[0])} min={20} max={120} step={10} />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>Rotation: {watermarkRotation}°</Label>
+                            <Slider value={[watermarkRotation]} onValueChange={(v) => setWatermarkRotation(v[0])} min={-90} max={90} step={15} />
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <Label>Répéter le filigrane</Label>
+                          <Switch checked={watermarkRepeat} onCheckedChange={setWatermarkRepeat} />
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Numbering */}
@@ -719,22 +722,11 @@ export default function Templates() {
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label>Préfixe personnalisé</Label>
-                        <Input
-                          value={customNumberPrefix}
-                          onChange={(e) => setCustomNumberPrefix(e.target.value)}
-                          placeholder="FAC-2026-"
-                          className="input-facelect"
-                        />
+                        <Input value={customNumberPrefix} onChange={(e) => setCustomNumberPrefix(e.target.value)} placeholder="FAC-2026-" className="input-facelect" />
                       </div>
                       <div className="space-y-2">
                         <Label>Prochain numéro</Label>
-                        <Input
-                          type="number"
-                          value={nextInvoiceNumber}
-                          onChange={(e) => setNextInvoiceNumber(Number(e.target.value))}
-                          min={1}
-                          className="input-facelect"
-                        />
+                        <Input type="number" value={nextInvoiceNumber} onChange={(e) => setNextInvoiceNumber(Number(e.target.value))} min={1} className="input-facelect" />
                       </div>
                     </div>
                   </div>

@@ -1,4 +1,5 @@
-import { Download, X } from 'lucide-react';
+import { useState } from 'react';
+import { Download, ZoomIn, ZoomOut, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,24 +25,46 @@ export function PreviewDialog({
   template,
   onDownload,
 }: PreviewDialogProps) {
+  const [zoom, setZoom] = useState(0.6);
+
+  const zoomIn = () => setZoom((z) => Math.min(z + 0.1, 1.5));
+  const zoomOut = () => setZoom((z) => Math.max(z - 0.1, 0.2));
+  const resetZoom = () => setZoom(0.6);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) setZoom(0.6); }}>
       <DialogContent className="max-w-4xl max-h-[95vh] overflow-hidden p-0">
         <DialogHeader className="p-4 md:p-6 pb-2 flex flex-row items-center justify-between">
           <DialogTitle className="text-lg md:text-xl">
             Aperçu du document
           </DialogTitle>
-          {onDownload && (
-            <Button onClick={onDownload} className="btn-oredy gap-2" size="sm">
-              <Download className="w-4 h-4" />
-              Télécharger PDF
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 bg-muted rounded-lg p-1">
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={zoomOut}>
+                <ZoomOut className="w-4 h-4" />
+              </Button>
+              <span className="text-xs font-mono min-w-[3rem] text-center">
+                {Math.round(zoom * 100)}%
+              </span>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={zoomIn}>
+                <ZoomIn className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={resetZoom}>
+                <RotateCcw className="w-3 h-3" />
+              </Button>
+            </div>
+            {onDownload && (
+              <Button onClick={onDownload} className="btn-oredy gap-2" size="sm">
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">Télécharger PDF</span>
+              </Button>
+            )}
+          </div>
         </DialogHeader>
         
         <div className="overflow-auto max-h-[80vh] p-4 md:p-6 pt-0 bg-muted/50">
           <div className="flex justify-center">
-            <div className="transform scale-[0.6] md:scale-75 origin-top">
+            <div className="origin-top transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
               <InvoicePreview invoice={invoice} template={template} />
             </div>
           </div>
