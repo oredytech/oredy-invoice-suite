@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useClients } from '@/hooks/useClients';
-import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
+import { RecurrenceFrequency } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,13 +10,17 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import {
   Users, Plus, Search, Mail, Phone, MapPin, Globe, FileText, DollarSign,
-  Edit, Trash2, Building, AlertCircle, RefreshCw,
+  Edit, Trash2, Building, AlertCircle, RefreshCw, CalendarClock,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface ClientFormData {
   name: string;
@@ -37,12 +42,24 @@ const emptyFormData: ClientFormData = {
 
 export default function ClientsManager() {
   const { clients, loading, createClient, updateClient, deleteClient } = useClients();
-  const { getSubscriptionsForClient } = useSubscriptions();
+  const { getSubscriptionsForClient, createSubscription, updateSubscription, deleteSubscription, subscriptions } = useSubscriptions();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<ClientWithStats | null>(null);
   const [formData, setFormData] = useState<ClientFormData>(emptyFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Subscription form state for client edit
+  const [showSubForm, setShowSubForm] = useState(false);
+  const [subServiceName, setSubServiceName] = useState('');
+  const [subFrequency, setSubFrequency] = useState<RecurrenceFrequency>('monthly');
+  const [subAmount, setSubAmount] = useState(0);
+  const [subCurrency, setSubCurrency] = useState('USD');
+  const [subStartDate, setSubStartDate] = useState(new Date().toISOString().split('T')[0]);
+
+  const FREQ_LABELS: Record<RecurrenceFrequency, string> = {
+    weekly: 'Hebdomadaire', monthly: 'Mensuel', quarterly: 'Trimestriel', yearly: 'Annuel',
+  };
 
   const filteredClients = clients.filter(client =>
     client.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -166,6 +183,120 @@ export default function ClientsManager() {
                 <Label htmlFor="notes">Notes</Label>
                 <Textarea id="notes" value={formData.notes} onChange={(e) => setFormData(f => ({ ...f, notes: e.target.value }))} placeholder="Notes sur le client..." rows={3} />
               </div>
+
+              {/* Subscription management for this client */}
+              {selectedClient && (
+                <div className="space-y-3 pt-4 border-t">
+                  <div className="flex items-center justify-between">
+                    <Label className="flex items-center gap-2 text-base font-semibold">
+                      <RefreshCw className="w-4 h-4 text-primary" />
+                      Abonnements récurrents
+                    </Label>
+                    <Button variant="outline" size="sm" onClick={() => setShowSubForm(!showSubForm)} className="gap-1">
+                      <Plus className="w-3 h-3" />
+                      Ajouter
+                    </Button>
+                  </div>
+
+                  {/* Existing subscriptions */}
+                  {getSubscriptionsForClient(selectedClient.name).map(sub => (
+                    <div key={sub.id} className="p-3 rounded-lg bg-muted/30 border text-sm space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="font-medium">{sub.serviceName}</span>
+                        <div className="flex items-center gap-2">
+                          <Badge variant={sub.isActive ? 'default' : 'secondary'} className="text-[10px]">
+                            {sub.isActive ? 'Actif' : 'Pausé'}
+                          </Badge>
+                          <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => deleteSubscription(sub.id)}>
+                            <Trash2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                        <span>{FREQ_LABELS[sub.frequency]}</span>
+                        <span>{sub.amount.toLocaleString()} {sub.currency}</span>
+                        <span className="flex items-center gap-1">
+                          <CalendarClock className="w-3 h-3" />
+                          Échéance: {new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+
+                  {/* Add subscription form */}
+                  {showSubForm && (
+                    <div className="p-3 rounded-lg border border-primary/20 bg-primary/5 space-y-3 animate-fade-in">
+                      <div className="grid gap-2">
+                        <Label>Service *</Label>
+                        <Input value={subServiceName} onChange={(e) => setSubServiceName(e.target.value)} placeholder="Ex: Hébergement, Maintenance..." />
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="grid gap-2">
+                          <Label>Fréquence</Label>
+                          <Select value={subFrequency} onValueChange={(v) => setSubFrequency(v as RecurrenceFrequency)}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {Object.entries(FREQ_LABELS).map(([k, v]) => (
+                                <SelectItem key={k} value={k}>{v}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Date de début</Label>
+                          <Input type="date" value={subStartDate} onChange={(e) => setSubStartDate(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="grid gap-2">
+                          <Label>Montant</Label>
+                          <Input type="number" value={subAmount || ''} onChange={(e) => setSubAmount(Number(e.target.value))} placeholder="0" />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label>Devise</Label>
+                          <Select value={subCurrency} onValueChange={setSubCurrency}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="USD">USD ($)</SelectItem>
+                              <SelectItem value="CDF">CDF (Fc)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        📅 Échéance: <strong>{new Date(calculateDueDate(subStartDate, subFrequency)).toLocaleDateString('fr-FR')}</strong>
+                      </p>
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="outline" onClick={() => setShowSubForm(false)}>Annuler</Button>
+                        <Button size="sm" onClick={async () => {
+                          if (!subServiceName) { toast.error('Nom du service requis'); return; }
+                          await createSubscription({
+                            clientName: selectedClient.name,
+                            clientId: selectedClient.id,
+                            serviceName: subServiceName,
+                            frequency: subFrequency,
+                            amount: subAmount,
+                            currency: subCurrency,
+                            startDate: subStartDate,
+                            nextDueDate: calculateDueDate(subStartDate, subFrequency),
+                            isActive: true,
+                            autoRenew: true,
+                          });
+                          setShowSubForm(false);
+                          setSubServiceName('');
+                          setSubAmount(0);
+                        }} className="bg-gradient-to-r from-primary to-secondary text-white">
+                          Ajouter l'abonnement
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {getSubscriptionsForClient(selectedClient.name).length === 0 && !showSubForm && (
+                    <p className="text-xs text-muted-foreground">Aucun abonnement pour ce client</p>
+                  )}
+                </div>
+              )}
               <Button onClick={handleSubmit} disabled={!formData.name.trim() || isSubmitting} className="w-full bg-gradient-to-r from-primary to-secondary text-white">
                 {isSubmitting ? 'Enregistrement...' : selectedClient ? 'Mettre à jour' : 'Créer le client'}
               </Button>

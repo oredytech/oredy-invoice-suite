@@ -316,6 +316,9 @@ export interface DocumentTemplate {
   marginRight: number;
   headerHeight: number;
   footerHeight: number;
+  // Stamp/Seal
+  stampUrl?: string;
+  stampSize?: number;
   // Watermark
   watermark?: WatermarkConfig;
   // Admin template fields

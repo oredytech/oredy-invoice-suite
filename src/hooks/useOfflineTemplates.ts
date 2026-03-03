@@ -86,6 +86,8 @@ export const useOfflineTemplates = () => {
         nextInvoiceNumber: t.next_invoice_number || 1,
         signatureSize: t.signature_size || 96,
         logoSize: t.logo_size || 64,
+        stampUrl: t.stamp_url || '',
+        stampSize: t.stamp_size || 80,
         isDefault: t.is_default ?? false,
         fontFamily: 'Inter' as FontFamily,
         textColor: '#1f2937',
@@ -192,6 +194,8 @@ export const useOfflineTemplates = () => {
             next_invoice_number: template.nextInvoiceNumber,
             signature_size: template.signatureSize,
             logo_size: template.logoSize,
+            stamp_url: template.stampUrl || null,
+            stamp_size: template.stampSize || 80,
             is_default: template.isDefault,
           });
         } catch (cloudError) {
@@ -256,6 +260,8 @@ export const useOfflineTemplates = () => {
               next_invoice_number: updates.nextInvoiceNumber,
               signature_size: updates.signatureSize,
               logo_size: updates.logoSize,
+              stamp_url: updates.stampUrl,
+              stamp_size: updates.stampSize,
               is_default: updates.isDefault,
             })
             .eq('id', id);
