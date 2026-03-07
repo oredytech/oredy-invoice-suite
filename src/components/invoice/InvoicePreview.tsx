@@ -106,20 +106,36 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           className="absolute inset-0 overflow-hidden pointer-events-none z-0"
           style={{ opacity: watermark.opacity / 100 }}
         >
-          {watermark.repeat ? (
-            <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
-              {Array.from({ length: 20 }).map((_, i) => (
-                <span key={i} style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold whitespace-nowrap">
+          {watermark.useImage && watermark.imageUrl ? (
+            // Image watermark
+            watermark.repeat ? (
+              <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <img key={i} src={watermark.imageUrl} alt="" style={{ width: `${watermark.fontSize * 2}px`, height: `${watermark.fontSize * 2}px` }} className="object-contain" />
+                ))}
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                <img src={watermark.imageUrl} alt="" style={{ width: `${watermark.fontSize * 3}px`, height: `${watermark.fontSize * 3}px` }} className="object-contain" />
+              </div>
+            )
+          ) : (
+            // Text watermark
+            watermark.repeat ? (
+              <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                {Array.from({ length: 20 }).map((_, i) => (
+                  <span key={i} style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold whitespace-nowrap">
+                    {watermark.text}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                <span style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold">
                   {watermark.text}
                 </span>
-              ))}
-            </div>
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
-              <span style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold">
-                {watermark.text}
-              </span>
-            </div>
+              </div>
+            )
           )}
         </div>
       )}
