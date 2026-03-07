@@ -359,8 +359,8 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </TabsContent>
-        </Tabs>
       </Card>
+      </Tabs>
     </div>
   );
 }
