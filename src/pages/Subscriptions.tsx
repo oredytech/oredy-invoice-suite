@@ -366,7 +366,7 @@ export default function Subscriptions() {
             <div className="p-3 rounded-lg bg-muted/50 text-sm">
               <p className="text-muted-foreground">
                 📅 Prochaine échéance calculée automatiquement :{' '}
-                <strong>{new Date(calculateDueDate(startDate, frequency)).toLocaleDateString('fr-FR')}</strong>
+                <strong>{calculateDueDate(startDate, frequency) ? new Date(calculateDueDate(startDate, frequency)).toLocaleDateString('fr-FR') : '—'}</strong>
               </p>
             </div>
 
