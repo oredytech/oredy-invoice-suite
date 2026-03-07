@@ -396,22 +396,22 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         {/* Signature & Stamp */}
         {!isThermal && (
           <div className="relative" style={{ padding: '32px 0' }}>
-            {showCurves && (
+            {showCurves && curveStyle !== 'none' && (
               <div className="absolute right-0 bottom-0 w-48 h-48 overflow-hidden pointer-events-none opacity-30">
                 <svg viewBox="0 0 200 200" className="w-full h-full">
-                  <ellipse
-                    cx="220"
-                    cy="100"
-                    rx="120"
-                    ry="150"
-                    fill="none"
-                    stroke={primaryColor}
-                    strokeWidth="2"
-                  />
+                  {curveStyle === 'wave' && <ellipse cx="220" cy="100" rx="120" ry="150" fill="none" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'arc' && <path d="M200,0 Q100,100 200,200" fill="none" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'zigzag' && <polyline points="200,0 160,40 200,80 160,120 200,160 160,200" fill="none" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'double-wave' && <><ellipse cx="220" cy="100" rx="120" ry="150" fill="none" stroke={primaryColor} strokeWidth="2" /><ellipse cx="240" cy="100" rx="100" ry="130" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
+                  {curveStyle === 'diagonal' && <line x1="200" y1="0" x2="0" y2="200" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'corner-circles' && <><circle cx="200" cy="200" r="80" fill="none" stroke={primaryColor} strokeWidth="2" /><circle cx="200" cy="200" r="120" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
                 </svg>
               </div>
             )}
-            <div className="flex justify-end items-end gap-4">
+            <div className={`flex items-end gap-4 ${
+              signaturePosition === 'left' ? 'justify-start' : 
+              signaturePosition === 'center' ? 'justify-center' : 'justify-end'
+            }`}>
               {stampUrl && (
                 <img
                   src={stampUrl}
