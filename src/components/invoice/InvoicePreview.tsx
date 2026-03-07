@@ -52,8 +52,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const footerEmail = template?.footerEmail || 'contact@facelect.com';
   const logoUrl = template?.logoUrl || facelecLogo;
   const signatureUrl = template?.signatureUrl || ceoSignature;
-  const stampUrl = (template as any)?.stampUrl;
-  const stampSize = (template as any)?.stampSize || 80;
+  const stampUrl = template?.stampUrl;
+  const stampSize = template?.stampSize || 80;
+  const curveStyle: CurveStyle = template?.curveStyle || 'wave';
+  const signaturePosition: ElementPosition = template?.signaturePosition || 'right';
   const fontFamily = template?.fontFamily || 'Inter';
   const paperFormat: PaperFormat = template?.paperFormat || 'A4';
   const marginTop = template?.marginTop || 20;
