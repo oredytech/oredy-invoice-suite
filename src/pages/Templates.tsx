@@ -90,7 +90,10 @@ export default function Templates() {
   const [watermarkFontSize, setWatermarkFontSize] = useState(60);
   const [watermarkRotation, setWatermarkRotation] = useState(-30);
   const [watermarkRepeat, setWatermarkRepeat] = useState(false);
-
+  const [watermarkImageUrl, setWatermarkImageUrl] = useState('');
+  const [watermarkUseImage, setWatermarkUseImage] = useState(false);
+  const [curveStyle, setCurveStyle] = useState<CurveStyle>('wave');
+  const [signaturePosition, setSignaturePosition] = useState<ElementPosition>('right');
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
   const stampInputRef = useRef<HTMLInputElement>(null);
