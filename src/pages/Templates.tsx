@@ -1030,6 +1030,21 @@ export default function Templates() {
                         <Label>Afficher les courbes décoratives</Label>
                         <Switch checked={showCurves} onCheckedChange={setShowCurves} />
                       </div>
+                      {showCurves && (
+                        <div className="space-y-2">
+                          <Label>Style des courbes</Label>
+                          <Select value={curveStyle} onValueChange={(v) => setCurveStyle(v as CurveStyle)}>
+                            <SelectTrigger className="input-facelect">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {CURVE_STYLES.map((s) => (
+                                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between">
                         <Label>Afficher le pied de page</Label>
                         <Switch checked={showFooter} onCheckedChange={setShowFooter} />
@@ -1037,6 +1052,19 @@ export default function Templates() {
                       <div className="flex items-center justify-between">
                         <Label>Modèle par défaut pour ce type</Label>
                         <Switch checked={isDefault} onCheckedChange={setIsDefault} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2"><MoveHorizontal className="w-4 h-4" /> Position signature/cachet</Label>
+                        <Select value={signaturePosition} onValueChange={(v) => setSignaturePosition(v as ElementPosition)}>
+                          <SelectTrigger className="input-facelect">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="left">Gauche</SelectItem>
+                            <SelectItem value="center">Centre</SelectItem>
+                            <SelectItem value="right">Droite</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </div>
