@@ -264,7 +264,7 @@ export default function ClientsManager() {
                         </div>
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        📅 Échéance: <strong>{new Date(calculateDueDate(subStartDate, subFrequency)).toLocaleDateString('fr-FR')}</strong>
+                        📅 Échéance: <strong>{calculateDueDate(subStartDate, subFrequency) ? new Date(calculateDueDate(subStartDate, subFrequency)).toLocaleDateString('fr-FR') : '—'}</strong>
                       </p>
                       <div className="flex gap-2">
                         <Button size="sm" variant="outline" onClick={() => setShowSubForm(false)}>Annuler</Button>
