@@ -145,7 +145,10 @@ export default function Templates() {
     setWatermarkEnabled(wm?.enabled || false); setWatermarkText(wm?.text || 'CONFIDENTIEL');
     setWatermarkColor(wm?.color || '#cccccc'); setWatermarkOpacity(wm?.opacity || 15);
     setWatermarkFontSize(wm?.fontSize || 60); setWatermarkRotation(wm?.rotation || -30);
-    setWatermarkRepeat(wm?.repeat || false);
+    setWatermarkRepeat(wm?.repeat || false); setWatermarkImageUrl(wm?.imageUrl || '');
+    setWatermarkUseImage(wm?.useImage || false);
+    setCurveStyle(template.curveStyle || 'wave');
+    setSignaturePosition(template.signaturePosition || 'right');
     setEditingTemplate(template);
   };
 
