@@ -337,6 +337,10 @@ export interface DocumentTemplate {
   // Stamp/Seal
   stampUrl?: string;
   stampSize?: number;
+  // Curve style
+  curveStyle?: CurveStyle;
+  // Signature/stamp position
+  signaturePosition?: ElementPosition;
   // Watermark
   watermark?: WatermarkConfig;
   // Admin template fields
