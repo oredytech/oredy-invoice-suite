@@ -269,6 +269,22 @@ export const INVOICE_TRANSLATIONS = {
    XOF: { symbol: 'FCFA', name: 'Franc CFA (UEMOA)', locale: 'fr-SN' },
  };
 
+// Curve style options
+export type CurveStyle = 'wave' | 'arc' | 'zigzag' | 'double-wave' | 'corner-circles' | 'diagonal' | 'none';
+
+export const CURVE_STYLES: { value: CurveStyle; label: string }[] = [
+  { value: 'wave', label: 'Vague' },
+  { value: 'arc', label: 'Arc' },
+  { value: 'zigzag', label: 'Zigzag' },
+  { value: 'double-wave', label: 'Double vague' },
+  { value: 'corner-circles', label: 'Cercles' },
+  { value: 'diagonal', label: 'Diagonale' },
+  { value: 'none', label: 'Aucune' },
+];
+
+// Signature/stamp position
+export type ElementPosition = 'left' | 'center' | 'right';
+
 // Watermark configuration
 export interface WatermarkConfig {
   enabled: boolean;
@@ -278,6 +294,8 @@ export interface WatermarkConfig {
   fontSize: number;
   rotation: number;
   repeat: boolean;
+  imageUrl?: string; // Image watermark support
+  useImage?: boolean;
 }
 
 export interface DocumentTemplate {
