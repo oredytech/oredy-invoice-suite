@@ -1,4 +1,4 @@
-import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS } from '@/types/invoice';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition } from '@/types/invoice';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
