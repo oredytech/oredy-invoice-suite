@@ -184,14 +184,19 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             )}
           </div>
         </div>
-        {showCurves && !isThermal && (
+        {showCurves && !isThermal && curveStyle !== 'none' && (
           <svg
             className="absolute bottom-0 left-0 w-full"
             height="20"
             viewBox="0 0 1440 20"
             preserveAspectRatio="none"
           >
-            <path d="M0,20 C480,0 960,20 1440,10 L1440,20 L0,20 Z" fill="white" />
+            {curveStyle === 'wave' && <path d="M0,20 C480,0 960,20 1440,10 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'arc' && <path d="M0,20 Q720,-10 1440,20 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'zigzag' && <path d="M0,20 L180,5 L360,20 L540,5 L720,20 L900,5 L1080,20 L1260,5 L1440,20 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'double-wave' && <><path d="M0,15 C360,0 720,20 1440,8 L1440,20 L0,20 Z" fill="white" fillOpacity="0.5" /><path d="M0,20 C480,5 960,20 1440,12 L1440,20 L0,20 Z" fill="white" /></>}
+            {curveStyle === 'diagonal' && <path d="M0,20 L1440,0 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'corner-circles' && <><circle cx="0" cy="20" r="30" fill="white" fillOpacity="0.3" /><circle cx="1440" cy="20" r="30" fill="white" fillOpacity="0.3" /><path d="M0,20 L1440,20 L1440,20 L0,20 Z" fill="white" /></>}
           </svg>
         )}
       </div>
