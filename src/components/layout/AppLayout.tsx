@@ -12,6 +12,7 @@ const navItems = [
   { path: '/clients', label: 'Clients', icon: Users },
   { path: '/subscriptions', label: 'Abonnements', icon: RefreshCw },
   { path: '/stock', label: 'Stocks', icon: Package },
+  { path: '/contracts', label: 'Contrats', icon: FileSignature },
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
   { path: '/settings', label: 'Paramètres', icon: Settings },
