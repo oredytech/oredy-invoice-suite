@@ -27,7 +27,9 @@ export interface Subscription {
 }
 
 export function calculateDueDate(startDate: string, frequency: RecurrenceFrequency): string {
+  if (!startDate) return '';
   const date = new Date(startDate);
+  if (isNaN(date.getTime())) return '';
   switch (frequency) {
     case 'weekly':
       date.setDate(date.getDate() + 7);
