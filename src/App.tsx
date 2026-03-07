@@ -17,6 +17,8 @@ import Settings from "@/pages/Settings";
 import Clients from "@/pages/Clients";
 import Subscriptions from "@/pages/Subscriptions";
 import Stock from "@/pages/Stock";
+import Contracts from "@/pages/Contracts";
+import SignContract from "@/pages/SignContract";
 import NotFound from "@/pages/NotFound";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
