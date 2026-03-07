@@ -226,9 +226,9 @@ export default function Dashboard() {
       </div>
 
       {/* Tabbed Section with enhanced styling */}
+      <Tabs defaultValue="recent">
       <Card className="overflow-hidden border-0 shadow-lg">
         <CardHeader className="bg-gradient-to-r from-muted/50 to-muted/30 border-b pb-4">
-          <Tabs defaultValue="recent" className="space-y-0">
             <TabsList className="grid w-full grid-cols-4 bg-background/80 backdrop-blur-sm p-1 rounded-xl">
               <TabsTrigger value="recent" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
                 <FileText className="w-4 h-4" /> 
@@ -247,10 +247,7 @@ export default function Dashboard() {
                 <span className="hidden sm:inline">Devises</span>
               </TabsTrigger>
             </TabsList>
-          </Tabs>
         </CardHeader>
-        
-        <Tabs defaultValue="recent">
           <TabsContent value="recent" className="m-0">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
