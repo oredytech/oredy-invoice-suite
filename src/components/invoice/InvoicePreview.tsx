@@ -210,18 +210,15 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             : `${marginTop * mmToPx * 0.5}px ${marginRight * mmToPx}px ${marginBottom * mmToPx * 0.5}px ${marginLeft * mmToPx}px` 
         }}
       >
-        {showCurves && !isThermal && (
+        {showCurves && !isThermal && curveStyle !== 'none' && (
           <div className="absolute left-0 top-0 w-48 h-64 overflow-hidden pointer-events-none opacity-30">
             <svg viewBox="0 0 200 300" className="w-full h-full">
-              <ellipse
-                cx="-20"
-                cy="150"
-                rx="120"
-                ry="200"
-                fill="none"
-                stroke={primaryColor}
-                strokeWidth="2"
-              />
+              {curveStyle === 'wave' && <ellipse cx="-20" cy="150" rx="120" ry="200" fill="none" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'arc' && <path d="M0,0 Q100,150 0,300" fill="none" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'zigzag' && <polyline points="0,0 40,50 0,100 40,150 0,200 40,250 0,300" fill="none" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'double-wave' && <><ellipse cx="-20" cy="150" rx="120" ry="200" fill="none" stroke={primaryColor} strokeWidth="2" /><ellipse cx="-40" cy="150" rx="100" ry="180" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
+              {curveStyle === 'diagonal' && <line x1="0" y1="0" x2="200" y2="300" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'corner-circles' && <><circle cx="0" cy="0" r="80" fill="none" stroke={primaryColor} strokeWidth="2" /><circle cx="0" cy="0" r="120" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
             </svg>
           </div>
         )}
