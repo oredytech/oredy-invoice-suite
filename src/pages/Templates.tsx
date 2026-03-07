@@ -170,6 +170,7 @@ export default function Templates() {
     const watermarkConfig: WatermarkConfig | undefined = watermarkEnabled ? {
       enabled: watermarkEnabled, text: watermarkText, color: watermarkColor,
       opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat,
+      imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage,
     } : undefined;
 
     const templateData: Omit<DocumentTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
