@@ -65,6 +65,109 @@ export type Database = {
         }
         Relationships: []
       }
+      contract_signatories: {
+        Row: {
+          contract_id: string
+          created_at: string
+          email: string
+          id: string
+          name: string
+          role: string
+          signature_data: string | null
+          signed_at: string | null
+          signing_token: string
+          status: string
+        }
+        Insert: {
+          contract_id: string
+          created_at?: string
+          email: string
+          id?: string
+          name: string
+          role?: string
+          signature_data?: string | null
+          signed_at?: string | null
+          signing_token?: string
+          status?: string
+        }
+        Update: {
+          contract_id?: string
+          created_at?: string
+          email?: string
+          id?: string
+          name?: string
+          role?: string
+          signature_data?: string | null
+          signed_at?: string | null
+          signing_token?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contract_signatories_contract_id_fkey"
+            columns: ["contract_id"]
+            isOneToOne: false
+            referencedRelation: "contracts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contracts: {
+        Row: {
+          content: string
+          created_at: string
+          currency: string
+          end_date: string | null
+          id: string
+          notes: string | null
+          start_date: string | null
+          status: string
+          template_id: string | null
+          title: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content?: string
+          created_at?: string
+          currency?: string
+          end_date?: string | null
+          id?: string
+          notes?: string | null
+          start_date?: string | null
+          status?: string
+          template_id?: string | null
+          title: string
+          total_amount?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          currency?: string
+          end_date?: string | null
+          id?: string
+          notes?: string | null
+          start_date?: string | null
+          status?: string
+          template_id?: string | null
+          title?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contracts_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "document_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       document_templates: {
         Row: {
           accent_color: string | null

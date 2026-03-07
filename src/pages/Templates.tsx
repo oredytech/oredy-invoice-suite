@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets, Image, MoveHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
-import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig } from '@/types/invoice';
+import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -90,7 +90,10 @@ export default function Templates() {
   const [watermarkFontSize, setWatermarkFontSize] = useState(60);
   const [watermarkRotation, setWatermarkRotation] = useState(-30);
   const [watermarkRepeat, setWatermarkRepeat] = useState(false);
-
+  const [watermarkImageUrl, setWatermarkImageUrl] = useState('');
+  const [watermarkUseImage, setWatermarkUseImage] = useState(false);
+  const [curveStyle, setCurveStyle] = useState<CurveStyle>('wave');
+  const [signaturePosition, setSignaturePosition] = useState<ElementPosition>('right');
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
   const stampInputRef = useRef<HTMLInputElement>(null);
@@ -114,6 +117,8 @@ export default function Templates() {
     setWatermarkEnabled(false); setWatermarkText('CONFIDENTIEL');
     setWatermarkColor('#cccccc'); setWatermarkOpacity(15);
     setWatermarkFontSize(60); setWatermarkRotation(-30); setWatermarkRepeat(false);
+    setWatermarkImageUrl(''); setWatermarkUseImage(false);
+    setCurveStyle('wave'); setSignaturePosition('right');
     setEditingTemplate(null);
   };
 
@@ -140,7 +145,10 @@ export default function Templates() {
     setWatermarkEnabled(wm?.enabled || false); setWatermarkText(wm?.text || 'CONFIDENTIEL');
     setWatermarkColor(wm?.color || '#cccccc'); setWatermarkOpacity(wm?.opacity || 15);
     setWatermarkFontSize(wm?.fontSize || 60); setWatermarkRotation(wm?.rotation || -30);
-    setWatermarkRepeat(wm?.repeat || false);
+    setWatermarkRepeat(wm?.repeat || false); setWatermarkImageUrl(wm?.imageUrl || '');
+    setWatermarkUseImage(wm?.useImage || false);
+    setCurveStyle(template.curveStyle || 'wave');
+    setSignaturePosition(template.signaturePosition || 'right');
     setEditingTemplate(template);
   };
 
@@ -162,6 +170,7 @@ export default function Templates() {
     const watermarkConfig: WatermarkConfig | undefined = watermarkEnabled ? {
       enabled: watermarkEnabled, text: watermarkText, color: watermarkColor,
       opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat,
+      imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage,
     } : undefined;
 
     const templateData: Omit<DocumentTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = {
@@ -170,6 +179,7 @@ export default function Templates() {
       customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
       isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
       marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
+      stampUrl, stampSize, curveStyle, signaturePosition,
       watermark: watermarkConfig,
       isAdminTemplate: isCreatingAdminTemplate,
     };
@@ -242,7 +252,8 @@ export default function Templates() {
     customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
     isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
     marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
-    watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat } : undefined,
+    stampUrl, stampSize, curveStyle, signaturePosition,
+    watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat, imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage } : undefined,
     isAdminTemplate: false, createdAt: '', updatedAt: '',
   };
 
@@ -681,18 +692,32 @@ export default function Templates() {
                     </div>
                     {watermarkEnabled && (
                       <div className="space-y-3 animate-fade-in">
-                        <div className="space-y-2">
-                          <Label>Texte</Label>
-                          <Input value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} placeholder="CONFIDENTIEL" className="input-facelect" />
+                        <div className="flex items-center justify-between">
+                          <Label className="flex items-center gap-2"><Image className="w-4 h-4" /> Utiliser une image</Label>
+                          <Switch checked={watermarkUseImage} onCheckedChange={setWatermarkUseImage} />
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        {watermarkUseImage ? (
                           <div className="space-y-2">
-                            <Label>Couleur</Label>
-                            <div className="flex gap-2">
-                              <input type="color" value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="w-12 h-10 rounded cursor-pointer" />
-                              <Input value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="input-facelect flex-1" />
-                            </div>
+                            <Label>URL de l'image</Label>
+                            <Input value={watermarkImageUrl} onChange={(e) => setWatermarkImageUrl(e.target.value)} placeholder="https://..." className="input-facelect" />
+                            {watermarkImageUrl && <img src={watermarkImageUrl} alt="Filigrane" className="h-16 object-contain opacity-50" />}
                           </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <Label>Texte</Label>
+                            <Input value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} placeholder="CONFIDENTIEL" className="input-facelect" />
+                          </div>
+                        )}
+                        <div className="grid grid-cols-2 gap-4">
+                          {!watermarkUseImage && (
+                            <div className="space-y-2">
+                              <Label>Couleur</Label>
+                              <div className="flex gap-2">
+                                <input type="color" value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="w-12 h-10 rounded cursor-pointer" />
+                                <Input value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="input-facelect flex-1" />
+                              </div>
+                            </div>
+                          )}
                           <div className="space-y-2">
                             <Label>Opacité: {watermarkOpacity}%</Label>
                             <Slider value={[watermarkOpacity]} onValueChange={(v) => setWatermarkOpacity(v[0])} min={5} max={50} step={5} />
@@ -1005,6 +1030,21 @@ export default function Templates() {
                         <Label>Afficher les courbes décoratives</Label>
                         <Switch checked={showCurves} onCheckedChange={setShowCurves} />
                       </div>
+                      {showCurves && (
+                        <div className="space-y-2">
+                          <Label>Style des courbes</Label>
+                          <Select value={curveStyle} onValueChange={(v) => setCurveStyle(v as CurveStyle)}>
+                            <SelectTrigger className="input-facelect">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {CURVE_STYLES.map((s) => (
+                                <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
                       <div className="flex items-center justify-between">
                         <Label>Afficher le pied de page</Label>
                         <Switch checked={showFooter} onCheckedChange={setShowFooter} />
@@ -1012,6 +1052,19 @@ export default function Templates() {
                       <div className="flex items-center justify-between">
                         <Label>Modèle par défaut pour ce type</Label>
                         <Switch checked={isDefault} onCheckedChange={setIsDefault} />
+                      </div>
+                      <div className="space-y-2">
+                        <Label className="flex items-center gap-2"><MoveHorizontal className="w-4 h-4" /> Position signature/cachet</Label>
+                        <Select value={signaturePosition} onValueChange={(v) => setSignaturePosition(v as ElementPosition)}>
+                          <SelectTrigger className="input-facelect">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="left">Gauche</SelectItem>
+                            <SelectItem value="center">Centre</SelectItem>
+                            <SelectItem value="right">Droite</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                   </div>

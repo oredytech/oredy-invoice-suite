@@ -1,4 +1,4 @@
-import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS } from '@/types/invoice';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition } from '@/types/invoice';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
@@ -52,8 +52,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const footerEmail = template?.footerEmail || 'contact@facelect.com';
   const logoUrl = template?.logoUrl || facelecLogo;
   const signatureUrl = template?.signatureUrl || ceoSignature;
-  const stampUrl = (template as any)?.stampUrl;
-  const stampSize = (template as any)?.stampSize || 80;
+  const stampUrl = template?.stampUrl;
+  const stampSize = template?.stampSize || 80;
+  const curveStyle: CurveStyle = template?.curveStyle || 'wave';
+  const signaturePosition: ElementPosition = template?.signaturePosition || 'right';
   const fontFamily = template?.fontFamily || 'Inter';
   const paperFormat: PaperFormat = template?.paperFormat || 'A4';
   const marginTop = template?.marginTop || 20;
@@ -104,20 +106,36 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           className="absolute inset-0 overflow-hidden pointer-events-none z-0"
           style={{ opacity: watermark.opacity / 100 }}
         >
-          {watermark.repeat ? (
-            <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
-              {Array.from({ length: 20 }).map((_, i) => (
-                <span key={i} style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold whitespace-nowrap">
+          {watermark.useImage && watermark.imageUrl ? (
+            // Image watermark
+            watermark.repeat ? (
+              <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                {Array.from({ length: 12 }).map((_, i) => (
+                  <img key={i} src={watermark.imageUrl} alt="" style={{ width: `${watermark.fontSize * 2}px`, height: `${watermark.fontSize * 2}px` }} className="object-contain" />
+                ))}
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                <img src={watermark.imageUrl} alt="" style={{ width: `${watermark.fontSize * 3}px`, height: `${watermark.fontSize * 3}px` }} className="object-contain" />
+              </div>
+            )
+          ) : (
+            // Text watermark
+            watermark.repeat ? (
+              <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                {Array.from({ length: 20 }).map((_, i) => (
+                  <span key={i} style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold whitespace-nowrap">
+                    {watermark.text}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
+                <span style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold">
                   {watermark.text}
                 </span>
-              ))}
-            </div>
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
-              <span style={{ fontSize: `${watermark.fontSize}px`, color: watermark.color }} className="font-bold">
-                {watermark.text}
-              </span>
-            </div>
+              </div>
+            )
           )}
         </div>
       )}
@@ -166,14 +184,19 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             )}
           </div>
         </div>
-        {showCurves && !isThermal && (
+        {showCurves && !isThermal && curveStyle !== 'none' && (
           <svg
             className="absolute bottom-0 left-0 w-full"
             height="20"
             viewBox="0 0 1440 20"
             preserveAspectRatio="none"
           >
-            <path d="M0,20 C480,0 960,20 1440,10 L1440,20 L0,20 Z" fill="white" />
+            {curveStyle === 'wave' && <path d="M0,20 C480,0 960,20 1440,10 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'arc' && <path d="M0,20 Q720,-10 1440,20 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'zigzag' && <path d="M0,20 L180,5 L360,20 L540,5 L720,20 L900,5 L1080,20 L1260,5 L1440,20 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'double-wave' && <><path d="M0,15 C360,0 720,20 1440,8 L1440,20 L0,20 Z" fill="white" fillOpacity="0.5" /><path d="M0,20 C480,5 960,20 1440,12 L1440,20 L0,20 Z" fill="white" /></>}
+            {curveStyle === 'diagonal' && <path d="M0,20 L1440,0 L1440,20 L0,20 Z" fill="white" />}
+            {curveStyle === 'corner-circles' && <><circle cx="0" cy="20" r="30" fill="white" fillOpacity="0.3" /><circle cx="1440" cy="20" r="30" fill="white" fillOpacity="0.3" /><path d="M0,20 L1440,20 L1440,20 L0,20 Z" fill="white" /></>}
           </svg>
         )}
       </div>
@@ -187,18 +210,15 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             : `${marginTop * mmToPx * 0.5}px ${marginRight * mmToPx}px ${marginBottom * mmToPx * 0.5}px ${marginLeft * mmToPx}px` 
         }}
       >
-        {showCurves && !isThermal && (
+        {showCurves && !isThermal && curveStyle !== 'none' && (
           <div className="absolute left-0 top-0 w-48 h-64 overflow-hidden pointer-events-none opacity-30">
             <svg viewBox="0 0 200 300" className="w-full h-full">
-              <ellipse
-                cx="-20"
-                cy="150"
-                rx="120"
-                ry="200"
-                fill="none"
-                stroke={primaryColor}
-                strokeWidth="2"
-              />
+              {curveStyle === 'wave' && <ellipse cx="-20" cy="150" rx="120" ry="200" fill="none" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'arc' && <path d="M0,0 Q100,150 0,300" fill="none" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'zigzag' && <polyline points="0,0 40,50 0,100 40,150 0,200 40,250 0,300" fill="none" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'double-wave' && <><ellipse cx="-20" cy="150" rx="120" ry="200" fill="none" stroke={primaryColor} strokeWidth="2" /><ellipse cx="-40" cy="150" rx="100" ry="180" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
+              {curveStyle === 'diagonal' && <line x1="0" y1="0" x2="200" y2="300" stroke={primaryColor} strokeWidth="2" />}
+              {curveStyle === 'corner-circles' && <><circle cx="0" cy="0" r="80" fill="none" stroke={primaryColor} strokeWidth="2" /><circle cx="0" cy="0" r="120" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
             </svg>
           </div>
         )}
@@ -376,22 +396,22 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         {/* Signature & Stamp */}
         {!isThermal && (
           <div className="relative" style={{ padding: '32px 0' }}>
-            {showCurves && (
+            {showCurves && curveStyle !== 'none' && (
               <div className="absolute right-0 bottom-0 w-48 h-48 overflow-hidden pointer-events-none opacity-30">
                 <svg viewBox="0 0 200 200" className="w-full h-full">
-                  <ellipse
-                    cx="220"
-                    cy="100"
-                    rx="120"
-                    ry="150"
-                    fill="none"
-                    stroke={primaryColor}
-                    strokeWidth="2"
-                  />
+                  {curveStyle === 'wave' && <ellipse cx="220" cy="100" rx="120" ry="150" fill="none" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'arc' && <path d="M200,0 Q100,100 200,200" fill="none" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'zigzag' && <polyline points="200,0 160,40 200,80 160,120 200,160 160,200" fill="none" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'double-wave' && <><ellipse cx="220" cy="100" rx="120" ry="150" fill="none" stroke={primaryColor} strokeWidth="2" /><ellipse cx="240" cy="100" rx="100" ry="130" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
+                  {curveStyle === 'diagonal' && <line x1="200" y1="0" x2="0" y2="200" stroke={primaryColor} strokeWidth="2" />}
+                  {curveStyle === 'corner-circles' && <><circle cx="200" cy="200" r="80" fill="none" stroke={primaryColor} strokeWidth="2" /><circle cx="200" cy="200" r="120" fill="none" stroke={primaryColor} strokeWidth="1.5" /></>}
                 </svg>
               </div>
             )}
-            <div className="flex justify-end items-end gap-4">
+            <div className={`flex items-end gap-4 ${
+              signaturePosition === 'left' ? 'justify-start' : 
+              signaturePosition === 'center' ? 'justify-center' : 'justify-end'
+            }`}>
               {stampUrl && (
                 <img
                   src={stampUrl}
