@@ -252,8 +252,8 @@ export default function Templates() {
     customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
     isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
     marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
-    stampUrl, stampSize,
-    watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat } : undefined,
+    stampUrl, stampSize, curveStyle, signaturePosition,
+    watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat, imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage } : undefined,
     isAdminTemplate: false, createdAt: '', updatedAt: '',
   };
 
