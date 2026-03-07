@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
