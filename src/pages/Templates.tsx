@@ -692,18 +692,32 @@ export default function Templates() {
                     </div>
                     {watermarkEnabled && (
                       <div className="space-y-3 animate-fade-in">
-                        <div className="space-y-2">
-                          <Label>Texte</Label>
-                          <Input value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} placeholder="CONFIDENTIEL" className="input-facelect" />
+                        <div className="flex items-center justify-between">
+                          <Label className="flex items-center gap-2"><Image className="w-4 h-4" /> Utiliser une image</Label>
+                          <Switch checked={watermarkUseImage} onCheckedChange={setWatermarkUseImage} />
                         </div>
-                        <div className="grid grid-cols-2 gap-4">
+                        {watermarkUseImage ? (
                           <div className="space-y-2">
-                            <Label>Couleur</Label>
-                            <div className="flex gap-2">
-                              <input type="color" value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="w-12 h-10 rounded cursor-pointer" />
-                              <Input value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="input-facelect flex-1" />
-                            </div>
+                            <Label>URL de l'image</Label>
+                            <Input value={watermarkImageUrl} onChange={(e) => setWatermarkImageUrl(e.target.value)} placeholder="https://..." className="input-facelect" />
+                            {watermarkImageUrl && <img src={watermarkImageUrl} alt="Filigrane" className="h-16 object-contain opacity-50" />}
                           </div>
+                        ) : (
+                          <div className="space-y-2">
+                            <Label>Texte</Label>
+                            <Input value={watermarkText} onChange={(e) => setWatermarkText(e.target.value)} placeholder="CONFIDENTIEL" className="input-facelect" />
+                          </div>
+                        )}
+                        <div className="grid grid-cols-2 gap-4">
+                          {!watermarkUseImage && (
+                            <div className="space-y-2">
+                              <Label>Couleur</Label>
+                              <div className="flex gap-2">
+                                <input type="color" value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="w-12 h-10 rounded cursor-pointer" />
+                                <Input value={watermarkColor} onChange={(e) => setWatermarkColor(e.target.value)} className="input-facelect flex-1" />
+                              </div>
+                            </div>
+                          )}
                           <div className="space-y-2">
                             <Label>Opacité: {watermarkOpacity}%</Label>
                             <Slider value={[watermarkOpacity]} onValueChange={(v) => setWatermarkOpacity(v[0])} min={5} max={50} step={5} />
