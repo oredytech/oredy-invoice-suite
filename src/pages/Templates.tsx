@@ -117,6 +117,8 @@ export default function Templates() {
     setWatermarkEnabled(false); setWatermarkText('CONFIDENTIEL');
     setWatermarkColor('#cccccc'); setWatermarkOpacity(15);
     setWatermarkFontSize(60); setWatermarkRotation(-30); setWatermarkRepeat(false);
+    setWatermarkImageUrl(''); setWatermarkUseImage(false);
+    setCurveStyle('wave'); setSignaturePosition('right');
     setEditingTemplate(null);
   };
 
