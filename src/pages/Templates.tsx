@@ -179,6 +179,7 @@ export default function Templates() {
       customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
       isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
       marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
+      stampUrl, stampSize, curveStyle, signaturePosition,
       watermark: watermarkConfig,
       isAdminTemplate: isCreatingAdminTemplate,
     };
