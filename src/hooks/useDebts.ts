@@ -36,6 +36,7 @@ export function useDebts() {
         .from('debts')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('due_date', { ascending: true });
       if (error) throw error;
       setDebts((data || []).map(mapDebt));
@@ -119,7 +120,7 @@ export function useDebts() {
 
   const deleteDebt = async (id: string) => {
     try {
-      const { error } = await supabase.from('debts').delete().eq('id', id);
+      const { error } = await supabase.from('debts').update({ deleted_at: new Date().toISOString() } as any).eq('id', id);
       if (error) throw error;
       toast.success('Dette supprimée');
       await fetchDebts();

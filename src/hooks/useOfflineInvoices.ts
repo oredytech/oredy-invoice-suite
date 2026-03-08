@@ -24,6 +24,7 @@ export const useOfflineInvoices = () => {
         .from('invoices')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
 
       if (invoicesError) throw invoicesError;
@@ -273,7 +274,7 @@ export const useOfflineInvoices = () => {
       // If online, delete from cloud
       if (isOnline && !user?.isOffline) {
         try {
-          await supabase.from('invoices').delete().eq('id', id);
+          await supabase.from('invoices').update({ deleted_at: new Date().toISOString() } as any).eq('id', id);
         } catch (cloudError) {
           console.error('Cloud delete failed, queued for sync:', cloudError);
           await addToSyncQueue('invoice', 'delete', { id });

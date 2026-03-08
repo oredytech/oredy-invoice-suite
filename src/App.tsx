@@ -20,6 +20,7 @@ import Stock from "@/pages/Stock";
 import Contracts from "@/pages/Contracts";
 import SignContract from "@/pages/SignContract";
 import Debts from "@/pages/Debts";
+import Trash from "@/pages/Trash";
 import NotFound from "@/pages/NotFound";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
@@ -143,6 +144,16 @@ function App() {
                   <ProtectedRoute>
                     <AppLayout>
                       <Debts />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/trash"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Trash />
                     </AppLayout>
                   </ProtectedRoute>
                 }

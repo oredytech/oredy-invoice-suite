@@ -20,6 +20,7 @@ export type Database = {
           city: string | null
           country: string | null
           created_at: string
+          deleted_at: string | null
           email: string | null
           id: string
           name: string
@@ -36,6 +37,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          deleted_at?: string | null
           email?: string | null
           id?: string
           name: string
@@ -52,6 +54,7 @@ export type Database = {
           city?: string | null
           country?: string | null
           created_at?: string
+          deleted_at?: string | null
           email?: string | null
           id?: string
           name?: string
@@ -117,6 +120,7 @@ export type Database = {
           content: string
           created_at: string
           currency: string
+          deleted_at: string | null
           end_date: string | null
           id: string
           notes: string | null
@@ -132,6 +136,7 @@ export type Database = {
           content?: string
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           end_date?: string | null
           id?: string
           notes?: string | null
@@ -147,6 +152,7 @@ export type Database = {
           content?: string
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           end_date?: string | null
           id?: string
           notes?: string | null
@@ -176,6 +182,7 @@ export type Database = {
           client_whatsapp: string | null
           created_at: string
           currency: string
+          deleted_at: string | null
           due_date: string
           id: string
           invoice_id: string | null
@@ -196,6 +203,7 @@ export type Database = {
           client_whatsapp?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           due_date: string
           id?: string
           invoice_id?: string | null
@@ -216,6 +224,7 @@ export type Database = {
           client_whatsapp?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           due_date?: string
           id?: string
           invoice_id?: string | null
@@ -400,6 +409,7 @@ export type Database = {
           client_website: string | null
           created_at: string
           currency: string
+          deleted_at: string | null
           document_type: string
           id: string
           invoice_date: string
@@ -419,6 +429,7 @@ export type Database = {
           client_website?: string | null
           created_at?: string
           currency: string
+          deleted_at?: string | null
           document_type: string
           id?: string
           invoice_date: string
@@ -438,6 +449,7 @@ export type Database = {
           client_website?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           document_type?: string
           id?: string
           invoice_date?: string
@@ -472,6 +484,7 @@ export type Database = {
           category: string | null
           created_at: string
           currency: string
+          deleted_at: string | null
           description: string | null
           id: string
           is_active: boolean
@@ -488,6 +501,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           description?: string | null
           id?: string
           is_active?: boolean
@@ -504,6 +518,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           currency?: string
+          deleted_at?: string | null
           description?: string | null
           id?: string
           is_active?: boolean

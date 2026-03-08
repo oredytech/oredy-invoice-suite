@@ -17,6 +17,7 @@ export function useContracts() {
         .from('contracts')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       setContracts((data || []).map(mapContract));
@@ -83,7 +84,7 @@ export function useContracts() {
 
   const deleteContract = async (id: string) => {
     try {
-      const { error } = await supabase.from('contracts').delete().eq('id', id);
+      const { error } = await supabase.from('contracts').update({ deleted_at: new Date().toISOString() } as any).eq('id', id);
       if (error) throw error;
       toast.success('Contrat supprimé');
       fetchContracts();

@@ -37,6 +37,7 @@ export function useProducts() {
         .from('products')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('name', { ascending: true });
 
       if (error) throw error;
@@ -142,7 +143,7 @@ export function useProducts() {
     try {
       const { error } = await supabase
         .from('products')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() } as any)
         .eq('id', id);
 
       if (error) throw error;

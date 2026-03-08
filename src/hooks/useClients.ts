@@ -24,6 +24,7 @@ export function useClients() {
         .from('clients')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('name', { ascending: true });
 
       if (clientsError) throw clientsError;
@@ -154,7 +155,7 @@ export function useClients() {
     try {
       const { error } = await supabase
         .from('clients')
-        .delete()
+        .update({ deleted_at: new Date().toISOString() } as any)
         .eq('id', id);
 
       if (error) throw error;
