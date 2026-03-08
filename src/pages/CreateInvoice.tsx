@@ -18,6 +18,9 @@ import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useClients } from '@/hooks/useClients';
 import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
+import { useProducts, Product } from '@/hooks/useProducts';
+import { useStockMovements } from '@/hooks/useStockMovements';
+import { useDebts } from '@/hooks/useDebts';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
@@ -35,6 +38,7 @@ import InvoicePreview from '@/components/invoice/InvoicePreview';
 import { ClientSelector } from '@/components/invoice/ClientSelector';
 import { SubscriptionOptions } from '@/components/invoice/SubscriptionOptions';
 import { PreviewDialog } from '@/components/invoice/PreviewDialog';
+import { ProductSelector } from '@/components/invoice/ProductSelector';
 
 const defaultNote =
   "Si le paiement n'est pas effectué dans un mois suivant la date d'échéance, des pénalités pourront être appliquées ou le site web pourra être supprimé.";
@@ -46,6 +50,18 @@ export default function CreateInvoice() {
     useOfflineTemplates();
   const { clients, createClient, getClientByName } = useClients();
   const { createSubscription } = useSubscriptions();
+  const { products, adjustStock } = useProducts();
+  const { logMovement } = useStockMovements();
+  const { createDebt } = useDebts();
+
+  // Track which items came from stock
+  const [stockItems, setStockItems] = useState<Record<string, { productId: string; maxQty: number }>>({});
+  const [isCreditSale, setIsCreditSale] = useState(false);
+  const [creditDueDate, setCreditDueDate] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    return d.toISOString().split('T')[0];
+  });
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const [documentType, setDocumentType] = useState<DocumentType>('facture');
@@ -173,6 +189,15 @@ export default function CreateInvoice() {
     );
   };
 
+  const handleProductSelect = (product: Product, itemId: string) => {
+    setItems(items.map(i =>
+      i.id === itemId
+        ? { ...i, designation: product.name, description: product.description || '', priceHT: product.price, quantity: 1 }
+        : i
+    ));
+    setStockItems(prev => ({ ...prev, [itemId]: { productId: product.id, maxQty: product.quantityInStock } }));
+  };
+
   const handleSave = async () => {
     if (!clientName) {
       toast.error('Entrez le nom du client');
@@ -218,6 +243,47 @@ export default function CreateInvoice() {
         await incrementInvoiceNumber(selectedTemplate.id);
       }
 
+      // Deduct stock for items from inventory
+      for (const item of items) {
+        const stockInfo = stockItems[item.id];
+        if (stockInfo && item.quantity > 0) {
+          const product = products.find(p => p.id === stockInfo.productId);
+          if (product) {
+            const prevStock = product.quantityInStock;
+            const newStock = Math.max(0, prevStock - item.quantity);
+            await adjustStock(stockInfo.productId, -item.quantity);
+            await logMovement({
+              productId: stockInfo.productId,
+              movementType: 'exit',
+              quantity: item.quantity,
+              previousStock: prevStock,
+              newStock,
+              referenceType: 'invoice',
+              referenceId: result.id || undefined,
+              reason: `Vente - ${documentType} ${invoiceNumber}`,
+            });
+          }
+        }
+      }
+
+      // Create debt if credit sale
+      if (isCreditSale && paymentStatus === 'unpaid') {
+        const client = getClientByName(clientName);
+        await createDebt({
+          clientId: client?.id || selectedClientId,
+          clientName,
+          invoiceId: result.id,
+          totalAmount: total,
+          paidAmount: 0,
+          remainingAmount: total,
+          currency,
+          dueDate: creditDueDate,
+          status: 'pending',
+          notes: `Vente à crédit - ${documentType} ${invoiceNumber}`,
+          notificationSent: false,
+        });
+      }
+
       // Create subscription if enabled
       if (isSubscription && serviceName) {
         const nextDueDate = calculateDueDate(date, subscriptionFrequency);
@@ -247,20 +313,45 @@ export default function CreateInvoice() {
     if (!invoiceRef.current) return;
     toast.loading('Génération du PDF...');
     try {
-      const canvas = await html2canvas(invoiceRef.current, {
+      const el = invoiceRef.current;
+      // Force a fixed width for consistent rendering
+      el.style.width = '794px';
+      const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
         backgroundColor: '#ffffff',
+        width: 794,
+        windowWidth: 794,
       });
       const pdf = new jsPDF('p', 'mm', 'a4');
-      pdf.addImage(
-        canvas.toDataURL('image/jpeg', 0.8),
-        'JPEG',
-        0,
-        0,
-        210,
-        (canvas.height * 210) / canvas.width
-      );
+      const pdfWidth = 210;
+      const pdfHeight = 297;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+      
+      if (imgHeight <= pdfHeight) {
+        // Fits on one page
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
+      } else {
+        // Multi-page: split carefully
+        const totalPages = Math.ceil(imgHeight / pdfHeight);
+        const sliceHeight = Math.floor(canvas.height / totalPages);
+        
+        for (let i = 0; i < totalPages; i++) {
+          if (i > 0) pdf.addPage();
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = Math.min(sliceHeight, canvas.height - i * sliceHeight);
+          const ctx = pageCanvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+            ctx.drawImage(canvas, 0, i * sliceHeight, canvas.width, pageCanvas.height, 0, 0, pageCanvas.width, pageCanvas.height);
+          }
+          const pageImgHeight = (pageCanvas.height * pdfWidth) / pageCanvas.width;
+          pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, pageImgHeight);
+        }
+      }
+      
       pdf.save(`${documentType}_${invoiceNumber}_${clientName || 'client'}.pdf`);
       toast.dismiss();
       toast.success('PDF téléchargé!');
@@ -518,6 +609,35 @@ export default function CreateInvoice() {
             documentDate={date}
           />
 
+          {/* Credit Sale Option */}
+          {paymentStatus === 'unpaid' && (
+            <div className="space-y-3 p-4 border rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border-amber-500/30">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isCreditSale}
+                  onChange={(e) => setIsCreditSale(e.target.checked)}
+                  className="rounded"
+                  id="credit-sale"
+                />
+                <Label htmlFor="credit-sale" className="text-sm font-medium cursor-pointer">
+                  💳 Vente à crédit (enregistrer comme dette)
+                </Label>
+              </div>
+              {isCreditSale && (
+                <div className="space-y-2">
+                  <Label className="text-sm">Date d'échéance du paiement</Label>
+                  <Input
+                    type="date"
+                    value={creditDueDate}
+                    onChange={(e) => setCreditDueDate(e.target.value)}
+                    className="input-oredy"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Items */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -529,6 +649,14 @@ export default function CreateInvoice() {
             </div>
             {items.map((item, idx) => (
               <div key={item.id} className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                <div className="flex items-center gap-2 mb-1">
+                  <ProductSelector products={products} onSelect={(p) => handleProductSelect(p, item.id)} />
+                  {stockItems[item.id] && (
+                    <span className="text-xs text-muted-foreground bg-primary/10 px-2 py-0.5 rounded">
+                      📦 Stock: {stockItems[item.id].maxQty} dispo
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex-1 space-y-2">
                     <Input
@@ -554,6 +682,7 @@ export default function CreateInvoice() {
                         placeholder="Qté"
                         className="input-facelect w-full sm:w-20 text-center"
                         min={1}
+                        max={stockItems[item.id]?.maxQty}
                       />
                     </div>
                     <div className="flex-1 sm:flex-none w-full sm:w-auto">

@@ -49,14 +49,8 @@ export async function generateOptimizedPDF(
       backgroundColor: '#ffffff',
       logging: false,
       imageTimeout: 15000,
-      onclone: (clonedDoc) => {
-        // Fix any mobile-specific styles
-        const clonedElement = clonedDoc.body.querySelector('[data-pdf-content]') || clonedDoc.body.firstElementChild;
-        if (clonedElement instanceof HTMLElement) {
-          clonedElement.style.width = '794px';
-          clonedElement.style.minHeight = 'auto';
-        }
-      }
+      width: 794,
+      windowWidth: 794,
     });
 
     // Create PDF with proper format
