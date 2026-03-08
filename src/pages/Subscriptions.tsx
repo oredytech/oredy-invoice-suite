@@ -39,6 +39,7 @@ export default function Subscriptions() {
     subscriptions, loading, createSubscription, deleteSubscription, toggleActive,
     getUniqueServices, getSubscriptionsForClient,
   } = useSubscriptions();
+  const { services: catalogServices } = useSubscriptionServices();
   const { clients } = useClients();
   const { profile } = useOfflineProfile();
 
