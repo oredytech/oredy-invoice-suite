@@ -275,6 +275,10 @@ export const useOfflineTemplates = () => {
               stamp_url: updates.stampUrl,
               stamp_size: updates.stampSize,
               is_default: updates.isDefault,
+              header_layout: (updates as any).headerLayout,
+              signature_stamp_overlap: (updates as any).signatureStampOverlap,
+              signature_stamp_offset_x: (updates as any).signatureStampOffsetX,
+              signature_stamp_offset_y: (updates as any).signatureStampOffsetY,
             })
             .eq('id', id);
         } catch (cloudError) {
