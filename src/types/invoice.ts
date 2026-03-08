@@ -26,22 +26,13 @@ export type Currency = 'USD' | 'CDF';
 
 // Paper formats with dimensions in mm
 export type PaperFormat = 
-  // Invoices & Proforma
-  | 'A4'           // 210 x 297 mm (International)
-  | 'US_LETTER'    // 215.9 x 279.4 mm (North America)
-  | 'A5'           // 148 x 210 mm (Compact invoices)
-  | 'LEGAL'        // 215.9 x 355.6 mm (US Legal)
-  // Receipts
-  | 'THERMAL_80'   // 80 mm width (POS)
-  | 'THERMAL_57'   // 57 mm width (Card terminals)
-  | 'A6'           // 105 x 148 mm (Manual receipts)
-  | 'DL'           // 110 x 220 mm (Envelope format)
-  | 'HALF_LETTER'; // 140 x 216 mm (US receipts)
+  | 'A4' | 'US_LETTER' | 'A5' | 'LEGAL'
+  | 'THERMAL_80' | 'THERMAL_57' | 'A6' | 'DL' | 'HALF_LETTER';
 
 export interface PaperFormatConfig {
   name: string;
-  width: number;  // in mm
-  height: number; // in mm
+  width: number;
+  height: number;
   category: 'invoice' | 'receipt';
   description: string;
 }
@@ -93,11 +84,11 @@ export interface Invoice {
   paymentMethod: string;
   note: string;
   total: number;
+  isCreditSale?: boolean;
   createdAt: string;
   updatedAt: string;
 }
  
- // Recurring invoice configuration
  export interface RecurringInvoice {
    id: string;
    userId: string;
@@ -119,7 +110,6 @@ export interface Invoice {
    updatedAt: string;
  }
  
- // Payment reminder
  export interface PaymentReminder {
    id: string;
    invoiceId: string;
@@ -131,7 +121,6 @@ export interface Invoice {
    createdAt: string;
  }
  
- // Currency exchange rates
  export interface ExchangeRates {
    USD: number;
    EUR: number;
@@ -141,7 +130,6 @@ export interface Invoice {
    XOF: number;
  }
  
-// Document type labels for UI
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { fr: string; en: string; es: string }> = {
   facture: { fr: 'Facture', en: 'Invoice', es: 'Factura' },
   proforma: { fr: 'Facture Proforma', en: 'Proforma Invoice', es: 'Factura Proforma' },
@@ -153,7 +141,6 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { fr: string; en: string
   bon_retour: { fr: 'Bon de Retour', en: 'Return Note', es: 'Nota de Devolución' },
 };
 
-// Document type prefixes for numbering
 export const DOCUMENT_NUMBER_PREFIXES: Record<DocumentType, string> = {
   facture: 'FAC',
   proforma: 'PRO',
@@ -165,101 +152,39 @@ export const DOCUMENT_NUMBER_PREFIXES: Record<DocumentType, string> = {
   bon_retour: 'BR',
 };
 
-// Language translations for invoices
 export const INVOICE_TRANSLATIONS = {
   fr: {
-    invoice: 'Facture',
-    proforma: 'Facture Proforma',
-    receipt: 'Reçu',
-    quote: 'Devis',
-    purchaseOrder: 'Bon de Commande',
-    deliveryNote: 'Bon de Livraison',
-    creditNote: 'Avoir',
-    returnNote: 'Bon de Retour',
-    date: 'Date',
-    dueDate: 'Date d\'échéance',
-    validUntil: 'Valable jusqu\'au',
-    client: 'Client',
-    description: 'Description',
-    quantity: 'Quantité',
-    unitPrice: 'Prix unitaire',
-    total: 'Total',
-    subtotal: 'Sous-total',
-    paid: 'Payé',
-    unpaid: 'À payer',
-    partial: 'Partiel',
-    cancelled: 'Annulé',
-    paymentMethod: 'Mode de paiement',
-    notes: 'Notes',
-    thankYou: 'Merci pour votre confiance!',
-    deliveredBy: 'Livré par',
-    receivedBy: 'Reçu par',
-    orderReference: 'Référence commande',
-    returnReason: 'Motif du retour',
+    invoice: 'Facture', proforma: 'Facture Proforma', receipt: 'Reçu', quote: 'Devis',
+    purchaseOrder: 'Bon de Commande', deliveryNote: 'Bon de Livraison', creditNote: 'Avoir', returnNote: 'Bon de Retour',
+    date: 'Date', dueDate: "Date d'échéance", validUntil: "Valable jusqu'au", client: 'Client',
+    description: 'Description', quantity: 'Quantité', unitPrice: 'Prix unitaire', total: 'Total',
+    subtotal: 'Sous-total', paid: 'Payé', unpaid: 'À payer', partial: 'Partiel', cancelled: 'Annulé',
+    paymentMethod: 'Mode de paiement', notes: 'Notes', thankYou: 'Merci pour votre confiance!',
+    deliveredBy: 'Livré par', receivedBy: 'Reçu par', orderReference: 'Référence commande', returnReason: 'Motif du retour',
+    creditSale: 'Vente à crédit',
   },
   en: {
-    invoice: 'Invoice',
-    proforma: 'Proforma Invoice',
-    receipt: 'Receipt',
-    quote: 'Quote',
-    purchaseOrder: 'Purchase Order',
-    deliveryNote: 'Delivery Note',
-    creditNote: 'Credit Note',
-    returnNote: 'Return Note',
-    date: 'Date',
-    dueDate: 'Due Date',
-    validUntil: 'Valid Until',
-    client: 'Client',
-    description: 'Description',
-    quantity: 'Quantity',
-    unitPrice: 'Unit Price',
-    total: 'Total',
-    subtotal: 'Subtotal',
-    paid: 'Paid',
-    unpaid: 'Unpaid',
-    partial: 'Partial',
-    cancelled: 'Cancelled',
-    paymentMethod: 'Payment Method',
-    notes: 'Notes',
-    thankYou: 'Thank you for your business!',
-    deliveredBy: 'Delivered by',
-    receivedBy: 'Received by',
-    orderReference: 'Order Reference',
-    returnReason: 'Return Reason',
+    invoice: 'Invoice', proforma: 'Proforma Invoice', receipt: 'Receipt', quote: 'Quote',
+    purchaseOrder: 'Purchase Order', deliveryNote: 'Delivery Note', creditNote: 'Credit Note', returnNote: 'Return Note',
+    date: 'Date', dueDate: 'Due Date', validUntil: 'Valid Until', client: 'Client',
+    description: 'Description', quantity: 'Quantity', unitPrice: 'Unit Price', total: 'Total',
+    subtotal: 'Subtotal', paid: 'Paid', unpaid: 'Unpaid', partial: 'Partial', cancelled: 'Cancelled',
+    paymentMethod: 'Payment Method', notes: 'Notes', thankYou: 'Thank you for your business!',
+    deliveredBy: 'Delivered by', receivedBy: 'Received by', orderReference: 'Order Reference', returnReason: 'Return Reason',
+    creditSale: 'Credit Sale',
   },
   es: {
-    invoice: 'Factura',
-    proforma: 'Factura Proforma',
-    receipt: 'Recibo',
-    quote: 'Presupuesto',
-    purchaseOrder: 'Orden de Compra',
-    deliveryNote: 'Nota de Entrega',
-    creditNote: 'Nota de Crédito',
-    returnNote: 'Nota de Devolución',
-    date: 'Fecha',
-    dueDate: 'Fecha de vencimiento',
-    validUntil: 'Válido hasta',
-    client: 'Cliente',
-    description: 'Descripción',
-    quantity: 'Cantidad',
-    unitPrice: 'Precio unitario',
-    total: 'Total',
-    subtotal: 'Subtotal',
-    paid: 'Pagado',
-    unpaid: 'Pendiente',
-    partial: 'Parcial',
-    cancelled: 'Cancelado',
-    paymentMethod: 'Método de pago',
-    notes: 'Notas',
-    thankYou: '¡Gracias por su confianza!',
-    deliveredBy: 'Entregado por',
-    receivedBy: 'Recibido por',
-    orderReference: 'Referencia de pedido',
-    returnReason: 'Motivo de devolución',
+    invoice: 'Factura', proforma: 'Factura Proforma', receipt: 'Recibo', quote: 'Presupuesto',
+    purchaseOrder: 'Orden de Compra', deliveryNote: 'Nota de Entrega', creditNote: 'Nota de Crédito', returnNote: 'Nota de Devolución',
+    date: 'Fecha', dueDate: 'Fecha de vencimiento', validUntil: 'Válido hasta', client: 'Cliente',
+    description: 'Descripción', quantity: 'Cantidad', unitPrice: 'Precio unitario', total: 'Total',
+    subtotal: 'Subtotal', paid: 'Pagado', unpaid: 'Pendiente', partial: 'Parcial', cancelled: 'Cancelado',
+    paymentMethod: 'Método de pago', notes: 'Notas', thankYou: '¡Gracias por su confianza!',
+    deliveredBy: 'Entregado por', receivedBy: 'Recibido por', orderReference: 'Referencia de pedido', returnReason: 'Motivo de devolución',
+    creditSale: 'Venta a crédito',
   },
 } as const;
  
- // Currency symbols and formatting
  export const CURRENCY_CONFIG: Record<ExtendedCurrency, { symbol: string; name: string; locale: string }> = {
    USD: { symbol: '$', name: 'Dollar américain', locale: 'en-US' },
    EUR: { symbol: '€', name: 'Euro', locale: 'fr-FR' },
@@ -285,6 +210,18 @@ export const CURVE_STYLES: { value: CurveStyle; label: string }[] = [
 // Signature/stamp position
 export type ElementPosition = 'left' | 'center' | 'right';
 
+// Header layout options
+export type HeaderLayout = 'left' | 'center' | 'right' | 'stacked-center' | 'logo-left-text-right' | 'logo-right-text-left';
+
+export const HEADER_LAYOUTS: { value: HeaderLayout; label: string; description: string }[] = [
+  { value: 'left', label: 'Gauche', description: 'Logo et texte alignés à gauche' },
+  { value: 'center', label: 'Centré', description: 'Logo et texte centrés' },
+  { value: 'right', label: 'Droite', description: 'Logo et texte alignés à droite' },
+  { value: 'stacked-center', label: 'Empilé centré', description: 'Logo au-dessus du texte, centrés' },
+  { value: 'logo-left-text-right', label: 'Logo gauche, texte droite', description: 'Logo à gauche, texte à droite' },
+  { value: 'logo-right-text-left', label: 'Logo droite, texte gauche', description: 'Texte à gauche, logo à droite' },
+];
+
 // Watermark configuration
 export interface WatermarkConfig {
   enabled: boolean;
@@ -294,7 +231,7 @@ export interface WatermarkConfig {
   fontSize: number;
   rotation: number;
   repeat: boolean;
-  imageUrl?: string; // Image watermark support
+  imageUrl?: string;
   useImage?: boolean;
 }
 
@@ -321,29 +258,28 @@ export interface DocumentTemplate {
   signatureSize: number;
   logoSize: number;
   isDefault: boolean;
-  // Typography options
   fontFamily: FontFamily;
   textColor: string;
   headerTextColor: string;
   tableHeaderTextColor: string;
   footerTextColor: string;
-  // Layout options
   marginTop: number;
   marginBottom: number;
   marginLeft: number;
   marginRight: number;
   headerHeight: number;
   footerHeight: number;
-  // Stamp/Seal
   stampUrl?: string;
   stampSize?: number;
-  // Curve style
   curveStyle?: CurveStyle;
-  // Signature/stamp position
   signaturePosition?: ElementPosition;
-  // Watermark
+  // Header layout
+  headerLayout?: HeaderLayout;
+  // Signature/stamp overlap
+  signatureStampOverlap?: boolean;
+  signatureStampOffsetX?: number;
+  signatureStampOffsetY?: number;
   watermark?: WatermarkConfig;
-  // Admin template fields
   isAdminTemplate: boolean;
   createdByAdminEmail?: string;
   createdAt: string;
