@@ -1,4 +1,4 @@
-import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition } from '@/types/invoice';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout } from '@/types/invoice';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
@@ -26,16 +26,8 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
 
   const formattedDate = invoice.date
-    ? new Date(invoice.date).toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).toUpperCase()
-    : new Date().toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }).toUpperCase();
+    ? new Date(invoice.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
+    : new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
 
   // Use template values or defaults
   const primaryColor = template?.primaryColor || '#10B981';
@@ -56,6 +48,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const stampSize = template?.stampSize || 80;
   const curveStyle: CurveStyle = template?.curveStyle || 'wave';
   const signaturePosition: ElementPosition = template?.signaturePosition || 'right';
+  const headerLayout: HeaderLayout = template?.headerLayout || 'left';
+  const signatureStampOverlap = template?.signatureStampOverlap ?? false;
+  const signatureStampOffsetX = template?.signatureStampOffsetX ?? 0;
+  const signatureStampOffsetY = template?.signatureStampOffsetY ?? 0;
   const fontFamily = template?.fontFamily || 'Inter';
   const paperFormat: PaperFormat = template?.paperFormat || 'A4';
   const marginTop = template?.marginTop || 20;
@@ -64,30 +60,37 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const marginRight = template?.marginRight || 20;
   const headerHeight = template?.headerHeight || 80;
   const footerHeight = template?.footerHeight || 60;
-  
-  // Text colors
   const textColor = template?.textColor || '#1f2937';
   const headerTextColor = template?.headerTextColor || '#ffffff';
   const tableHeaderTextColor = template?.tableHeaderTextColor || '#ffffff';
   const footerTextColor = template?.footerTextColor || '#6b7280';
-
-  // Watermark
   const watermark = template?.watermark;
 
-  // Get paper dimensions (1mm = 3.78px at 96dpi)
   const paper = PAPER_FORMATS[paperFormat];
   const isReceipt = paper.category === 'receipt';
   const isThermal = paperFormat === 'THERMAL_80' || paperFormat === 'THERMAL_57';
-
-  // Calculate pixel dimensions (1mm = 3.78px at 96dpi)
   const mmToPx = 3.78;
   const widthPx = paper.width * mmToPx;
   const heightPx = paper.height * mmToPx;
-
-  // Responsive font sizes based on paper format
   const baseFontSize = isThermal ? 10 : isReceipt ? 12 : 14;
   const titleFontSize = isThermal ? 14 : isReceipt ? 18 : 48;
   const headerTitleSize = isThermal ? 12 : isReceipt ? 16 : 30;
+
+  // Header layout helpers
+  const getHeaderFlexDirection = (): string => {
+    if (headerLayout === 'stacked-center') return 'flex-col items-center text-center';
+    return 'flex-row';
+  };
+  
+  const getHeaderJustify = (): string => {
+    switch (headerLayout) {
+      case 'center': case 'stacked-center': return 'justify-center';
+      case 'right': return 'justify-end';
+      case 'logo-left-text-right': return 'justify-between';
+      case 'logo-right-text-left': return 'justify-between flex-row-reverse';
+      default: return 'justify-start';
+    }
+  };
 
   return (
     <div
@@ -99,15 +102,11 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         fontSize: `${baseFontSize}px`,
         color: textColor,
       }}
-      >
+    >
       {/* Watermark */}
       {watermark?.enabled && (
-        <div
-          className="absolute inset-0 overflow-hidden pointer-events-none z-0"
-          style={{ opacity: watermark.opacity / 100 }}
-        >
+        <div className="absolute inset-0 overflow-hidden pointer-events-none z-0" style={{ opacity: watermark.opacity / 100 }}>
           {watermark.useImage && watermark.imageUrl ? (
-            // Image watermark
             watermark.repeat ? (
               <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
                 {Array.from({ length: 12 }).map((_, i) => (
@@ -120,7 +119,6 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               </div>
             )
           ) : (
-            // Text watermark
             watermark.repeat ? (
               <div className="absolute inset-0 flex flex-wrap items-center justify-center gap-16" style={{ transform: `rotate(${watermark.rotation}deg)` }}>
                 {Array.from({ length: 20 }).map((_, i) => (
@@ -149,32 +147,16 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           padding: isThermal ? '8px' : `${marginTop * mmToPx * 0.5}px ${marginLeft * mmToPx}px`,
         }}
       >
-        {!isThermal && (
-          <div className="absolute -left-20 -top-20 w-40 h-40 bg-white/5 rounded-full" />
-        )}
-        <div className="relative flex items-center gap-2 md:gap-4" style={{ gap: isThermal ? '4px' : '16px' }}>
+        {!isThermal && <div className="absolute -left-20 -top-20 w-40 h-40 bg-white/5 rounded-full" />}
+        <div className={`relative flex items-center gap-4 ${getHeaderFlexDirection()} ${getHeaderJustify()}`} style={{ gap: isThermal ? '4px' : '16px' }}>
           <div
             className="rounded-lg flex-shrink-0"
-            style={{ 
-              backgroundColor: accentColor,
-              padding: isThermal ? '2px' : '8px',
-            }}
+            style={{ backgroundColor: accentColor, padding: isThermal ? '2px' : '8px' }}
           >
-            <img
-              src={logoUrl}
-              alt="Logo"
-              style={{ 
-                width: isThermal ? 24 : logoSize, 
-                height: isThermal ? 24 : logoSize 
-              }}
-              className="object-contain"
-            />
+            <img src={logoUrl} alt="Logo" style={{ width: isThermal ? 24 : logoSize, height: isThermal ? 24 : logoSize }} className="object-contain" />
           </div>
           <div>
-            <h1 
-              className="font-bold tracking-wide"
-              style={{ fontSize: `${headerTitleSize}px`, color: headerTextColor }}
-            >
+            <h1 className="font-bold tracking-wide" style={{ fontSize: `${headerTitleSize}px`, color: headerTextColor }}>
               {headerTitle}
             </h1>
             {!isThermal && (
@@ -185,12 +167,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           </div>
         </div>
         {showCurves && !isThermal && curveStyle !== 'none' && (
-          <svg
-            className="absolute bottom-0 left-0 w-full"
-            height="20"
-            viewBox="0 0 1440 20"
-            preserveAspectRatio="none"
-          >
+          <svg className="absolute bottom-0 left-0 w-full" height="20" viewBox="0 0 1440 20" preserveAspectRatio="none">
             {curveStyle === 'wave' && <path d="M0,20 C480,0 960,20 1440,10 L1440,20 L0,20 Z" fill="white" />}
             {curveStyle === 'arc' && <path d="M0,20 Q720,-10 1440,20 L1440,20 L0,20 Z" fill="white" />}
             {curveStyle === 'zigzag' && <path d="M0,20 L180,5 L360,20 L540,5 L720,20 L900,5 L1080,20 L1260,5 L1440,20 L1440,20 L0,20 Z" fill="white" />}
@@ -226,15 +203,18 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         {/* Document Info */}
         <div className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
           <div>
-            <h2
-              className="font-black tracking-tight"
-              style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}
-            >
+            <h2 className="font-black tracking-tight" style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}>
               {getDocumentTypeLabel(invoice.documentType || 'facture')}
             </h2>
             <p className="text-gray-500" style={{ fontSize: `${baseFontSize}px` }}>
               No. {invoice.invoiceNumber || '000001'}
             </p>
+            {/* Credit sale badge */}
+            {invoice.isCreditSale && (
+              <p className="mt-1 font-semibold" style={{ color: '#dc2626', fontSize: `${baseFontSize * 0.9}px` }}>
+                💳 VENTE À CRÉDIT
+              </p>
+            )}
           </div>
           {!isThermal && (
             <div className="text-right">
@@ -248,14 +228,11 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         {!isThermal && (
           <div className="grid grid-cols-2 gap-4 mb-6" style={{ marginBottom: isReceipt ? '12px' : '24px' }}>
             <div>
-              {/* Company info */}
               {companyProfile?.companyName && (
                 <div className="mb-3">
                   <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Émetteur:</p>
                   <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{companyProfile.companyName}</p>
-                  {companyProfile.companyAddress && (
-                    <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{companyProfile.companyAddress}</p>
-                  )}
+                  {companyProfile.companyAddress && <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{companyProfile.companyAddress}</p>}
                   {(companyProfile.companyCity || companyProfile.companyCountry) && (
                     <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>
                       {[companyProfile.companyCity, companyProfile.companyPostalCode, companyProfile.companyCountry].filter(Boolean).join(', ')}
@@ -265,15 +242,13 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               )}
               <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Client facturé:</p>
               <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{invoice.clientName || '-'}</p>
-              {invoice.clientWebsite && (
-                <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.clientWebsite}</p>
-              )}
+              {invoice.clientWebsite && <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.clientWebsite}</p>}
               <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>No TVA : {invoice.clientTVA || '-'}</p>
             </div>
             <div>
               <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Détails du paiement :</p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
-                Statut : {invoice.paymentStatus === 'paid' ? 'Payé' : 'À Payer'}
+                Statut : {invoice.isCreditSale ? '💳 Crédit' : invoice.paymentStatus === 'paid' ? 'Payé' : 'À Payer'}
               </p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
                 Montant : {total} {invoice.currency || 'USD'}
@@ -287,6 +262,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           <div className="mb-2 border-b border-dashed border-gray-300 pb-2">
             <p className="font-bold" style={{ fontSize: `${baseFontSize}px` }}>{invoice.clientName || '-'}</p>
             <p style={{ fontSize: `${baseFontSize * 0.9}px` }}>{formattedDate}</p>
+            {invoice.isCreditSale && <p style={{ fontSize: `${baseFontSize * 0.8}px`, color: '#dc2626' }}>💳 Crédit</p>}
           </div>
         )}
 
@@ -295,30 +271,13 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           <table className="w-full border-collapse" style={{ fontSize: `${baseFontSize}px` }}>
             <thead>
               <tr style={{ backgroundColor: secondaryColor }}>
-                <th 
-                  className="text-left font-semibold"
-                  style={{ 
-                    padding: isThermal ? '4px' : '12px 16px',
-                    borderTopLeftRadius: isThermal ? '0' : '8px',
-                    color: tableHeaderTextColor,
-                  }}
-                >
+                <th className="text-left font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', borderTopLeftRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
                   Désignation
                 </th>
                 {!isThermal && (
-                  <th className="text-center font-semibold" style={{ padding: '12px 16px', width: '60px', color: tableHeaderTextColor }}>
-                    Qté
-                  </th>
+                  <th className="text-center font-semibold" style={{ padding: '12px 16px', width: '60px', color: tableHeaderTextColor }}>Qté</th>
                 )}
-                <th 
-                  className="text-right font-semibold"
-                  style={{ 
-                    padding: isThermal ? '4px' : '12px 16px',
-                    width: isThermal ? '60px' : '100px',
-                    borderTopRightRadius: isThermal ? '0' : '8px',
-                    color: tableHeaderTextColor,
-                  }}
-                >
+                <th className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', width: isThermal ? '60px' : '100px', borderTopRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
                   {isThermal ? 'Prix' : 'Prix HT'}
                 </th>
               </tr>
@@ -329,14 +288,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                   <tr key={item.id || idx} className="border-b border-gray-200">
                     <td style={{ padding: isThermal ? '4px' : '16px' }}>
                       <p className="text-gray-900 font-medium">{item.designation}</p>
-                      {item.description && !isThermal && (
-                        <p className="text-gray-500 mt-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{item.description}</p>
-                      )}
+                      {item.description && !isThermal && <p className="text-gray-500 mt-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{item.description}</p>}
                       {isThermal && <span className="text-gray-500"> x{item.quantity || 1}</span>}
                     </td>
-                    {!isThermal && (
-                      <td className="text-center" style={{ padding: '16px' }}>{item.quantity || 1}</td>
-                    )}
+                    {!isThermal && <td className="text-center" style={{ padding: '16px' }}>{item.quantity || 1}</td>}
                     <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : '16px' }}>
                       {(item.priceHT * (item.quantity || 1)).toLocaleString()}
                     </td>
@@ -352,25 +307,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             </tbody>
             <tfoot>
               <tr style={{ backgroundColor: secondaryColor }}>
-                <td 
-                  colSpan={isThermal ? 1 : 2} 
-                  className="text-right font-semibold"
-                  style={{ 
-                    padding: isThermal ? '4px' : '12px 16px',
-                    borderBottomLeftRadius: isThermal ? '0' : '8px',
-                    color: tableHeaderTextColor,
-                  }}
-                >
+                <td colSpan={isThermal ? 1 : 2} className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomLeftRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
                   Total
                 </td>
-                <td 
-                  className="text-right font-bold"
-                  style={{ 
-                    padding: isThermal ? '4px' : '12px 16px',
-                    borderBottomRightRadius: isThermal ? '0' : '8px',
-                    color: tableHeaderTextColor,
-                  }}
-                >
+                <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
                   {total.toLocaleString()} {invoice.currency || 'USD'}
                 </td>
               </tr>
@@ -408,24 +348,44 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                 </svg>
               </div>
             )}
-            <div className={`flex items-end gap-4 ${
+            <div className={`flex ${signatureStampOverlap ? 'relative' : 'items-end gap-4'} ${
               signaturePosition === 'left' ? 'justify-start' : 
               signaturePosition === 'center' ? 'justify-center' : 'justify-end'
             }`}>
-              {stampUrl && (
-                <img
-                  src={stampUrl}
-                  alt="Cachet"
-                  style={{ width: stampSize, height: stampSize }}
-                  className="object-contain opacity-80"
-                />
+              {signatureStampOverlap ? (
+                // Overlapping mode
+                <div className="relative" style={{ height: Math.max(signatureSize, stampSize || 0) + 20 }}>
+                  <img
+                    src={signatureUrl}
+                    alt="Signature"
+                    style={{ height: signatureSize, position: 'relative', zIndex: 1 }}
+                    className="object-contain"
+                  />
+                  {stampUrl && (
+                    <img
+                      src={stampUrl}
+                      alt="Cachet"
+                      style={{ 
+                        width: stampSize, 
+                        height: stampSize, 
+                        position: 'absolute',
+                        top: `${signatureStampOffsetY}px`,
+                        left: `${signatureStampOffsetX}px`,
+                        zIndex: 2,
+                      }}
+                      className="object-contain opacity-80"
+                    />
+                  )}
+                </div>
+              ) : (
+                // Side by side mode
+                <>
+                  {stampUrl && (
+                    <img src={stampUrl} alt="Cachet" style={{ width: stampSize, height: stampSize }} className="object-contain opacity-80" />
+                  )}
+                  <img src={signatureUrl} alt="Signature" style={{ height: signatureSize }} className="object-contain" />
+                </>
               )}
-              <img
-                src={signatureUrl}
-                alt="Signature"
-                style={{ height: signatureSize }}
-                className="object-contain"
-              />
             </div>
           </div>
         )}
