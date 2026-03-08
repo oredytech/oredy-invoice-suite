@@ -200,97 +200,147 @@ export default function Stock() {
         </Card>
       )}
 
-      {/* Search */}
-      <div className="relative max-w-md">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Rechercher un produit..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10"
-        />
-      </div>
+      <Tabs defaultValue="products" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="products">Produits</TabsTrigger>
+          <TabsTrigger value="history">Historique mouvements</TabsTrigger>
+        </TabsList>
 
-      {/* Products grid */}
-      {filteredProducts.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filteredProducts.map(product => {
-            const isLow = product.quantityInStock <= product.minStockAlert;
-            return (
-              <Card key={product.id} className="group hover:shadow-lg transition-all duration-300 overflow-hidden border-0 shadow-md">
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold ${isLow ? 'bg-gradient-to-br from-amber-500 to-orange-500' : 'bg-gradient-to-br from-primary to-secondary'}`}>
-                        <Package className="w-5 h-5" />
+        <TabsContent value="products" className="space-y-4">
+          {/* Search */}
+          <div className="relative max-w-md">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Rechercher un produit..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          {/* Products grid */}
+          {filteredProducts.length > 0 ? (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {filteredProducts.map(product => {
+                const isLow = product.quantityInStock <= product.minStockAlert;
+                return (
+                  <Card key={product.id} className="group hover:shadow-lg transition-all duration-300 overflow-hidden border-0 shadow-md">
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold ${isLow ? 'bg-gradient-to-br from-amber-500 to-orange-500' : 'bg-gradient-to-br from-primary to-secondary'}`}>
+                            <Package className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <CardTitle className="text-base">{product.name}</CardTitle>
+                            {product.sku && <p className="text-xs text-muted-foreground font-mono">{product.sku}</p>}
+                          </div>
+                        </div>
+                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditor(product)}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => {
+                            if (confirm(`Supprimer "${product.name}" ?`)) deleteProduct(product.id);
+                          }}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <div>
-                        <CardTitle className="text-base">{product.name}</CardTitle>
-                        {product.sku && <p className="text-xs text-muted-foreground font-mono">{product.sku}</p>}
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {product.description && (
+                        <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
+                      )}
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">Prix:</span>
+                        <span className="font-semibold">{product.price.toLocaleString()} {product.currency}</span>
                       </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm text-muted-foreground">Stock:</span>
+                        <Badge variant={isLow ? 'destructive' : 'secondary'}>
+                          {product.quantityInStock} {product.unit}
+                        </Badge>
+                      </div>
+                      {product.category && (
+                        <Badge variant="outline" className="text-xs">{product.category}</Badge>
+                      )}
+                      <div className="flex gap-2 pt-2 border-t">
+                        <Button
+                          variant="outline" size="sm" className="flex-1 gap-1 text-green-600"
+                          onClick={() => { setAdjustTarget(product); setAdjustType('add'); setAdjustQty(0); setAdjustReason(''); setShowAdjustDialog(true); }}
+                        >
+                          <ArrowUp className="w-3 h-3" /> Entrée
+                        </Button>
+                        <Button
+                          variant="outline" size="sm" className="flex-1 gap-1 text-red-600"
+                          onClick={() => { setAdjustTarget(product); setAdjustType('remove'); setAdjustQty(0); setAdjustReason(''); setShowAdjustDialog(true); }}
+                        >
+                          <ArrowDown className="w-3 h-3" /> Sortie
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          ) : (
+            <Card className="text-center py-12 border-0 shadow-md">
+              <CardContent>
+                <Package className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                <p className="text-muted-foreground mb-4">
+                  {searchQuery ? 'Aucun produit trouvé' : 'Aucun produit enregistré'}
+                </p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="history" className="space-y-4">
+          {movementsLoading ? (
+            <div className="flex items-center justify-center h-32">
+              <div className="w-6 h-6 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            </div>
+          ) : movements.length > 0 ? (
+            <div className="space-y-2">
+              {movements.map(m => (
+                <Card key={m.id} className="border-0 shadow-sm">
+                  <CardContent className="p-4 flex items-center gap-4">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-white ${
+                      m.movementType === 'entry' ? 'bg-green-500' : m.movementType === 'exit' ? 'bg-red-500' : 'bg-blue-500'
+                    }`}>
+                      {m.movementType === 'entry' ? <ArrowUp className="w-5 h-5" /> : <ArrowDown className="w-5 h-5" />}
                     </div>
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEditor(product)}>
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => {
-                        if (confirm(`Supprimer "${product.name}" ?`)) deleteProduct(product.id);
-                      }}>
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{m.productName || 'Produit'}</p>
+                      <p className="text-xs text-muted-foreground">{m.reason || (m.movementType === 'entry' ? 'Entrée' : 'Sortie')}</p>
                     </div>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {product.description && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">{product.description}</p>
-                  )}
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Prix:</span>
-                    <span className="font-semibold">{product.price.toLocaleString()} {product.currency}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">Stock:</span>
-                    <Badge variant={isLow ? 'destructive' : 'secondary'}>
-                      {product.quantityInStock} {product.unit}
-                    </Badge>
-                  </div>
-                  {product.category && (
-                    <Badge variant="outline" className="text-xs">{product.category}</Badge>
-                  )}
-                  <div className="flex gap-2 pt-2 border-t">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 gap-1 text-green-600"
-                      onClick={() => { setAdjustTarget(product); setAdjustType('add'); setAdjustQty(0); setShowAdjustDialog(true); }}
-                    >
-                      <ArrowUp className="w-3 h-3" /> Entrée
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 gap-1 text-red-600"
-                      onClick={() => { setAdjustTarget(product); setAdjustType('remove'); setAdjustQty(0); setShowAdjustDialog(true); }}
-                    >
-                      <ArrowDown className="w-3 h-3" /> Sortie
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      ) : (
-        <Card className="text-center py-12 border-0 shadow-md">
-          <CardContent>
-            <Package className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-muted-foreground mb-4">
-              {searchQuery ? 'Aucun produit trouvé' : 'Aucun produit enregistré'}
-            </p>
-          </CardContent>
-        </Card>
-      )}
+                    <div className="text-right shrink-0">
+                      <p className={`font-bold ${m.movementType === 'entry' ? 'text-green-600' : 'text-red-600'}`}>
+                        {m.movementType === 'entry' ? '+' : '-'}{m.quantity}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {m.previousStock} → {m.newStock}
+                      </p>
+                    </div>
+                    <div className="text-xs text-muted-foreground shrink-0">
+                      <Clock className="w-3 h-3 inline mr-1" />
+                      {new Date(m.createdAt).toLocaleDateString('fr-FR')}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <Card className="text-center py-12 border-0 shadow-md">
+              <CardContent>
+                <Clock className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                <p className="text-muted-foreground">Aucun mouvement enregistré</p>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+      </Tabs>
 
       {/* Create/Edit Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
