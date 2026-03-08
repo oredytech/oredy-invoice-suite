@@ -152,6 +152,7 @@ export default function CreateInvoice() {
     items,
     total,
     invoiceNumber,
+    isCreditSale,
   };
 
   const addItem = () =>
