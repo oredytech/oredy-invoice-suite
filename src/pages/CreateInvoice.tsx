@@ -38,6 +38,7 @@ import InvoicePreview from '@/components/invoice/InvoicePreview';
 import { ClientSelector } from '@/components/invoice/ClientSelector';
 import { SubscriptionOptions } from '@/components/invoice/SubscriptionOptions';
 import { PreviewDialog } from '@/components/invoice/PreviewDialog';
+import { ProductSelector } from '@/components/invoice/ProductSelector';
 
 const defaultNote =
   "Si le paiement n'est pas effectué dans un mois suivant la date d'échéance, des pénalités pourront être appliquées ou le site web pourra être supprimé.";
