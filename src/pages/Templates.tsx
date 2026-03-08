@@ -124,6 +124,8 @@ export default function Templates() {
     setWatermarkFontSize(60); setWatermarkRotation(-30); setWatermarkRepeat(false);
     setWatermarkImageUrl(''); setWatermarkUseImage(false);
     setCurveStyle('wave'); setSignaturePosition('right');
+    setHeaderLayout('left'); setSignatureStampOverlap(false);
+    setSignatureStampOffsetX(0); setSignatureStampOffsetY(0);
     setEditingTemplate(null);
   };
 
