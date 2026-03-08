@@ -100,9 +100,24 @@ export default function Stock() {
   const handleAdjust = async () => {
     if (!adjustTarget || adjustQty <= 0) return;
     const change = adjustType === 'add' ? adjustQty : -adjustQty;
-    await adjustStock(adjustTarget.id, change);
+    const prevStock = adjustTarget.quantityInStock;
+    const newStock = Math.max(0, prevStock + change);
+    const success = await adjustStock(adjustTarget.id, change);
+    if (success) {
+      await logMovement({
+        productId: adjustTarget.id,
+        movementType: adjustType === 'add' ? 'entry' : 'exit',
+        quantity: adjustQty,
+        previousStock: prevStock,
+        newStock,
+        referenceType: 'manual',
+        reason: adjustReason || (adjustType === 'add' ? 'Entrée manuelle' : 'Sortie manuelle'),
+      });
+      refetchMovements();
+    }
     setShowAdjustDialog(false);
     setAdjustQty(0);
+    setAdjustReason('');
   };
 
   if (loading) {
