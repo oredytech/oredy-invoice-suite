@@ -5,10 +5,12 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
+import { useSubscriptionServices } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { RecurrenceFrequency } from '@/types/invoice';
 import { ClientSelector } from '@/components/invoice/ClientSelector';
+import { ServicesCatalog } from '@/components/subscriptions/ServicesCatalog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
