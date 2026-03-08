@@ -145,6 +145,9 @@ export default function Subscriptions() {
         </Button>
       </div>
 
+      {/* Services Catalog */}
+      <ServicesCatalog />
+
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-0 shadow-md">
