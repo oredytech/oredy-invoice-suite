@@ -140,7 +140,22 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
     // Listen for cloud auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, cloudSession) => {
-        if (cloudSession?.user) {
+        console.log('Auth event:', event);
+        if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+          if (cloudSession?.user) {
+            setUser({
+              id: cloudSession.user.id,
+              email: cloudSession.user.email || '',
+              created_at: cloudSession.user.created_at,
+              isOffline: false,
+            });
+            setSession({
+              token: cloudSession.access_token,
+              expiresAt: cloudSession.expires_at ? cloudSession.expires_at * 1000 : Date.now() + 3600000,
+              isOffline: false,
+            });
+          }
+        } else if (cloudSession?.user) {
           setUser({
             id: cloudSession.user.id,
             email: cloudSession.user.email || '',
@@ -163,6 +178,24 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
         setLoading(false);
       }
     );
+
+    // Periodically check token validity and refresh if needed
+    const tokenRefreshInterval = setInterval(async () => {
+      if (navigator.onLine) {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (!currentSession && user && !user.isOffline) {
+          // Token expired and couldn't refresh - force re-auth
+          console.log('Session expired, attempting refresh...');
+          const { data, error } = await supabase.auth.refreshSession();
+          if (error || !data.session) {
+            console.log('Refresh failed, signing out');
+            setUser(null);
+            setSession(null);
+            toast.error('Session expirée. Veuillez vous reconnecter.');
+          }
+        }
+      }
+    }, 60000); // Check every minute
 
     return () => subscription.unsubscribe();
   }, []);
