@@ -243,6 +243,47 @@ export default function CreateInvoice() {
         await incrementInvoiceNumber(selectedTemplate.id);
       }
 
+      // Deduct stock for items from inventory
+      for (const item of items) {
+        const stockInfo = stockItems[item.id];
+        if (stockInfo && item.quantity > 0) {
+          const product = products.find(p => p.id === stockInfo.productId);
+          if (product) {
+            const prevStock = product.quantityInStock;
+            const newStock = Math.max(0, prevStock - item.quantity);
+            await adjustStock(stockInfo.productId, -item.quantity);
+            await logMovement({
+              productId: stockInfo.productId,
+              movementType: 'exit',
+              quantity: item.quantity,
+              previousStock: prevStock,
+              newStock,
+              referenceType: 'invoice',
+              referenceId: result.id || undefined,
+              reason: `Vente - ${documentType} ${invoiceNumber}`,
+            });
+          }
+        }
+      }
+
+      // Create debt if credit sale
+      if (isCreditSale && paymentStatus === 'unpaid') {
+        const client = getClientByName(clientName);
+        await createDebt({
+          clientId: client?.id || selectedClientId,
+          clientName,
+          invoiceId: result.id,
+          totalAmount: total,
+          paidAmount: 0,
+          remainingAmount: total,
+          currency,
+          dueDate: creditDueDate,
+          status: 'pending',
+          notes: `Vente à crédit - ${documentType} ${invoiceNumber}`,
+          notificationSent: false,
+        });
+      }
+
       // Create subscription if enabled
       if (isSubscription && serviceName) {
         const nextDueDate = calculateDueDate(date, subscriptionFrequency);
