@@ -17,6 +17,7 @@ const navItems = [
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
   { path: '/settings', label: 'Paramètres', icon: Settings },
+  { path: '/trash', label: 'Corbeille', icon: Trash2 },
 ];
 
 interface AppLayoutProps {

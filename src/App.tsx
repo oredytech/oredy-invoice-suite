@@ -148,6 +148,16 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/trash"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Trash />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route
                 path="/settings"
