@@ -17,6 +17,9 @@ export interface Debt {
   status: 'pending' | 'partial' | 'paid' | 'overdue';
   notes?: string;
   notificationSent: boolean;
+  clientWhatsapp?: string;
+  clientEmail?: string;
+  productService?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -63,6 +66,9 @@ export function useDebts() {
           status: data.status,
           notes: data.notes || null,
           notification_sent: false,
+          client_whatsapp: (data as any).clientWhatsapp || null,
+          client_email: (data as any).clientEmail || null,
+          product_service: (data as any).productService || null,
         })
         .select()
         .single();
@@ -86,6 +92,9 @@ export function useDebts() {
       if (data.notes !== undefined) updateData.notes = data.notes;
       if (data.notificationSent !== undefined) updateData.notification_sent = data.notificationSent;
       if (data.dueDate !== undefined) updateData.due_date = data.dueDate;
+      if (data.clientWhatsapp !== undefined) updateData.client_whatsapp = data.clientWhatsapp;
+      if (data.clientEmail !== undefined) updateData.client_email = data.clientEmail;
+      if (data.productService !== undefined) updateData.product_service = data.productService;
 
       const { error } = await supabase.from('debts').update(updateData).eq('id', id);
       if (error) throw error;
@@ -148,6 +157,9 @@ function mapDebt(row: any): Debt {
     status: row.status,
     notes: row.notes,
     notificationSent: row.notification_sent,
+    clientWhatsapp: row.client_whatsapp,
+    clientEmail: row.client_email,
+    productService: row.product_service,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
