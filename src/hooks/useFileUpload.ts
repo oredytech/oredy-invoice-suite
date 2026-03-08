@@ -9,7 +9,7 @@ export const useFileUpload = () => {
 
   const uploadFile = async (
     file: File,
-    type: 'logo' | 'signature'
+    type: 'logo' | 'signature' | 'stamp' | 'watermark'
   ): Promise<string | null> => {
     if (!user) {
       toast.error('Vous devez être connecté');
