@@ -50,6 +50,18 @@ export default function CreateInvoice() {
     useOfflineTemplates();
   const { clients, createClient, getClientByName } = useClients();
   const { createSubscription } = useSubscriptions();
+  const { products, adjustStock } = useProducts();
+  const { logMovement } = useStockMovements();
+  const { createDebt } = useDebts();
+
+  // Track which items came from stock
+  const [stockItems, setStockItems] = useState<Record<string, { productId: string; maxQty: number }>>({});
+  const [isCreditSale, setIsCreditSale] = useState(false);
+  const [creditDueDate, setCreditDueDate] = useState(() => {
+    const d = new Date();
+    d.setMonth(d.getMonth() + 1);
+    return d.toISOString().split('T')[0];
+  });
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const [documentType, setDocumentType] = useState<DocumentType>('facture');
