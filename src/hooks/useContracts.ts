@@ -17,6 +17,7 @@ export function useContracts() {
         .from('contracts')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('created_at', { ascending: false });
       if (error) throw error;
       setContracts((data || []).map(mapContract));
