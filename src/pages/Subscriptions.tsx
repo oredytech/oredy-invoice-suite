@@ -331,7 +331,29 @@ export default function Subscriptions() {
 
             <div className="space-y-2">
               <Label>Service *</Label>
-              <Input value={serviceName} onChange={(e) => setServiceName(e.target.value)} placeholder="Ex: Hébergement web, Maintenance..." />
+              {catalogServices.length > 0 ? (
+                <Select
+                  value={serviceName}
+                  onValueChange={(v) => {
+                    setServiceName(v);
+                    const svc = catalogServices.find(s => s.name === v);
+                    if (svc) {
+                      setAmount(svc.defaultPrice);
+                      setCurrency(svc.defaultCurrency);
+                      setFrequency(svc.defaultFrequency as RecurrenceFrequency);
+                    }
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="Sélectionner un service..." /></SelectTrigger>
+                  <SelectContent>
+                    {catalogServices.map(s => (
+                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Input value={serviceName} onChange={(e) => setServiceName(e.target.value)} placeholder="Ex: Hébergement web, Maintenance..." />
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
