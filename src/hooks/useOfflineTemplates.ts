@@ -44,6 +44,10 @@ export const DEFAULT_TEMPLATE: Omit<DocumentTemplate, 'id' | 'userId' | 'created
   marginRight: 20,
   headerHeight: 80,
   footerHeight: 60,
+  headerLayout: 'left',
+  signatureStampOverlap: false,
+  signatureStampOffsetX: 0,
+  signatureStampOffsetY: 0,
   isAdminTemplate: false,
 };
 
