@@ -24,6 +24,7 @@ export function useClients() {
         .from('clients')
         .select('*')
         .eq('user_id', user.id)
+        .is('deleted_at', null)
         .order('name', { ascending: true });
 
       if (clientsError) throw clientsError;
