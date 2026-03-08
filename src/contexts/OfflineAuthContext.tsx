@@ -91,7 +91,14 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
       // First, try to get cloud session if online
       if (navigator.onLine) {
         try {
-          const { data: { session: cloudSession } } = await supabase.auth.getSession();
+          let { data: { session: cloudSession } } = await supabase.auth.getSession();
+          
+          // If no session or token might be expired, try refreshing
+          if (!cloudSession) {
+            const { data: refreshData } = await supabase.auth.refreshSession();
+            cloudSession = refreshData.session;
+          }
+          
           if (cloudSession?.user) {
             setUser({
               id: cloudSession.user.id,
