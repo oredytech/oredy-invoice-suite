@@ -156,6 +156,10 @@ export default function Templates() {
     setWatermarkUseImage(wm?.useImage || false);
     setCurveStyle(template.curveStyle || 'wave');
     setSignaturePosition(template.signaturePosition || 'right');
+    setHeaderLayout(template.headerLayout || 'left');
+    setSignatureStampOverlap(template.signatureStampOverlap || false);
+    setSignatureStampOffsetX(template.signatureStampOffsetX || 0);
+    setSignatureStampOffsetY(template.signatureStampOffsetY || 0);
     setEditingTemplate(template);
   };
 
