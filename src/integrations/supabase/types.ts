@@ -170,8 +170,10 @@ export type Database = {
       }
       debts: {
         Row: {
+          client_email: string | null
           client_id: string | null
           client_name: string
+          client_whatsapp: string | null
           created_at: string
           currency: string
           due_date: string
@@ -180,6 +182,7 @@ export type Database = {
           notes: string | null
           notification_sent: boolean
           paid_amount: number
+          product_service: string | null
           remaining_amount: number
           status: string
           total_amount: number
@@ -187,8 +190,10 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          client_email?: string | null
           client_id?: string | null
           client_name: string
+          client_whatsapp?: string | null
           created_at?: string
           currency?: string
           due_date: string
@@ -197,6 +202,7 @@ export type Database = {
           notes?: string | null
           notification_sent?: boolean
           paid_amount?: number
+          product_service?: string | null
           remaining_amount?: number
           status?: string
           total_amount?: number
@@ -204,8 +210,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          client_email?: string | null
           client_id?: string | null
           client_name?: string
+          client_whatsapp?: string | null
           created_at?: string
           currency?: string
           due_date?: string
@@ -214,6 +222,7 @@ export type Database = {
           notes?: string | null
           notification_sent?: boolean
           paid_amount?: number
+          product_service?: string | null
           remaining_amount?: number
           status?: string
           total_amount?: number
@@ -248,6 +257,7 @@ export type Database = {
           footer_phone: string | null
           footer_website: string | null
           header_bg_color: string | null
+          header_layout: string | null
           header_title: string | null
           id: string
           is_admin_template: boolean | null
@@ -262,6 +272,9 @@ export type Database = {
           show_curves: boolean | null
           show_footer: boolean | null
           signature_size: number | null
+          signature_stamp_offset_x: number | null
+          signature_stamp_offset_y: number | null
+          signature_stamp_overlap: boolean | null
           signature_url: string | null
           stamp_size: number | null
           stamp_url: string | null
@@ -278,6 +291,7 @@ export type Database = {
           footer_phone?: string | null
           footer_website?: string | null
           header_bg_color?: string | null
+          header_layout?: string | null
           header_title?: string | null
           id?: string
           is_admin_template?: boolean | null
@@ -292,6 +306,9 @@ export type Database = {
           show_curves?: boolean | null
           show_footer?: boolean | null
           signature_size?: number | null
+          signature_stamp_offset_x?: number | null
+          signature_stamp_offset_y?: number | null
+          signature_stamp_overlap?: boolean | null
           signature_url?: string | null
           stamp_size?: number | null
           stamp_url?: string | null
@@ -308,6 +325,7 @@ export type Database = {
           footer_phone?: string | null
           footer_website?: string | null
           header_bg_color?: string | null
+          header_layout?: string | null
           header_title?: string | null
           id?: string
           is_admin_template?: boolean | null
@@ -322,6 +340,9 @@ export type Database = {
           show_curves?: boolean | null
           show_footer?: boolean | null
           signature_size?: number | null
+          signature_stamp_offset_x?: number | null
+          signature_stamp_offset_y?: number | null
+          signature_stamp_overlap?: boolean | null
           signature_url?: string | null
           stamp_size?: number | null
           stamp_url?: string | null
@@ -591,6 +612,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      subscription_services: {
+        Row: {
+          created_at: string
+          default_currency: string | null
+          default_frequency: string | null
+          default_price: number | null
+          description: string | null
+          id: string
+          is_active: boolean | null
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          default_currency?: string | null
+          default_frequency?: string | null
+          default_price?: number | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          default_currency?: string | null
+          default_frequency?: string | null
+          default_price?: number | null
+          description?: string | null
+          id?: string
+          is_active?: boolean | null
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       subscriptions: {
         Row: {
