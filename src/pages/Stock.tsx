@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import {
   Package, Plus, Trash2, Edit, AlertTriangle, Search,
-  ArrowUp, ArrowDown, BarChart3,
+  ArrowUp, ArrowDown, BarChart3, Clock,
 } from 'lucide-react';
 import { useProducts, Product } from '@/hooks/useProducts';
+import { useStockMovements } from '@/hooks/useStockMovements';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,10 +17,12 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 
 export default function Stock() {
   const { products, loading, createProduct, updateProduct, deleteProduct, adjustStock, getLowStockProducts } = useProducts();
+  const { movements, loading: movementsLoading, logMovement, refetch: refetchMovements } = useStockMovements();
   const [searchQuery, setSearchQuery] = useState('');
   const [showDialog, setShowDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -27,6 +30,7 @@ export default function Stock() {
   const [adjustTarget, setAdjustTarget] = useState<Product | null>(null);
   const [adjustQty, setAdjustQty] = useState(0);
   const [adjustType, setAdjustType] = useState<'add' | 'remove'>('add');
+  const [adjustReason, setAdjustReason] = useState('');
 
   // Form state
   const [name, setName] = useState('');
