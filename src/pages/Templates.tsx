@@ -718,8 +718,15 @@ export default function Templates() {
                         </div>
                         {watermarkUseImage ? (
                           <div className="space-y-2">
-                            <Label>URL de l'image</Label>
-                            <Input value={watermarkImageUrl} onChange={(e) => setWatermarkImageUrl(e.target.value)} placeholder="https://..." className="input-facelect" />
+                            <Label>Image du filigrane (max 2 Mo)</Label>
+                            <input ref={watermarkImageInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'watermark')} />
+                            <div className="flex gap-2">
+                              <Button variant="outline" className="flex-1" onClick={() => watermarkImageInputRef.current?.click()} disabled={uploading}>
+                                <Upload className="w-4 h-4 mr-2" />
+                                {watermarkImageUrl ? 'Changer' : 'Téléverser'}
+                              </Button>
+                            </div>
+                            <Input value={watermarkImageUrl} onChange={(e) => setWatermarkImageUrl(e.target.value)} placeholder="Ou coller une URL..." className="input-facelect text-xs" />
                             {watermarkImageUrl && <img src={watermarkImageUrl} alt="Filigrane" className="h-16 object-contain opacity-50" />}
                           </div>
                         ) : (
