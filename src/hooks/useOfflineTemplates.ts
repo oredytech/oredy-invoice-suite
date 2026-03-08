@@ -205,6 +205,10 @@ export const useOfflineTemplates = () => {
             stamp_url: template.stampUrl || null,
             stamp_size: template.stampSize || 80,
             is_default: template.isDefault,
+            header_layout: (template as any).headerLayout || 'left',
+            signature_stamp_overlap: (template as any).signatureStampOverlap || false,
+            signature_stamp_offset_x: (template as any).signatureStampOffsetX || 0,
+            signature_stamp_offset_y: (template as any).signatureStampOffsetY || 0,
           });
         } catch (cloudError) {
           console.error('Cloud save failed, queued for sync:', cloudError);
