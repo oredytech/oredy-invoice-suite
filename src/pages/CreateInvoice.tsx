@@ -649,6 +649,14 @@ export default function CreateInvoice() {
             </div>
             {items.map((item, idx) => (
               <div key={item.id} className="space-y-3 p-4 border rounded-lg bg-muted/30">
+                <div className="flex items-center gap-2 mb-1">
+                  <ProductSelector products={products} onSelect={(p) => handleProductSelect(p, item.id)} />
+                  {stockItems[item.id] && (
+                    <span className="text-xs text-muted-foreground bg-primary/10 px-2 py-0.5 rounded">
+                      📦 Stock: {stockItems[item.id].maxQty} dispo
+                    </span>
+                  )}
+                </div>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <div className="flex-1 space-y-2">
                     <Input
@@ -674,6 +682,7 @@ export default function CreateInvoice() {
                         placeholder="Qté"
                         className="input-facelect w-full sm:w-20 text-center"
                         min={1}
+                        max={stockItems[item.id]?.maxQty}
                       />
                     </div>
                     <div className="flex-1 sm:flex-none w-full sm:w-auto">
