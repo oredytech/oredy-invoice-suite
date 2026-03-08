@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets, Image, MoveHorizontal } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets, Image, MoveHorizontal, Layers } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
-import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition } from '@/types/invoice';
+import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition, HeaderLayout, HEADER_LAYOUTS } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -94,9 +94,14 @@ export default function Templates() {
   const [watermarkUseImage, setWatermarkUseImage] = useState(false);
   const [curveStyle, setCurveStyle] = useState<CurveStyle>('wave');
   const [signaturePosition, setSignaturePosition] = useState<ElementPosition>('right');
+  const [headerLayout, setHeaderLayout] = useState<HeaderLayout>('left');
+  const [signatureStampOverlap, setSignatureStampOverlap] = useState(false);
+  const [signatureStampOffsetX, setSignatureStampOffsetX] = useState(0);
+  const [signatureStampOffsetY, setSignatureStampOffsetY] = useState(0);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
   const stampInputRef = useRef<HTMLInputElement>(null);
+  const watermarkImageInputRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
     setName(''); setDocumentType('facture');
@@ -119,6 +124,8 @@ export default function Templates() {
     setWatermarkFontSize(60); setWatermarkRotation(-30); setWatermarkRepeat(false);
     setWatermarkImageUrl(''); setWatermarkUseImage(false);
     setCurveStyle('wave'); setSignaturePosition('right');
+    setHeaderLayout('left'); setSignatureStampOverlap(false);
+    setSignatureStampOffsetX(0); setSignatureStampOffsetY(0);
     setEditingTemplate(null);
   };
 
@@ -149,6 +156,10 @@ export default function Templates() {
     setWatermarkUseImage(wm?.useImage || false);
     setCurveStyle(template.curveStyle || 'wave');
     setSignaturePosition(template.signaturePosition || 'right');
+    setHeaderLayout(template.headerLayout || 'left');
+    setSignatureStampOverlap(template.signatureStampOverlap || false);
+    setSignatureStampOffsetX(template.signatureStampOffsetX || 0);
+    setSignatureStampOffsetY(template.signatureStampOffsetY || 0);
     setEditingTemplate(template);
   };
 
@@ -179,7 +190,8 @@ export default function Templates() {
       customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
       isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
       marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
-      stampUrl, stampSize, curveStyle, signaturePosition,
+      stampUrl, stampSize, curveStyle, signaturePosition, headerLayout,
+      signatureStampOverlap, signatureStampOffsetX, signatureStampOffsetY,
       watermark: watermarkConfig,
       isAdminTemplate: isCreatingAdminTemplate,
     };
@@ -230,18 +242,25 @@ export default function Templates() {
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: 'logo' | 'signature' | 'stamp'
+    type: 'logo' | 'signature' | 'stamp' | 'watermark'
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    
+    // Check size for watermark (2MB limit)
+    if (type === 'watermark' && file.size > 2 * 1024 * 1024) {
+      toast.error('L\'image du filigrane doit être inférieure à 2 Mo');
+      return;
+    }
 
-    const uploadType = type === 'stamp' ? 'signature' : type;
+    const uploadType = (type === 'stamp' || type === 'watermark') ? 'signature' : type;
     const url = await uploadFile(file, uploadType);
     if (url) {
       if (type === 'logo') setLogoUrl(url);
       else if (type === 'signature') setSignatureUrl(url);
-      else setStampUrl(url);
-      toast.success(`${type === 'logo' ? 'Logo' : type === 'signature' ? 'Signature' : 'Cachet'} téléchargé`);
+      else if (type === 'stamp') setStampUrl(url);
+      else if (type === 'watermark') setWatermarkImageUrl(url);
+      toast.success(`${type === 'logo' ? 'Logo' : type === 'signature' ? 'Signature' : type === 'stamp' ? 'Cachet' : 'Filigrane'} téléchargé`);
     }
   };
 
@@ -252,7 +271,8 @@ export default function Templates() {
     customNumberPrefix, nextInvoiceNumber, signatureSize, logoSize, logoUrl, signatureUrl,
     isDefault, paperFormat, fontFamily, textColor, headerTextColor, tableHeaderTextColor, footerTextColor,
     marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
-    stampUrl, stampSize, curveStyle, signaturePosition,
+    stampUrl, stampSize, curveStyle, signaturePosition, headerLayout,
+    signatureStampOverlap, signatureStampOffsetX, signatureStampOffsetY,
     watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat, imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage } : undefined,
     isAdminTemplate: false, createdAt: '', updatedAt: '',
   };
@@ -698,8 +718,15 @@ export default function Templates() {
                         </div>
                         {watermarkUseImage ? (
                           <div className="space-y-2">
-                            <Label>URL de l'image</Label>
-                            <Input value={watermarkImageUrl} onChange={(e) => setWatermarkImageUrl(e.target.value)} placeholder="https://..." className="input-facelect" />
+                            <Label>Image du filigrane (max 2 Mo)</Label>
+                            <input ref={watermarkImageInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleFileUpload(e, 'watermark')} />
+                            <div className="flex gap-2">
+                              <Button variant="outline" className="flex-1" onClick={() => watermarkImageInputRef.current?.click()} disabled={uploading}>
+                                <Upload className="w-4 h-4 mr-2" />
+                                {watermarkImageUrl ? 'Changer' : 'Téléverser'}
+                              </Button>
+                            </div>
+                            <Input value={watermarkImageUrl} onChange={(e) => setWatermarkImageUrl(e.target.value)} placeholder="Ou coller une URL..." className="input-facelect text-xs" />
                             {watermarkImageUrl && <img src={watermarkImageUrl} alt="Filigrane" className="h-16 object-contain opacity-50" />}
                           </div>
                         ) : (
@@ -1063,6 +1090,46 @@ export default function Templates() {
                             <SelectItem value="left">Gauche</SelectItem>
                             <SelectItem value="center">Centre</SelectItem>
                             <SelectItem value="right">Droite</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      {/* Signature/Stamp overlap */}
+                      <div className="space-y-3 pt-3 border-t">
+                        <div className="flex items-center justify-between">
+                          <Label className="flex items-center gap-2"><Layers className="w-4 h-4" /> Chevaucher signature/cachet</Label>
+                          <Switch checked={signatureStampOverlap} onCheckedChange={setSignatureStampOverlap} />
+                        </div>
+                        {signatureStampOverlap && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Décalage X: {signatureStampOffsetX}px</Label>
+                              <Slider value={[signatureStampOffsetX]} onValueChange={(v) => setSignatureStampOffsetX(v[0])} min={-100} max={100} step={5} />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Décalage Y: {signatureStampOffsetY}px</Label>
+                              <Slider value={[signatureStampOffsetY]} onValueChange={(v) => setSignatureStampOffsetY(v[0])} min={-100} max={100} step={5} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Header layout */}
+                      <div className="space-y-2 pt-3 border-t">
+                        <Label className="flex items-center gap-2"><Layout className="w-4 h-4" /> Disposition de l'en-tête</Label>
+                        <Select value={headerLayout} onValueChange={(v) => setHeaderLayout(v as HeaderLayout)}>
+                          <SelectTrigger className="input-facelect">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {HEADER_LAYOUTS.map((l) => (
+                              <SelectItem key={l.value} value={l.value}>
+                                <div className="flex flex-col">
+                                  <span>{l.label}</span>
+                                  <span className="text-xs text-muted-foreground">{l.description}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>

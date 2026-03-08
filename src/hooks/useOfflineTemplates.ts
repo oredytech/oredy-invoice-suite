@@ -44,6 +44,10 @@ export const DEFAULT_TEMPLATE: Omit<DocumentTemplate, 'id' | 'userId' | 'created
   marginRight: 20,
   headerHeight: 80,
   footerHeight: 60,
+  headerLayout: 'left',
+  signatureStampOverlap: false,
+  signatureStampOffsetX: 0,
+  signatureStampOffsetY: 0,
   isAdminTemplate: false,
 };
 
@@ -100,6 +104,10 @@ export const useOfflineTemplates = () => {
         marginRight: 20,
         headerHeight: 80,
         footerHeight: 60,
+        headerLayout: ((t as any).header_layout || 'left') as any,
+        signatureStampOverlap: (t as any).signature_stamp_overlap ?? false,
+        signatureStampOffsetX: (t as any).signature_stamp_offset_x ?? 0,
+        signatureStampOffsetY: (t as any).signature_stamp_offset_y ?? 0,
         isAdminTemplate: (t as any).is_admin_template ?? false,
         createdByAdminEmail: (t as any).created_by_admin_email || undefined,
         createdAt: t.created_at,
@@ -197,6 +205,10 @@ export const useOfflineTemplates = () => {
             stamp_url: template.stampUrl || null,
             stamp_size: template.stampSize || 80,
             is_default: template.isDefault,
+            header_layout: (template as any).headerLayout || 'left',
+            signature_stamp_overlap: (template as any).signatureStampOverlap || false,
+            signature_stamp_offset_x: (template as any).signatureStampOffsetX || 0,
+            signature_stamp_offset_y: (template as any).signatureStampOffsetY || 0,
           });
         } catch (cloudError) {
           console.error('Cloud save failed, queued for sync:', cloudError);
@@ -263,6 +275,10 @@ export const useOfflineTemplates = () => {
               stamp_url: updates.stampUrl,
               stamp_size: updates.stampSize,
               is_default: updates.isDefault,
+              header_layout: (updates as any).headerLayout,
+              signature_stamp_overlap: (updates as any).signatureStampOverlap,
+              signature_stamp_offset_x: (updates as any).signatureStampOffsetX,
+              signature_stamp_offset_y: (updates as any).signatureStampOffsetY,
             })
             .eq('id', id);
         } catch (cloudError) {

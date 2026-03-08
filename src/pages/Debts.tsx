@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
   CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
-  Clock, Trash2, Search, Banknote,
+  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Send, Phone,
 } from 'lucide-react';
 import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
+import { useProducts } from '@/hooks/useProducts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +20,7 @@ import { toast } from 'sonner';
 export default function Debts() {
   const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts, getTotalOwed } = useDebts();
   const { clients } = useClients();
+  const { products } = useProducts();
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -32,12 +34,18 @@ export default function Debts() {
   const [currency, setCurrency] = useState('USD');
   const [dueDate, setDueDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [clientWhatsapp, setClientWhatsapp] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [productService, setProductService] = useState('');
 
   const overdueDebts = getOverdueDebts();
   const totalOwed = getTotalOwed();
 
   const filteredDebts = debts.filter(d => {
-    if (filter !== 'all' && d.status !== filter) return false;
+    const today = new Date().toISOString().split('T')[0];
+    const isOverdue = d.status !== 'paid' && d.dueDate < today;
+    const effectiveStatus = isOverdue ? 'overdue' : d.status;
+    if (filter !== 'all' && effectiveStatus !== filter) return false;
     if (search && !d.clientName.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
@@ -59,9 +67,17 @@ export default function Debts() {
       status: 'pending',
       notes: notes || undefined,
       notificationSent: false,
+      clientWhatsapp: clientWhatsapp || undefined,
+      clientEmail: clientEmail || undefined,
+      productService: productService || undefined,
     });
     setShowCreate(false);
+    resetForm();
+  };
+
+  const resetForm = () => {
     setClientName(''); setTotalAmount(0); setNotes(''); setDueDate('');
+    setClientWhatsapp(''); setClientEmail(''); setProductService('');
   };
 
   const handlePayment = async () => {
@@ -69,6 +85,29 @@ export default function Debts() {
     await recordPayment(selectedDebt.id, paymentAmount);
     setShowPayment(false);
     setPaymentAmount(0);
+  };
+
+  // Message functions for debt collection
+  const sendDebtWhatsApp = (debt: Debt) => {
+    const phone = debt.clientWhatsapp || '';
+    const msg = `Bonjour ${debt.clientName},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
+    if (phone) {
+      window.open(`https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+  };
+
+  const sendDebtEmail = (debt: Debt) => {
+    const email = debt.clientEmail || '';
+    const subject = `Rappel de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}`;
+    const body = `Bonjour ${debt.clientName},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
+    window.open(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
+  };
+
+  const sendDebtSMS = (debt: Debt) => {
+    const msg = `Rappel: Votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} (${debt.productService || 'crédit'}) est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}. Merci de régulariser.`;
+    window.open(`sms:${debt.clientWhatsapp || ''}?body=${encodeURIComponent(msg)}`, '_blank');
   };
 
   const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -195,6 +234,9 @@ export default function Debts() {
                       <p className="text-xs text-muted-foreground mt-1">
                         Échéance: {new Date(debt.dueDate).toLocaleDateString('fr-FR')}
                       </p>
+                      {debt.productService && (
+                        <p className="text-xs text-primary mt-0.5">📦 {debt.productService}</p>
+                      )}
                     </div>
                     <Badge className={`${config.color} border-0 gap-1`}>
                       <Icon className="w-3 h-3" /> {config.label}
@@ -216,15 +258,37 @@ export default function Debts() {
                   </div>
                   <Progress value={progress} className="h-2" />
                   <p className="text-xs text-muted-foreground text-right">{Math.round(progress)}% payé</p>
+                  
+                  {/* Contact info */}
+                  {(debt.clientWhatsapp || debt.clientEmail) && (
+                    <div className="text-xs text-muted-foreground space-y-0.5">
+                      {debt.clientWhatsapp && <p>📱 {debt.clientWhatsapp}</p>}
+                      {debt.clientEmail && <p>📧 {debt.clientEmail}</p>}
+                    </div>
+                  )}
+                  
                   {debt.notes && <p className="text-xs text-muted-foreground italic">{debt.notes}</p>}
-                  <div className="flex gap-2 pt-2 border-t">
+                  
+                  {/* Actions */}
+                  <div className="flex flex-wrap gap-2 pt-2 border-t">
                     {debt.status !== 'paid' && (
-                      <Button
-                        variant="outline" size="sm" className="flex-1 gap-1 text-green-600"
-                        onClick={() => { setSelectedDebt(debt); setPaymentAmount(0); setShowPayment(true); }}
-                      >
-                        <Banknote className="w-3 h-3" /> Paiement
-                      </Button>
+                      <>
+                        <Button
+                          variant="outline" size="sm" className="flex-1 gap-1 text-green-600"
+                          onClick={() => { setSelectedDebt(debt); setPaymentAmount(0); setShowPayment(true); }}
+                        >
+                          <Banknote className="w-3 h-3" /> Paiement
+                        </Button>
+                        <Button variant="outline" size="icon" className="h-8 w-8 text-green-600 border-green-500/30" onClick={() => sendDebtWhatsApp(debt)}>
+                          <MessageCircle className="w-3 h-3" />
+                        </Button>
+                        <Button variant="outline" size="icon" className="h-8 w-8 text-blue-600 border-blue-500/30" onClick={() => sendDebtEmail(debt)}>
+                          <Mail className="w-3 h-3" />
+                        </Button>
+                        <Button variant="outline" size="icon" className="h-8 w-8 text-purple-600 border-purple-500/30" onClick={() => sendDebtSMS(debt)}>
+                          <Phone className="w-3 h-3" />
+                        </Button>
+                      </>
                     )}
                     <Button
                       variant="ghost" size="sm" className="text-destructive"
@@ -263,6 +327,15 @@ export default function Debts() {
                 {clients.map(c => <option key={c.id} value={c.name} />)}
               </datalist>
             </div>
+            
+            <div className="space-y-2">
+              <Label>Produit / Service en crédit</Label>
+              <Input value={productService} onChange={e => setProductService(e.target.value)} placeholder="Ex: Sac de ciment x10" list="debt-products" />
+              <datalist id="debt-products">
+                {products.map(p => <option key={p.id} value={p.name} />)}
+              </datalist>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Montant *</Label>
@@ -283,6 +356,22 @@ export default function Debts() {
               <Label>Date d'échéance *</Label>
               <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
             </div>
+            
+            {/* Contact info (optional) */}
+            <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
+              <p className="text-sm font-medium text-muted-foreground">📞 Contact du client (facultatif)</p>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-xs">WhatsApp</Label>
+                  <Input value={clientWhatsapp} onChange={e => setClientWhatsapp(e.target.value)} placeholder="+243..." className="text-sm" />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Email</Label>
+                  <Input type="email" value={clientEmail} onChange={e => setClientEmail(e.target.value)} placeholder="email@..." className="text-sm" />
+                </div>
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label>Notes</Label>
               <Textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} />
