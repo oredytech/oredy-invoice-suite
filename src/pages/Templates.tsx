@@ -1093,6 +1093,46 @@ export default function Templates() {
                           </SelectContent>
                         </Select>
                       </div>
+                      
+                      {/* Signature/Stamp overlap */}
+                      <div className="space-y-3 pt-3 border-t">
+                        <div className="flex items-center justify-between">
+                          <Label className="flex items-center gap-2"><Layers className="w-4 h-4" /> Chevaucher signature/cachet</Label>
+                          <Switch checked={signatureStampOverlap} onCheckedChange={setSignatureStampOverlap} />
+                        </div>
+                        {signatureStampOverlap && (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <Label className="text-xs">Décalage X: {signatureStampOffsetX}px</Label>
+                              <Slider value={[signatureStampOffsetX]} onValueChange={(v) => setSignatureStampOffsetX(v[0])} min={-100} max={100} step={5} />
+                            </div>
+                            <div className="space-y-1">
+                              <Label className="text-xs">Décalage Y: {signatureStampOffsetY}px</Label>
+                              <Slider value={[signatureStampOffsetY]} onValueChange={(v) => setSignatureStampOffsetY(v[0])} min={-100} max={100} step={5} />
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Header layout */}
+                      <div className="space-y-2 pt-3 border-t">
+                        <Label className="flex items-center gap-2"><Layout className="w-4 h-4" /> Disposition de l'en-tête</Label>
+                        <Select value={headerLayout} onValueChange={(v) => setHeaderLayout(v as HeaderLayout)}>
+                          <SelectTrigger className="input-facelect">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {HEADER_LAYOUTS.map((l) => (
+                              <SelectItem key={l.value} value={l.value}>
+                                <div className="flex flex-col">
+                                  <span>{l.label}</span>
+                                  <span className="text-xs text-muted-foreground">{l.description}</span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
                   </div>
                 </TabsContent>
