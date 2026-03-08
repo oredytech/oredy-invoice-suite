@@ -137,6 +137,16 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="/debts"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Debts />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route
                 path="/settings"
