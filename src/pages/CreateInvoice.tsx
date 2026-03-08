@@ -313,20 +313,45 @@ export default function CreateInvoice() {
     if (!invoiceRef.current) return;
     toast.loading('Génération du PDF...');
     try {
-      const canvas = await html2canvas(invoiceRef.current, {
+      const el = invoiceRef.current;
+      // Force a fixed width for consistent rendering
+      el.style.width = '794px';
+      const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
         backgroundColor: '#ffffff',
+        width: 794,
+        windowWidth: 794,
       });
       const pdf = new jsPDF('p', 'mm', 'a4');
-      pdf.addImage(
-        canvas.toDataURL('image/jpeg', 0.8),
-        'JPEG',
-        0,
-        0,
-        210,
-        (canvas.height * 210) / canvas.width
-      );
+      const pdfWidth = 210;
+      const pdfHeight = 297;
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+      
+      if (imgHeight <= pdfHeight) {
+        // Fits on one page
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
+      } else {
+        // Multi-page: split carefully
+        const totalPages = Math.ceil(imgHeight / pdfHeight);
+        const sliceHeight = Math.floor(canvas.height / totalPages);
+        
+        for (let i = 0; i < totalPages; i++) {
+          if (i > 0) pdf.addPage();
+          const pageCanvas = document.createElement('canvas');
+          pageCanvas.width = canvas.width;
+          pageCanvas.height = Math.min(sliceHeight, canvas.height - i * sliceHeight);
+          const ctx = pageCanvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+            ctx.drawImage(canvas, 0, i * sliceHeight, canvas.width, pageCanvas.height, 0, 0, pageCanvas.width, pageCanvas.height);
+          }
+          const pageImgHeight = (pageCanvas.height * pdfWidth) / pageCanvas.width;
+          pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, pageImgHeight);
+        }
+      }
+      
       pdf.save(`${documentType}_${invoiceNumber}_${clientName || 'client'}.pdf`);
       toast.dismiss();
       toast.success('PDF téléchargé!');
