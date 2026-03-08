@@ -609,6 +609,35 @@ export default function CreateInvoice() {
             documentDate={date}
           />
 
+          {/* Credit Sale Option */}
+          {paymentStatus === 'unpaid' && (
+            <div className="space-y-3 p-4 border rounded-lg bg-amber-50/50 dark:bg-amber-950/20 border-amber-500/30">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={isCreditSale}
+                  onChange={(e) => setIsCreditSale(e.target.checked)}
+                  className="rounded"
+                  id="credit-sale"
+                />
+                <Label htmlFor="credit-sale" className="text-sm font-medium cursor-pointer">
+                  💳 Vente à crédit (enregistrer comme dette)
+                </Label>
+              </div>
+              {isCreditSale && (
+                <div className="space-y-2">
+                  <Label className="text-sm">Date d'échéance du paiement</Label>
+                  <Input
+                    type="date"
+                    value={creditDueDate}
+                    onChange={(e) => setCreditDueDate(e.target.value)}
+                    className="input-oredy"
+                  />
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Items */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
