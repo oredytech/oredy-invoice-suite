@@ -242,18 +242,25 @@ export default function Templates() {
 
   const handleFileUpload = async (
     e: React.ChangeEvent<HTMLInputElement>,
-    type: 'logo' | 'signature' | 'stamp'
+    type: 'logo' | 'signature' | 'stamp' | 'watermark'
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    
+    // Check size for watermark (2MB limit)
+    if (type === 'watermark' && file.size > 2 * 1024 * 1024) {
+      toast.error('L\'image du filigrane doit être inférieure à 2 Mo');
+      return;
+    }
 
-    const uploadType = type === 'stamp' ? 'signature' : type;
+    const uploadType = (type === 'stamp' || type === 'watermark') ? 'signature' : type;
     const url = await uploadFile(file, uploadType);
     if (url) {
       if (type === 'logo') setLogoUrl(url);
       else if (type === 'signature') setSignatureUrl(url);
-      else setStampUrl(url);
-      toast.success(`${type === 'logo' ? 'Logo' : type === 'signature' ? 'Signature' : 'Cachet'} téléchargé`);
+      else if (type === 'stamp') setStampUrl(url);
+      else if (type === 'watermark') setWatermarkImageUrl(url);
+      toast.success(`${type === 'logo' ? 'Logo' : type === 'signature' ? 'Signature' : type === 'stamp' ? 'Cachet' : 'Filigrane'} téléchargé`);
     }
   };
 
