@@ -426,6 +426,10 @@ export default function Stock() {
               <Label>Quantité</Label>
               <Input type="number" value={adjustQty || ''} onChange={(e) => setAdjustQty(Number(e.target.value))} min={1} />
             </div>
+            <div className="space-y-2">
+              <Label>Raison (optionnel)</Label>
+              <Input value={adjustReason} onChange={(e) => setAdjustReason(e.target.value)} placeholder="Ex: Achat fournisseur" />
+            </div>
             <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setShowAdjustDialog(false)}>Annuler</Button>
               <Button
