@@ -197,7 +197,10 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
       }
     }, 60000); // Check every minute
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      clearInterval(tokenRefreshInterval);
+    };
   }, []);
 
   const signUp = async (email: string, password: string): Promise<{ error: Error | null }> => {
