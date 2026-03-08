@@ -85,7 +85,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     key={item.path}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                       isActive
                         ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
                         : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
@@ -142,7 +142,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               <Link
                 key={item.path}
                 to={item.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 ${
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
                   isActive
                     ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
                     : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
@@ -172,10 +172,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </Button>
         </div>
 
-        <div className="p-4 border-t border-sidebar-border text-center text-xs text-sidebar-foreground/60">
-          <p>www.facelect.com</p>
-          <p>+243 851 006 476</p>
-        </div>
       </aside>
 
       {/* Main Content - With offset for fixed sidebar */}
