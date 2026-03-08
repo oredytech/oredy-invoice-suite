@@ -189,6 +189,15 @@ export default function CreateInvoice() {
     );
   };
 
+  const handleProductSelect = (product: Product, itemId: string) => {
+    setItems(items.map(i =>
+      i.id === itemId
+        ? { ...i, designation: product.name, description: product.description || '', priceHT: product.price, quantity: 1 }
+        : i
+    ));
+    setStockItems(prev => ({ ...prev, [itemId]: { productId: product.id, maxQty: product.quantityInStock } }));
+  };
+
   const handleSave = async () => {
     if (!clientName) {
       toast.error('Entrez le nom du client');
