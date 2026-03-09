@@ -30,6 +30,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Activate subscription reminders check
+  useSubscriptionReminders();
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
