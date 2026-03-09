@@ -25,7 +25,7 @@ export function useSubscriptionServices() {
     if (!user?.id) { setServices([]); setLoading(false); return; }
     try {
       const { data, error } = await supabase
-        .from('subscription_services' as any)
+        .from('subscription_services')
         .select('*')
         .eq('user_id', user.id)
         .order('name', { ascending: true });
