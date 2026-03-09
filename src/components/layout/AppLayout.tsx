@@ -4,6 +4,8 @@ import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings,
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import facelecLogo from '@/assets/facelect-logo.png';
 
 const navItems = [
