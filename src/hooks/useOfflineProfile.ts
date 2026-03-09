@@ -153,18 +153,21 @@ export function useOfflineProfile() {
         try {
           const { error } = await supabase
             .from('profiles')
-            .upsert({
-              user_id: user.id,
-              company_name: updates.companyName ?? profile?.companyName,
-              company_email: updates.companyEmail ?? profile?.companyEmail,
-              company_phone: updates.companyPhone ?? profile?.companyPhone,
-              company_website: updates.companyWebsite ?? profile?.companyWebsite,
-              company_address: updates.companyAddress ?? profile?.companyAddress,
-              company_city: updates.companyCity ?? profile?.companyCity,
-              company_country: updates.companyCountry ?? profile?.companyCountry,
-              company_postal_code: updates.companyPostalCode ?? profile?.companyPostalCode,
-              updated_at: new Date().toISOString(),
-            });
+            .upsert(
+              {
+                user_id: user.id,
+                company_name: updates.companyName ?? profile?.companyName,
+                company_email: updates.companyEmail ?? profile?.companyEmail,
+                company_phone: updates.companyPhone ?? profile?.companyPhone,
+                company_website: updates.companyWebsite ?? profile?.companyWebsite,
+                company_address: updates.companyAddress ?? profile?.companyAddress,
+                company_city: updates.companyCity ?? profile?.companyCity,
+                company_country: updates.companyCountry ?? profile?.companyCountry,
+                company_postal_code: updates.companyPostalCode ?? profile?.companyPostalCode,
+                updated_at: new Date().toISOString(),
+              },
+              { onConflict: 'user_id' }
+            );
 
           if (error) throw error;
         } catch (cloudError) {
