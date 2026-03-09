@@ -79,7 +79,7 @@ export function useSubscriptionServices() {
 
   const deleteService = async (id: string) => {
     try {
-      const { error } = await supabase.from('subscription_services' as any).delete().eq('id', id);
+      const { error } = await supabase.from('subscription_services').delete().eq('id', id);
       if (error) throw error;
       toast.success('Service supprimé');
       await fetchServices();

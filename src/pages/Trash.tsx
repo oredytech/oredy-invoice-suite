@@ -67,7 +67,7 @@ export default function Trash() {
 
   const handleRestore = async (item: TrashItem) => {
     try {
-      const { error } = await supabase.from(tableMap[item.type] as any).update({ deleted_at: null } as any).eq('id', item.id);
+      const { error } = await (supabase.from(tableMap[item.type] as any) as any).update({ deleted_at: null }).eq('id', item.id);
       if (error) throw error;
       toast.success('Élément restauré');
       setItems(prev => prev.filter(i => i.id !== item.id));

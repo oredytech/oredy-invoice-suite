@@ -84,7 +84,7 @@ export function useContracts() {
 
   const deleteContract = async (id: string) => {
     try {
-      const { error } = await supabase.from('contracts').update({ deleted_at: new Date().toISOString() } as any).eq('id', id);
+      const { error } = await supabase.from('contracts').update({ deleted_at: new Date().toISOString() }).eq('id', id);
       if (error) throw error;
       toast.success('Contrat supprimé');
       fetchContracts();
