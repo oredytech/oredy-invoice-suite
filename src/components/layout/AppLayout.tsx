@@ -47,7 +47,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <p className="text-[10px] text-white/70">Facture Électronique</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <NotificationBell />
           <OfflineIndicator />
           <Button
             variant="ghost"
