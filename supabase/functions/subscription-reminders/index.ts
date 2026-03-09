@@ -15,103 +15,106 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Find subscriptions due within the next 7 days
     const today = new Date();
-    const sevenDaysLater = new Date();
-    sevenDaysLater.setDate(today.getDate() + 7);
+    today.setHours(0, 0, 0, 0);
 
-    const todayStr = today.toISOString().split("T")[0];
-    const sevenDaysStr = sevenDaysLater.toISOString().split("T")[0];
-
-    const { data: dueSubs, error: subError } = await supabase
+    // Get all active subscriptions
+    const { data: subscriptions, error: subError } = await supabase
       .from("subscriptions")
       .select("*")
-      .eq("is_active", true)
-      .gte("next_due_date", todayStr)
-      .lte("next_due_date", sevenDaysStr);
+      .eq("is_active", true);
 
     if (subError) throw subError;
 
-    if (!dueSubs || dueSubs.length === 0) {
+    const reminders: {
+      user_id: string;
+      title: string;
+      message: string;
+      type: string;
+      subscription_id: string;
+    }[] = [];
+
+    for (const sub of subscriptions || []) {
+      const dueDate = new Date(sub.next_due_date);
+      dueDate.setHours(0, 0, 0, 0);
+      const diffDays = Math.ceil(
+        (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+      );
+
+      if (diffDays < 0) {
+        reminders.push({
+          user_id: sub.user_id,
+          title: `⚠️ Abonnement en retard`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}`,
+          type: "overdue",
+          subscription_id: sub.id,
+        });
+      } else if (diffDays === 0) {
+        reminders.push({
+          user_id: sub.user_id,
+          title: `📅 Échéance aujourd'hui`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}`,
+          type: "reminder",
+          subscription_id: sub.id,
+        });
+      } else if (diffDays <= 3) {
+        reminders.push({
+          user_id: sub.user_id,
+          title: `🔔 Échéance dans ${diffDays} jour(s)`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire le ${dueDate.toLocaleDateString("fr-FR")}. Montant: ${sub.amount} ${sub.currency}`,
+          type: "reminder",
+          subscription_id: sub.id,
+        });
+      } else if (diffDays <= 7) {
+        reminders.push({
+          user_id: sub.user_id,
+          title: `📋 Rappel d'abonnement`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire dans ${diffDays} jours. Montant: ${sub.amount} ${sub.currency}`,
+          type: "reminder",
+          subscription_id: sub.id,
+        });
+      }
+    }
+
+    if (reminders.length === 0) {
       return new Response(
-        JSON.stringify({ message: "No subscriptions due within 7 days", count: 0 }),
+        JSON.stringify({ success: true, created: 0 }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const results: { clientName: string; serviceName: string; dueDate: string; email?: string }[] = [];
+    // Check for existing notifications today to avoid duplicates
+    const { data: existing } = await supabase
+      .from("notifications")
+      .select("subscription_id, type, user_id")
+      .gte("created_at", today.toISOString());
 
-    for (const sub of dueSubs) {
-      // Get client email if client_id exists
-      let clientEmail: string | null = null;
-      if (sub.client_id) {
-        const { data: client } = await supabase
-          .from("clients")
-          .select("email, name")
-          .eq("id", sub.client_id)
-          .single();
-        clientEmail = client?.email || null;
-      }
+    const existingSet = new Set(
+      (existing || []).map(
+        (n: any) => `${n.user_id}-${n.subscription_id}-${n.type}`
+      )
+    );
 
-      // Get company name from user profile
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("company_name")
-        .eq("user_id", sub.user_id)
-        .single();
+    const newReminders = reminders.filter(
+      (r) => !existingSet.has(`${r.user_id}-${r.subscription_id}-${r.type}`)
+    );
 
-      const companyName = profile?.company_name || "Notre entreprise";
-      const freqLabels: Record<string, string> = {
-        weekly: "hebdomadaire",
-        monthly: "mensuel",
-        quarterly: "trimestriel",
-        yearly: "annuel",
-      };
-      const freqLabel = freqLabels[sub.frequency] || sub.frequency;
-      const dueDate = new Date(sub.next_due_date).toLocaleDateString("fr-FR", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      });
+    if (newReminders.length > 0) {
+      const { error: insertError } = await supabase
+        .from("notifications")
+        .insert(newReminders);
 
-      // Build renewal link (pointing to the app's payment page)
-      const renewalLink = `${supabaseUrl.replace('.supabase.co', '.lovable.app')}/renew/${sub.id}`;
-
-      const emailBody = `Cher client de "${companyName}",
-
-Votre abonnement ${freqLabel} "${sub.service_name}" arrive à sa fin en date du ${dueDate}.
-
-Pensez à renouveler pour éviter la coupure et la suspension de votre service.
-
-Cliquez sur le lien suivant pour renouveler :
-${renewalLink}
-
-Merci de nous faire confiance.
-
-${companyName}`;
-
-      results.push({
-        clientName: sub.client_name,
-        serviceName: sub.service_name,
-        dueDate: sub.next_due_date,
-        email: clientEmail || undefined,
-      });
-
-      // Log the reminder (in production, integrate with an email service)
-      console.log(`Reminder for ${sub.client_name}: ${sub.service_name} due ${sub.next_due_date}`);
-      console.log(`Email body:\n${emailBody}`);
+      if (insertError) throw insertError;
     }
 
+    console.log(`Created ${newReminders.length} subscription reminders`);
+
     return new Response(
-      JSON.stringify({
-        message: `Found ${results.length} subscriptions due within 7 days`,
-        count: results.length,
-        subscriptions: results,
-      }),
+      JSON.stringify({ success: true, created: newReminders.length, total_checked: subscriptions?.length || 0 }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error:", error);
+    console.error("Subscription reminders error:", error);
     return new Response(
       JSON.stringify({ error: error.message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
