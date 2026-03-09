@@ -4,6 +4,8 @@ import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings,
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
+import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import facelecLogo from '@/assets/facelect-logo.png';
 
 const navItems = [
@@ -28,6 +30,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  
+  // Activate subscription reminders check
+  useSubscriptionReminders();
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
@@ -42,7 +47,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <p className="text-[10px] text-white/70">Facture Électronique</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
+          <NotificationBell />
           <OfflineIndicator />
           <Button
             variant="ghost"
@@ -157,7 +163,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
         <div className="p-4 border-t border-sidebar-border">
-          <OfflineIndicator />
+          <div className="flex items-center gap-2 mb-2">
+            <NotificationBell />
+            <OfflineIndicator />
+          </div>
           {user && (
             <p className="text-xs text-sidebar-foreground/60 my-3 truncate">
               {user.email}
