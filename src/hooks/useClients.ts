@@ -155,7 +155,7 @@ export function useClients() {
     try {
       const { error } = await supabase
         .from('clients')
-        .update({ deleted_at: new Date().toISOString() } as any)
+        .update({ deleted_at: new Date().toISOString() })
         .eq('id', id);
 
       if (error) throw error;

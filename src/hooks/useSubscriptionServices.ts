@@ -25,7 +25,7 @@ export function useSubscriptionServices() {
     if (!user?.id) { setServices([]); setLoading(false); return; }
     try {
       const { data, error } = await supabase
-        .from('subscription_services' as any)
+        .from('subscription_services')
         .select('*')
         .eq('user_id', user.id)
         .order('name', { ascending: true });
@@ -55,7 +55,7 @@ export function useSubscriptionServices() {
     if (!user?.id) return null;
     try {
       const { data: result, error } = await supabase
-        .from('subscription_services' as any)
+        .from('subscription_services')
         .insert({
           user_id: user.id,
           name: data.name,
@@ -79,7 +79,7 @@ export function useSubscriptionServices() {
 
   const deleteService = async (id: string) => {
     try {
-      const { error } = await supabase.from('subscription_services' as any).delete().eq('id', id);
+      const { error } = await supabase.from('subscription_services').delete().eq('id', id);
       if (error) throw error;
       toast.success('Service supprimé');
       await fetchServices();
