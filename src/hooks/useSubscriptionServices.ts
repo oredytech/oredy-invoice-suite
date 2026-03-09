@@ -55,7 +55,7 @@ export function useSubscriptionServices() {
     if (!user?.id) return null;
     try {
       const { data: result, error } = await supabase
-        .from('subscription_services' as any)
+        .from('subscription_services')
         .insert({
           user_id: user.id,
           name: data.name,
