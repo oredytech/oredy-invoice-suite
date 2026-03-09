@@ -163,7 +163,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
         <div className="p-4 border-t border-sidebar-border">
-          <OfflineIndicator />
+          <div className="flex items-center gap-2 mb-2">
+            <NotificationBell />
+            <OfflineIndicator />
+          </div>
           {user && (
             <p className="text-xs text-sidebar-foreground/60 my-3 truncate">
               {user.email}
