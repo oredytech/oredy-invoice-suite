@@ -1,8 +1,8 @@
 import { openDB, IDBPDatabase } from 'idb';
-import { Invoice, DocumentTemplate, InvoiceItem } from '@/types/invoice';
+import { Invoice, DocumentTemplate } from '@/types/invoice';
 
 const DB_NAME = 'facelect-offline-db';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbInstance: IDBPDatabase | null = null;
 
@@ -12,12 +12,16 @@ export interface OfflineProfile {
   companyEmail: string | null;
   companyPhone: string | null;
   companyWebsite: string | null;
+  companyAddress?: string | null;
+  companyCity?: string | null;
+  companyCountry?: string | null;
+  companyPostalCode?: string | null;
   updatedAt: number;
 }
 
 export interface SyncQueueItem {
   id: string;
-  type: 'invoice' | 'template' | 'profile';
+  type: 'invoice' | 'template' | 'profile' | 'client' | 'product' | 'debt' | 'subscription' | 'contract' | 'subscription_service';
   action: 'create' | 'update' | 'delete';
   data: any;
   timestamp: number;
@@ -31,32 +35,50 @@ async function getDB(): Promise<IDBPDatabase> {
     upgrade(db, oldVersion) {
       // Invoices store
       if (!db.objectStoreNames.contains('invoices')) {
-        const invoicesStore = db.createObjectStore('invoices', { keyPath: 'id' });
-        invoicesStore.createIndex('by-user', 'userId');
-        invoicesStore.createIndex('by-date', 'createdAt');
+        const s = db.createObjectStore('invoices', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
+        s.createIndex('by-date', 'createdAt');
       }
-
-      // Templates store
       if (!db.objectStoreNames.contains('templates')) {
-        const templatesStore = db.createObjectStore('templates', { keyPath: 'id' });
-        templatesStore.createIndex('by-user', 'userId');
+        const s = db.createObjectStore('templates', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
       }
-
-      // Profiles store
       if (!db.objectStoreNames.contains('profiles')) {
         db.createObjectStore('profiles', { keyPath: 'userId' });
       }
-
-      // Sync queue store
       if (!db.objectStoreNames.contains('syncQueue')) {
-        const syncStore = db.createObjectStore('syncQueue', { keyPath: 'id' });
-        syncStore.createIndex('by-timestamp', 'timestamp');
-        syncStore.createIndex('by-type', 'type');
+        const s = db.createObjectStore('syncQueue', { keyPath: 'id' });
+        s.createIndex('by-timestamp', 'timestamp');
+        s.createIndex('by-type', 'type');
       }
-
-      // Metadata store for sync status
       if (!db.objectStoreNames.contains('metadata')) {
         db.createObjectStore('metadata', { keyPath: 'key' });
+      }
+
+      // New stores (v3)
+      if (!db.objectStoreNames.contains('clients')) {
+        const s = db.createObjectStore('clients', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
+      }
+      if (!db.objectStoreNames.contains('products')) {
+        const s = db.createObjectStore('products', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
+      }
+      if (!db.objectStoreNames.contains('debts')) {
+        const s = db.createObjectStore('debts', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
+      }
+      if (!db.objectStoreNames.contains('subscriptions')) {
+        const s = db.createObjectStore('subscriptions', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
+      }
+      if (!db.objectStoreNames.contains('contracts')) {
+        const s = db.createObjectStore('contracts', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
+      }
+      if (!db.objectStoreNames.contains('subscription_services')) {
+        const s = db.createObjectStore('subscription_services', { keyPath: 'id' });
+        s.createIndex('by-user', 'userId');
       }
     },
   });
@@ -64,60 +86,81 @@ async function getDB(): Promise<IDBPDatabase> {
   return dbInstance;
 }
 
+// ==================== GENERIC STORE OPERATIONS ====================
+
+async function saveToStore(storeName: string, data: any): Promise<void> {
+  const db = await getDB();
+  await db.put(storeName, { ...data, localUpdatedAt: Date.now() });
+}
+
+async function getAllFromStore(storeName: string, userId: string): Promise<any[]> {
+  const db = await getDB();
+  return db.getAllFromIndex(storeName, 'by-user', userId);
+}
+
+async function getFromStore(storeName: string, id: string): Promise<any | null> {
+  const db = await getDB();
+  return (await db.get(storeName, id)) || null;
+}
+
+async function deleteFromStore(storeName: string, id: string): Promise<void> {
+  const db = await getDB();
+  await db.delete(storeName, id);
+}
+
+async function bulkSaveToStore(storeName: string, items: any[]): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(storeName, 'readwrite');
+  await Promise.all([
+    ...items.map((item) => tx.store.put({ ...item, syncedAt: Date.now() })),
+    tx.done,
+  ]);
+}
+
 // ==================== INVOICES ====================
 
 export async function saveInvoiceOffline(invoice: Invoice): Promise<void> {
-  const db = await getDB();
-  await db.put('invoices', {
-    ...invoice,
-    syncedAt: null,
-    localUpdatedAt: Date.now(),
-  });
+  await saveToStore('invoices', { ...invoice, syncedAt: null });
 }
 
 export async function getInvoicesOffline(userId: string): Promise<Invoice[]> {
-  const db = await getDB();
-  const all = await db.getAllFromIndex('invoices', 'by-user', userId);
+  const all = await getAllFromStore('invoices', userId);
   return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 export async function getInvoiceOffline(id: string): Promise<Invoice | null> {
-  const db = await getDB();
-  const invoice = await db.get('invoices', id);
-  return invoice || null;
+  return getFromStore('invoices', id);
 }
 
 export async function deleteInvoiceOffline(id: string): Promise<void> {
-  const db = await getDB();
-  await db.delete('invoices', id);
+  await deleteFromStore('invoices', id);
+}
+
+export async function bulkSaveInvoices(invoices: Invoice[]): Promise<void> {
+  await bulkSaveToStore('invoices', invoices);
 }
 
 // ==================== TEMPLATES ====================
 
 export async function saveTemplateOffline(template: DocumentTemplate): Promise<void> {
-  const db = await getDB();
-  await db.put('templates', {
-    ...template,
-    syncedAt: null,
-    localUpdatedAt: Date.now(),
-  });
+  await saveToStore('templates', { ...template, syncedAt: null });
 }
 
 export async function getTemplatesOffline(userId: string): Promise<DocumentTemplate[]> {
-  const db = await getDB();
-  const all = await db.getAllFromIndex('templates', 'by-user', userId);
+  const all = await getAllFromStore('templates', userId);
   return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 export async function getTemplateOffline(id: string): Promise<DocumentTemplate | null> {
-  const db = await getDB();
-  const template = await db.get('templates', id);
-  return template || null;
+  return getFromStore('templates', id);
 }
 
 export async function deleteTemplateOffline(id: string): Promise<void> {
-  const db = await getDB();
-  await db.delete('templates', id);
+  await deleteFromStore('templates', id);
+}
+
+export async function bulkSaveTemplates(templates: DocumentTemplate[]): Promise<void> {
+  await bulkSaveToStore('templates', templates);
 }
 
 // ==================== PROFILES ====================
@@ -129,14 +172,127 @@ export async function saveProfileOffline(profile: OfflineProfile): Promise<void>
 
 export async function getProfileOffline(userId: string): Promise<OfflineProfile | null> {
   const db = await getDB();
-  const profile = await db.get('profiles', userId);
-  return profile || null;
+  return (await db.get('profiles', userId)) || null;
+}
+
+// ==================== CLIENTS ====================
+
+export async function saveClientOffline(client: any): Promise<void> {
+  await saveToStore('clients', client);
+}
+
+export async function getClientsOffline(userId: string): Promise<any[]> {
+  const all = await getAllFromStore('clients', userId);
+  return all.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export async function deleteClientOffline(id: string): Promise<void> {
+  await deleteFromStore('clients', id);
+}
+
+export async function bulkSaveClients(clients: any[]): Promise<void> {
+  await bulkSaveToStore('clients', clients);
+}
+
+// ==================== PRODUCTS ====================
+
+export async function saveProductOffline(product: any): Promise<void> {
+  await saveToStore('products', product);
+}
+
+export async function getProductsOffline(userId: string): Promise<any[]> {
+  const all = await getAllFromStore('products', userId);
+  return all.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export async function deleteProductOffline(id: string): Promise<void> {
+  await deleteFromStore('products', id);
+}
+
+export async function bulkSaveProducts(products: any[]): Promise<void> {
+  await bulkSaveToStore('products', products);
+}
+
+// ==================== DEBTS ====================
+
+export async function saveDebtOffline(debt: any): Promise<void> {
+  await saveToStore('debts', debt);
+}
+
+export async function getDebtsOffline(userId: string): Promise<any[]> {
+  const all = await getAllFromStore('debts', userId);
+  return all.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+}
+
+export async function deleteDebtOffline(id: string): Promise<void> {
+  await deleteFromStore('debts', id);
+}
+
+export async function bulkSaveDebts(debts: any[]): Promise<void> {
+  await bulkSaveToStore('debts', debts);
+}
+
+// ==================== SUBSCRIPTIONS ====================
+
+export async function saveSubscriptionOffline(sub: any): Promise<void> {
+  await saveToStore('subscriptions', sub);
+}
+
+export async function getSubscriptionsOffline(userId: string): Promise<any[]> {
+  const all = await getAllFromStore('subscriptions', userId);
+  return all.sort((a, b) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime());
+}
+
+export async function deleteSubscriptionOffline(id: string): Promise<void> {
+  await deleteFromStore('subscriptions', id);
+}
+
+export async function bulkSaveSubscriptions(subs: any[]): Promise<void> {
+  await bulkSaveToStore('subscriptions', subs);
+}
+
+// ==================== CONTRACTS ====================
+
+export async function saveContractOffline(contract: any): Promise<void> {
+  await saveToStore('contracts', contract);
+}
+
+export async function getContractsOffline(userId: string): Promise<any[]> {
+  const all = await getAllFromStore('contracts', userId);
+  return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function deleteContractOffline(id: string): Promise<void> {
+  await deleteFromStore('contracts', id);
+}
+
+export async function bulkSaveContracts(contracts: any[]): Promise<void> {
+  await bulkSaveToStore('contracts', contracts);
+}
+
+// ==================== SUBSCRIPTION SERVICES ====================
+
+export async function saveSubscriptionServiceOffline(service: any): Promise<void> {
+  await saveToStore('subscription_services', service);
+}
+
+export async function getSubscriptionServicesOffline(userId: string): Promise<any[]> {
+  const all = await getAllFromStore('subscription_services', userId);
+  return all.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+}
+
+export async function deleteSubscriptionServiceOffline(id: string): Promise<void> {
+  await deleteFromStore('subscription_services', id);
+}
+
+export async function bulkSaveSubscriptionServices(services: any[]): Promise<void> {
+  await bulkSaveToStore('subscription_services', services);
 }
 
 // ==================== SYNC QUEUE ====================
 
 export async function addToSyncQueue(
-  type: 'invoice' | 'template' | 'profile',
+  type: SyncQueueItem['type'],
   action: 'create' | 'update' | 'delete',
   data: any
 ): Promise<void> {
@@ -190,44 +346,42 @@ export async function getMetadata(key: string): Promise<any> {
   return data?.value;
 }
 
-// ==================== BULK OPERATIONS ====================
-
-export async function bulkSaveInvoices(invoices: Invoice[]): Promise<void> {
-  const db = await getDB();
-  const tx = db.transaction('invoices', 'readwrite');
-  await Promise.all([
-    ...invoices.map((inv) => tx.store.put({ ...inv, syncedAt: Date.now() })),
-    tx.done,
-  ]);
-}
-
-export async function bulkSaveTemplates(templates: DocumentTemplate[]): Promise<void> {
-  const db = await getDB();
-  const tx = db.transaction('templates', 'readwrite');
-  await Promise.all([
-    ...templates.map((t) => tx.store.put({ ...t, syncedAt: Date.now() })),
-    tx.done,
-  ]);
-}
-
 // ==================== DATA EXPORT/IMPORT ====================
 
 export async function exportAllData(userId: string): Promise<{
   invoices: Invoice[];
   templates: DocumentTemplate[];
   profile: OfflineProfile | null;
+  clients: any[];
+  products: any[];
+  debts: any[];
+  subscriptions: any[];
+  contracts: any[];
+  subscriptionServices: any[];
   exportedAt: string;
 }> {
-  const [invoices, templates, profile] = await Promise.all([
+  const [invoices, templates, profile, clients, products, debts, subscriptions, contracts, subscriptionServices] = await Promise.all([
     getInvoicesOffline(userId),
     getTemplatesOffline(userId),
     getProfileOffline(userId),
+    getClientsOffline(userId),
+    getProductsOffline(userId),
+    getDebtsOffline(userId),
+    getSubscriptionsOffline(userId),
+    getContractsOffline(userId),
+    getSubscriptionServicesOffline(userId),
   ]);
 
   return {
     invoices,
     templates,
     profile,
+    clients,
+    products,
+    debts,
+    subscriptions,
+    contracts,
+    subscriptionServices,
     exportedAt: new Date().toISOString(),
   };
 }
@@ -238,25 +392,35 @@ export async function importAllData(
     invoices?: Invoice[];
     templates?: DocumentTemplate[];
     profile?: OfflineProfile | null;
+    clients?: any[];
+    products?: any[];
+    debts?: any[];
+    subscriptions?: any[];
+    contracts?: any[];
+    subscriptionServices?: any[];
   }
 ): Promise<void> {
   const db = await getDB();
 
-  if (data.invoices?.length) {
-    const tx = db.transaction('invoices', 'readwrite');
-    for (const inv of data.invoices) {
-      await tx.store.put({ ...inv, userId });
+  const importStore = async (storeName: string, items: any[] | undefined) => {
+    if (!items?.length) return;
+    const tx = db.transaction(storeName, 'readwrite');
+    for (const item of items) {
+      await tx.store.put({ ...item, userId });
     }
     await tx.done;
-  }
+  };
 
-  if (data.templates?.length) {
-    const tx = db.transaction('templates', 'readwrite');
-    for (const t of data.templates) {
-      await tx.store.put({ ...t, userId });
-    }
-    await tx.done;
-  }
+  await Promise.all([
+    importStore('invoices', data.invoices),
+    importStore('templates', data.templates),
+    importStore('clients', data.clients),
+    importStore('products', data.products),
+    importStore('debts', data.debts),
+    importStore('subscriptions', data.subscriptions),
+    importStore('contracts', data.contracts),
+    importStore('subscription_services', data.subscriptionServices),
+  ]);
 
   if (data.profile) {
     await saveProfileOffline({ ...data.profile, userId });
@@ -268,27 +432,34 @@ export async function importAllData(
 export async function getStorageStats(): Promise<{
   invoicesCount: number;
   templatesCount: number;
+  clientsCount: number;
+  productsCount: number;
+  debtsCount: number;
+  subscriptionsCount: number;
+  contractsCount: number;
   syncQueueCount: number;
   estimatedSize: string;
 }> {
   const db = await getDB();
-  
-  const [invoicesCount, templatesCount, syncQueueCount] = await Promise.all([
+
+  const [invoicesCount, templatesCount, clientsCount, productsCount, debtsCount, subscriptionsCount, contractsCount, syncQueueCount] = await Promise.all([
     db.count('invoices'),
     db.count('templates'),
+    db.count('clients'),
+    db.count('products'),
+    db.count('debts'),
+    db.count('subscriptions'),
+    db.count('contracts'),
     db.count('syncQueue'),
   ]);
 
-  // Estimate size
   let totalSize = 0;
   try {
     if ('storage' in navigator && 'estimate' in navigator.storage) {
       const estimate = await navigator.storage.estimate();
       totalSize = estimate.usage || 0;
     }
-  } catch (e) {
-    console.log('Storage estimate not available');
-  }
+  } catch (e) { /* ignore */ }
 
   const formatSize = (bytes: number): string => {
     if (bytes < 1024) return `${bytes} B`;
@@ -299,6 +470,11 @@ export async function getStorageStats(): Promise<{
   return {
     invoicesCount,
     templatesCount,
+    clientsCount,
+    productsCount,
+    debtsCount,
+    subscriptionsCount,
+    contractsCount,
     syncQueueCount,
     estimatedSize: formatSize(totalSize),
   };
