@@ -83,7 +83,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               </div>
             </div>
 
-            <nav className="flex-1 p-4 space-y-2">
+            <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
               {navItems.map((item) => {
                 const isActive = location.pathname === item.path;
                 const Icon = item.icon;
@@ -92,7 +92,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     key={item.path}
                     to={item.path}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ${
                       isActive
                         ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
                         : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
