@@ -141,7 +141,7 @@ export function exportDataToJSON(data: SyncData): string {
   return JSON.stringify(
     {
       exportedAt: new Date().toISOString(),
-      version: '1.0',
+      version: '2.0',
       data: {
         userId: data.userId,
         profile: data.profile,
