@@ -2,6 +2,13 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
+import {
+  saveProductOffline,
+  getProductsOffline,
+  deleteProductOffline,
+  bulkSaveProducts,
+  addToSyncQueue,
+} from '@/lib/offlineDatabase';
 
 export interface Product {
   id: string;
@@ -20,87 +27,97 @@ export interface Product {
   updatedAt: string;
 }
 
+function mapFromDB(p: any): Product {
+  return {
+    id: p.id,
+    userId: p.user_id || p.userId,
+    name: p.name,
+    description: p.description,
+    sku: p.sku,
+    price: Number(p.price ?? p.price),
+    currency: p.currency,
+    quantityInStock: p.quantity_in_stock ?? p.quantityInStock ?? 0,
+    minStockAlert: p.min_stock_alert ?? p.minStockAlert ?? 5,
+    category: p.category,
+    unit: p.unit || 'pièce',
+    isActive: p.is_active ?? p.isActive ?? true,
+    createdAt: p.created_at || p.createdAt,
+    updatedAt: p.updated_at || p.updatedAt,
+  };
+}
+
 export function useProducts() {
-  const { user } = useOfflineAuth();
+  const { user, isOnline } = useOfflineAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchFromCloud = useCallback(async (): Promise<Product[]> => {
+    if (!user) return [];
+    const { data, error } = await supabase
+      .from('products')
+      .select('*')
+      .eq('user_id', user.id)
+      .is('deleted_at', null)
+      .order('name', { ascending: true });
+    if (error) throw error;
+    const mapped = (data || []).map(mapFromDB);
+    await bulkSaveProducts(mapped);
+    return mapped;
+  }, [user]);
+
   const fetchProducts = useCallback(async () => {
-    if (!user?.id) {
-      setProducts([]);
-      setLoading(false);
-      return;
-    }
-
+    if (!user?.id) { setProducts([]); setLoading(false); return; }
+    setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('user_id', user.id)
-        .is('deleted_at', null)
-        .order('name', { ascending: true });
+      const local = await getProductsOffline(user.id);
+      if (local.length > 0) setProducts(local.map(mapFromDB));
 
-      if (error) throw error;
-
-      setProducts(
-        (data || []).map((p: any) => ({
-          id: p.id,
-          userId: p.user_id,
-          name: p.name,
-          description: p.description,
-          sku: p.sku,
-          price: p.price,
-          currency: p.currency,
-          quantityInStock: p.quantity_in_stock,
-          minStockAlert: p.min_stock_alert,
-          category: p.category,
-          unit: p.unit,
-          isActive: p.is_active,
-          createdAt: p.created_at,
-          updatedAt: p.updated_at,
-        }))
-      );
+      if (isOnline && !user.isOffline) {
+        try {
+          const cloud = await fetchFromCloud();
+          setProducts(cloud);
+        } catch { console.log('Using local products'); }
+      }
     } catch (error) {
       console.error('Error fetching products:', error);
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user, isOnline, fetchFromCloud]);
 
-  useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+  useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
   const createProduct = async (data: Omit<Product, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
-    if (!user?.id) {
-      toast.error('Vous devez être connecté');
-      return null;
-    }
+    if (!user?.id) { toast.error('Vous devez être connecté'); return null; }
+
+    const newProduct: Product = {
+      ...data,
+      id: crypto.randomUUID(),
+      userId: user.id,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
 
     try {
-      const { data: result, error } = await supabase
-        .from('products')
-        .insert({
-          user_id: user.id,
-          name: data.name,
-          description: data.description || null,
-          sku: data.sku || null,
-          price: data.price,
-          currency: data.currency,
-          quantity_in_stock: data.quantityInStock,
-          min_stock_alert: data.minStockAlert,
-          category: data.category || null,
-          unit: data.unit,
-          is_active: data.isActive,
-        })
-        .select()
-        .single();
+      await saveProductOffline(newProduct);
+      setProducts(prev => [...prev, newProduct].sort((a, b) => a.name.localeCompare(b.name)));
 
-      if (error) throw error;
+      if (isOnline && !user.isOffline) {
+        try {
+          await supabase.from('products').insert({
+            id: newProduct.id, user_id: user.id,
+            name: data.name, description: data.description || null, sku: data.sku || null,
+            price: data.price, currency: data.currency,
+            quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
+            category: data.category || null, unit: data.unit, is_active: data.isActive,
+          });
+        } catch (e) { await addToSyncQueue('product', 'create', newProduct); }
+      } else {
+        await addToSyncQueue('product', 'create', newProduct);
+      }
 
       toast.success('Produit ajouté!');
-      await fetchProducts();
-      return result;
+      return newProduct;
     } catch (error) {
       console.error('Error creating product:', error);
       toast.error('Erreur lors de la création');
@@ -109,28 +126,35 @@ export function useProducts() {
   };
 
   const updateProduct = async (id: string, data: Partial<Product>) => {
+    const existing = products.find(p => p.id === id);
+    if (!existing) return false;
+
+    const updated = { ...existing, ...data, updatedAt: new Date().toISOString() };
+
     try {
-      const updateData: any = {};
-      if (data.name !== undefined) updateData.name = data.name;
-      if (data.description !== undefined) updateData.description = data.description;
-      if (data.sku !== undefined) updateData.sku = data.sku;
-      if (data.price !== undefined) updateData.price = data.price;
-      if (data.currency !== undefined) updateData.currency = data.currency;
-      if (data.quantityInStock !== undefined) updateData.quantity_in_stock = data.quantityInStock;
-      if (data.minStockAlert !== undefined) updateData.min_stock_alert = data.minStockAlert;
-      if (data.category !== undefined) updateData.category = data.category;
-      if (data.unit !== undefined) updateData.unit = data.unit;
-      if (data.isActive !== undefined) updateData.is_active = data.isActive;
+      await saveProductOffline(updated);
+      setProducts(prev => prev.map(p => p.id === id ? updated : p));
 
-      const { error } = await supabase
-        .from('products')
-        .update(updateData)
-        .eq('id', id);
-
-      if (error) throw error;
+      if (isOnline && !user?.isOffline) {
+        try {
+          const updateData: any = {};
+          if (data.name !== undefined) updateData.name = data.name;
+          if (data.description !== undefined) updateData.description = data.description;
+          if (data.sku !== undefined) updateData.sku = data.sku;
+          if (data.price !== undefined) updateData.price = data.price;
+          if (data.currency !== undefined) updateData.currency = data.currency;
+          if (data.quantityInStock !== undefined) updateData.quantity_in_stock = data.quantityInStock;
+          if (data.minStockAlert !== undefined) updateData.min_stock_alert = data.minStockAlert;
+          if (data.category !== undefined) updateData.category = data.category;
+          if (data.unit !== undefined) updateData.unit = data.unit;
+          if (data.isActive !== undefined) updateData.is_active = data.isActive;
+          await supabase.from('products').update(updateData).eq('id', id);
+        } catch (e) { await addToSyncQueue('product', 'update', updated); }
+      } else {
+        await addToSyncQueue('product', 'update', updated);
+      }
 
       toast.success('Produit mis à jour');
-      await fetchProducts();
       return true;
     } catch (error) {
       console.error('Error updating product:', error);
@@ -141,15 +165,18 @@ export function useProducts() {
 
   const deleteProduct = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from('products')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', id);
+      await deleteProductOffline(id);
+      setProducts(prev => prev.filter(p => p.id !== id));
 
-      if (error) throw error;
+      if (isOnline && !user?.isOffline) {
+        try {
+          await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+        } catch (e) { await addToSyncQueue('product', 'delete', { id }); }
+      } else {
+        await addToSyncQueue('product', 'delete', { id });
+      }
 
       toast.success('Produit supprimé');
-      await fetchProducts();
       return true;
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -161,28 +188,12 @@ export function useProducts() {
   const adjustStock = async (id: string, quantityChange: number) => {
     const product = products.find(p => p.id === id);
     if (!product) return false;
-
     const newQuantity = product.quantityInStock + quantityChange;
-    if (newQuantity < 0) {
-      toast.error('Stock insuffisant');
-      return false;
-    }
-
+    if (newQuantity < 0) { toast.error('Stock insuffisant'); return false; }
     return updateProduct(id, { quantityInStock: newQuantity });
   };
 
-  const getLowStockProducts = () => {
-    return products.filter(p => p.isActive && p.quantityInStock <= p.minStockAlert);
-  };
+  const getLowStockProducts = () => products.filter(p => p.isActive && p.quantityInStock <= p.minStockAlert);
 
-  return {
-    products,
-    loading,
-    createProduct,
-    updateProduct,
-    deleteProduct,
-    adjustStock,
-    getLowStockProducts,
-    refetch: fetchProducts,
-  };
+  return { products, loading, createProduct, updateProduct, deleteProduct, adjustStock, getLowStockProducts, refetch: fetchProducts };
 }

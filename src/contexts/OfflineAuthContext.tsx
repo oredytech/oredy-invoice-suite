@@ -341,14 +341,9 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
 
     setIsSyncing(true);
     try {
-      // Check if we need to sync
       const needsToSync = await needsSync(user.id);
-      if (!needsToSync) {
-        setIsSyncing(false);
-        return;
-      }
+      if (!needsToSync) { setIsSyncing(false); return; }
 
-      // Get pending sync items
       const pendingItems = await getPendingSyncItems();
 
       for (const item of pendingItems) {
@@ -356,63 +351,40 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
           if (item.type === 'invoice') {
             if (item.action === 'create' || item.action === 'update') {
               await supabase.from('invoices').upsert({
-                id: item.data.id,
-                user_id: user.id,
-                template_id: item.data.templateId,
-                document_type: item.data.documentType,
-                invoice_number: item.data.invoiceNumber,
-                client_name: item.data.clientName,
-                client_website: item.data.clientWebsite,
-                client_tva: item.data.clientTVA,
-                payment_status: item.data.paymentStatus,
-                currency: item.data.currency,
-                invoice_date: item.data.date,
-                payment_method: item.data.paymentMethod,
-                note: item.data.note,
-                total: item.data.total,
+                id: item.data.id, user_id: user.id,
+                template_id: item.data.templateId, document_type: item.data.documentType,
+                invoice_number: item.data.invoiceNumber, client_name: item.data.clientName,
+                client_website: item.data.clientWebsite, client_tva: item.data.clientTVA,
+                payment_status: item.data.paymentStatus, currency: item.data.currency,
+                invoice_date: item.data.date, payment_method: item.data.paymentMethod,
+                note: item.data.note, total: item.data.total,
               });
-
-              // Sync items
               await supabase.from('invoice_items').delete().eq('invoice_id', item.data.id);
               if (item.data.items?.length > 0) {
                 await supabase.from('invoice_items').insert(
                   item.data.items.map((i: any, idx: number) => ({
-                    invoice_id: item.data.id,
-                    designation: i.designation,
-                    description: i.description,
-                    price_ht: i.priceHT,
-                    quantity: i.quantity || 1,
-                    sort_order: idx,
+                    invoice_id: item.data.id, designation: i.designation,
+                    description: i.description, price_ht: i.priceHT,
+                    quantity: i.quantity || 1, sort_order: idx,
                   }))
                 );
               }
             } else if (item.action === 'delete') {
-              await supabase.from('invoices').delete().eq('id', item.data.id);
+              await supabase.from('invoices').update({ deleted_at: new Date().toISOString() }).eq('id', item.data.id);
             }
           } else if (item.type === 'template') {
             if (item.action === 'create' || item.action === 'update') {
               await supabase.from('document_templates').upsert({
-                id: item.data.id,
-                user_id: user.id,
-                name: item.data.name,
-                document_type: item.data.documentType,
-                logo_url: item.data.logoUrl,
-                signature_url: item.data.signatureUrl,
-                primary_color: item.data.primaryColor,
-                secondary_color: item.data.secondaryColor,
-                header_bg_color: item.data.headerBgColor,
-                accent_color: item.data.accentColor,
-                show_curves: item.data.showCurves,
-                show_footer: item.data.showFooter,
-                header_title: item.data.headerTitle,
-                footer_website: item.data.footerWebsite,
-                footer_phone: item.data.footerPhone,
-                footer_email: item.data.footerEmail,
-                custom_number_prefix: item.data.customNumberPrefix,
-                next_invoice_number: item.data.nextInvoiceNumber,
-                logo_size: item.data.logoSize,
-                signature_size: item.data.signatureSize,
-                paper_format: item.data.paperFormat,
+                id: item.data.id, user_id: user.id, name: item.data.name,
+                document_type: item.data.documentType, logo_url: item.data.logoUrl,
+                signature_url: item.data.signatureUrl, primary_color: item.data.primaryColor,
+                secondary_color: item.data.secondaryColor, header_bg_color: item.data.headerBgColor,
+                accent_color: item.data.accentColor, show_curves: item.data.showCurves,
+                show_footer: item.data.showFooter, header_title: item.data.headerTitle,
+                footer_website: item.data.footerWebsite, footer_phone: item.data.footerPhone,
+                footer_email: item.data.footerEmail, custom_number_prefix: item.data.customNumberPrefix,
+                next_invoice_number: item.data.nextInvoiceNumber, logo_size: item.data.logoSize,
+                signature_size: item.data.signatureSize, paper_format: item.data.paperFormat,
                 is_default: item.data.isDefault,
               });
             } else if (item.action === 'delete') {
@@ -420,12 +392,83 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
             }
           } else if (item.type === 'profile') {
             await supabase.from('profiles').upsert({
-              user_id: user.id,
-              company_name: item.data.companyName,
-              company_email: item.data.companyEmail,
-              company_phone: item.data.companyPhone,
+              user_id: user.id, company_name: item.data.companyName,
+              company_email: item.data.companyEmail, company_phone: item.data.companyPhone,
               company_website: item.data.companyWebsite,
-            });
+            }, { onConflict: 'user_id' });
+          } else if (item.type === 'client') {
+            if (item.action === 'delete') {
+              await supabase.from('clients').update({ deleted_at: new Date().toISOString() }).eq('id', item.data.id);
+            } else {
+              await supabase.from('clients').upsert({
+                id: item.data.id, user_id: user.id, name: item.data.name,
+                email: item.data.email, phone: item.data.phone, address: item.data.address,
+                city: item.data.city, country: item.data.country,
+                postal_code: item.data.postalCode, tax_number: item.data.taxNumber,
+                website: item.data.website, notes: item.data.notes,
+              });
+            }
+          } else if (item.type === 'product') {
+            if (item.action === 'delete') {
+              await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', item.data.id);
+            } else {
+              await supabase.from('products').upsert({
+                id: item.data.id, user_id: user.id, name: item.data.name,
+                description: item.data.description, sku: item.data.sku,
+                price: item.data.price, currency: item.data.currency,
+                quantity_in_stock: item.data.quantityInStock, min_stock_alert: item.data.minStockAlert,
+                category: item.data.category, unit: item.data.unit, is_active: item.data.isActive,
+              });
+            }
+          } else if (item.type === 'debt') {
+            if (item.action === 'delete') {
+              await supabase.from('debts').update({ deleted_at: new Date().toISOString() }).eq('id', item.data.id);
+            } else {
+              await supabase.from('debts').upsert({
+                id: item.data.id, user_id: user.id, client_name: item.data.clientName,
+                client_id: item.data.clientId, invoice_id: item.data.invoiceId,
+                total_amount: item.data.totalAmount, paid_amount: item.data.paidAmount,
+                remaining_amount: item.data.remainingAmount, currency: item.data.currency,
+                due_date: item.data.dueDate, status: item.data.status, notes: item.data.notes,
+                client_whatsapp: item.data.clientWhatsapp, client_email: item.data.clientEmail,
+                product_service: item.data.productService,
+              });
+            }
+          } else if (item.type === 'subscription') {
+            if (item.action === 'delete') {
+              await supabase.from('subscriptions').delete().eq('id', item.data.id);
+            } else {
+              await supabase.from('subscriptions').upsert({
+                id: item.data.id, user_id: user.id, client_name: item.data.clientName,
+                client_id: item.data.clientId, service_name: item.data.serviceName,
+                frequency: item.data.frequency, amount: item.data.amount, currency: item.data.currency,
+                start_date: item.data.startDate, next_due_date: item.data.nextDueDate,
+                end_date: item.data.endDate, payment_method: item.data.paymentMethod,
+                is_active: item.data.isActive, auto_renew: item.data.autoRenew,
+                notes: item.data.notes,
+              });
+            }
+          } else if (item.type === 'contract') {
+            if (item.action === 'delete') {
+              await supabase.from('contracts').update({ deleted_at: new Date().toISOString() }).eq('id', item.data.id);
+            } else {
+              await supabase.from('contracts').upsert({
+                id: item.data.id, user_id: user.id, title: item.data.title,
+                content: item.data.content, status: item.data.status, currency: item.data.currency,
+                total_amount: item.data.totalAmount, start_date: item.data.startDate,
+                end_date: item.data.endDate, notes: item.data.notes,
+              });
+            }
+          } else if (item.type === 'subscription_service') {
+            if (item.action === 'delete') {
+              await supabase.from('subscription_services').delete().eq('id', item.data.id);
+            } else {
+              await supabase.from('subscription_services').upsert({
+                id: item.data.id, user_id: user.id, name: item.data.name,
+                description: item.data.description, default_price: item.data.defaultPrice,
+                default_currency: item.data.defaultCurrency, default_frequency: item.data.defaultFrequency,
+              });
+            }
           }
 
           await removePendingSyncItem(item.id);
