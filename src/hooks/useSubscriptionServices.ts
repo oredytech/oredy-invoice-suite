@@ -77,6 +77,25 @@ export function useSubscriptionServices() {
     }
   };
 
+  const updateService = async (id: string, data: { name?: string; description?: string; defaultPrice?: number; defaultCurrency?: string; defaultFrequency?: string }) => {
+    try {
+      const updateData: Record<string, any> = {};
+      if (data.name !== undefined) updateData.name = data.name;
+      if (data.description !== undefined) updateData.description = data.description || null;
+      if (data.defaultPrice !== undefined) updateData.default_price = data.defaultPrice;
+      if (data.defaultCurrency !== undefined) updateData.default_currency = data.defaultCurrency;
+      if (data.defaultFrequency !== undefined) updateData.default_frequency = data.defaultFrequency;
+      
+      const { error } = await supabase.from('subscription_services').update(updateData).eq('id', id);
+      if (error) throw error;
+      toast.success('Service mis à jour');
+      await fetchServices();
+    } catch (e) {
+      console.error('Error updating service:', e);
+      toast.error('Erreur de mise à jour');
+    }
+  };
+
   const deleteService = async (id: string) => {
     try {
       const { error } = await supabase.from('subscription_services').delete().eq('id', id);
@@ -89,5 +108,5 @@ export function useSubscriptionServices() {
     }
   };
 
-  return { services, loading, createService, deleteService, refetch: fetchServices };
+  return { services, loading, createService, updateService, deleteService, refetch: fetchServices };
 }
