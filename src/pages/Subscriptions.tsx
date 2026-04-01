@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
-import { useSubscriptionServices } from '@/hooks/useSubscriptionServices';
+import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { RecurrenceFrequency } from '@/types/invoice';
