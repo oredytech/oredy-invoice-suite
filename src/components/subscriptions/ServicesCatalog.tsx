@@ -119,6 +119,12 @@ export function ServicesCatalog() {
 
   const handleCreate = async () => {
     if (!name.trim()) return;
+    // Duplicate detection
+    const duplicate = services.find(s => s.name.toLowerCase().trim() === name.toLowerCase().trim());
+    if (duplicate) {
+      toast.error(`Le service "${duplicate.name}" existe déjà dans le catalogue`);
+      return;
+    }
     await createService({ name, description, defaultPrice, defaultCurrency, defaultFrequency });
     resetForm(); setShowForm(false);
   };
