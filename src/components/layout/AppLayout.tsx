@@ -16,6 +16,7 @@ const navItems = [
   { path: '/stock', label: 'Stocks', icon: Package },
   { path: '/debts', label: 'Dettes', icon: CreditCard },
   { path: '/contracts', label: 'Contrats', icon: FileSignature },
+  { path: '/reports', label: 'Rapports', icon: BarChart3 },
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
   { path: '/settings', label: 'Paramètres', icon: Settings },
