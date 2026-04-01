@@ -43,6 +43,7 @@ export default function Templates() {
   const { templates, loading, createTemplate, updateTemplate, deleteTemplate } = useOfflineTemplates();
   const { adminTemplates, loading: adminLoading, isAdmin, createAdminTemplate, updateAdminTemplate, deleteAdminTemplate } = useAdminTemplates();
   const { uploadFile, uploading } = useFileUpload();
+  const { profile } = useOfflineProfile();
   const [showEditor, setShowEditor] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<DocumentTemplate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<DocumentTemplate | null>(null);
