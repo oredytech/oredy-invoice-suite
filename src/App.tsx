@@ -22,6 +22,7 @@ import SignContract from "@/pages/SignContract";
 import Debts from "@/pages/Debts";
 import Trash from "@/pages/Trash";
 import NotFound from "@/pages/NotFound";
+import Reports from "@/pages/Reports";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 const queryClient = new QueryClient({
