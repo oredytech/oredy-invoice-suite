@@ -67,6 +67,20 @@ export default function Subscriptions() {
       return;
     }
 
+    // Auto-add new service to catalog if it doesn't exist
+    const existsInCatalog = catalogServices.some(
+      s => s.name.toLowerCase().trim() === serviceName.toLowerCase().trim()
+    );
+    if (!existsInCatalog) {
+      await createService({
+        name: serviceName,
+        description: '',
+        defaultPrice: amount,
+        defaultCurrency: currency,
+        defaultFrequency: frequency,
+      });
+    }
+
     const nextDueDate = calculateDueDate(startDate, frequency);
 
     await createSubscription({
