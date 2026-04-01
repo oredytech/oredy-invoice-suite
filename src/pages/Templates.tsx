@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition, HeaderLayout, HEADER_LAYOUTS } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
