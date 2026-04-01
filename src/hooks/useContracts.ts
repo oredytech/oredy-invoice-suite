@@ -214,11 +214,15 @@ export function useContracts() {
       const { error } = await supabase
         .from('contract_signatories')
         .insert({ contract_id: contractId, name, email, role });
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error adding signatory:', error);
+        toast.error(`Erreur: ${error.message}`);
+        return;
+      }
       toast.success(`${name} ajouté comme signataire`);
     } catch (err) {
       console.error('Error adding signatory:', err);
-      toast.error('Erreur');
+      toast.error('Erreur lors de l\'ajout du signataire');
     }
   };
 
