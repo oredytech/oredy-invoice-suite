@@ -110,8 +110,10 @@ export default function Templates() {
     setPrimaryColor('#10B981'); setSecondaryColor('#0EA5E9');
     setHeaderBgColor('#065F46'); setAccentColor('#059669');
     setShowCurves(true); setShowFooter(true);
-    setFooterWebsite('www.facelect.com'); setFooterPhone('+243 851 006 476');
-    setFooterEmail('contact@facelect.com'); setHeaderTitle('FACELECT');
+    setFooterWebsite(profile?.companyWebsite || '');
+    setFooterPhone(profile?.companyPhone || '');
+    setFooterEmail(profile?.companyEmail || '');
+    setHeaderTitle(profile?.companyName || '');
     setCustomNumberPrefix(''); setNextInvoiceNumber(1);
     setSignatureSize(120); setLogoSize(64);
     setLogoUrl(''); setSignatureUrl(''); setStampUrl(''); setStampSize(80);
