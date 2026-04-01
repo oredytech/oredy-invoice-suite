@@ -1,0 +1,490 @@
+import { useState, useMemo } from 'react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Calendar, Download, FileText, AlertCircle, CheckCircle2, Package } from 'lucide-react';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useDebts } from '@/hooks/useDebts';
+import { useProducts } from '@/hooks/useProducts';
+import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+
+type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
+
+const PERIOD_LABELS: Record<Period, string> = {
+  day: 'Aujourd\'hui',
+  week: 'Cette semaine',
+  month: 'Ce mois',
+  quarter: 'Ce trimestre',
+  year: 'Cette année',
+};
+
+const COLORS = ['#10B981', '#0EA5E9', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6'];
+
+function getStartDate(period: Period): Date {
+  const now = new Date();
+  switch (period) {
+    case 'day':
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    case 'week': {
+      const d = new Date(now);
+      d.setDate(d.getDate() - d.getDay() + 1);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    case 'month':
+      return new Date(now.getFullYear(), now.getMonth(), 1);
+    case 'quarter': {
+      const q = Math.floor(now.getMonth() / 3) * 3;
+      return new Date(now.getFullYear(), q, 1);
+    }
+    case 'year':
+      return new Date(now.getFullYear(), 0, 1);
+  }
+}
+
+export default function Reports() {
+  const [period, setPeriod] = useState<Period>('month');
+  const { invoices } = useOfflineInvoices();
+  const { debts } = useDebts();
+  const { products } = useProducts();
+  const { subscriptions } = useSubscriptions();
+
+  const startDate = useMemo(() => getStartDate(period), [period]);
+
+  const periodInvoices = useMemo(() =>
+    invoices.filter(inv => new Date(inv.date) >= startDate),
+    [invoices, startDate]
+  );
+
+  const periodDebts = useMemo(() =>
+    debts.filter(d => new Date(d.createdAt) >= startDate),
+    [debts, startDate]
+  );
+
+  // Revenue stats
+  const totalRevenue = periodInvoices
+    .filter(i => i.paymentStatus === 'paid')
+    .reduce((sum, i) => sum + i.total, 0);
+
+  const totalUnpaid = periodInvoices
+    .filter(i => i.paymentStatus === 'unpaid')
+    .reduce((sum, i) => sum + i.total, 0);
+
+  const totalInvoiced = periodInvoices.reduce((sum, i) => sum + i.total, 0);
+
+  // Debts stats
+  const totalDebtAmount = periodDebts.reduce((sum, d) => sum + d.totalAmount, 0);
+  const totalDebtPaid = periodDebts.reduce((sum, d) => sum + d.paidAmount, 0);
+  const totalDebtRemaining = periodDebts.reduce((sum, d) => sum + d.remainingAmount, 0);
+
+  // Products/Stock stats
+  const totalStockValue = products.reduce((sum, p) => sum + (p.price * p.quantityInStock), 0);
+  const lowStockProducts = products.filter(p => p.quantityInStock <= p.minStockAlert);
+
+  // Subscription stats
+  const activeSubscriptions = subscriptions.filter(s => s.isActive);
+  const subscriptionRevenue = activeSubscriptions.reduce((sum, s) => sum + s.amount, 0);
+
+  // Document type breakdown
+  const docTypeData = useMemo(() => {
+    const types: Record<string, number> = {};
+    periodInvoices.forEach(inv => {
+      const label = inv.documentType === 'facture' ? 'Factures' :
+        inv.documentType === 'proforma' ? 'Proforma' :
+        inv.documentType === 'recu' ? 'Reçus' :
+        inv.documentType === 'devis' ? 'Devis' : inv.documentType;
+      types[label] = (types[label] || 0) + 1;
+    });
+    return Object.entries(types).map(([name, value]) => ({ name, value }));
+  }, [periodInvoices]);
+
+  // Payment status breakdown
+  const paymentData = [
+    { name: 'Payé', value: periodInvoices.filter(i => i.paymentStatus === 'paid').length, color: '#10B981' },
+    { name: 'Impayé', value: periodInvoices.filter(i => i.paymentStatus === 'unpaid').length, color: '#F59E0B' },
+  ].filter(d => d.value > 0);
+
+  // Debt status breakdown
+  const debtStatusData = [
+    { name: 'Payées', value: periodDebts.filter(d => d.status === 'paid').length, color: '#10B981' },
+    { name: 'En attente', value: periodDebts.filter(d => d.status === 'pending').length, color: '#F59E0B' },
+    { name: 'En retard', value: periodDebts.filter(d => d.status === 'overdue').length, color: '#EF4444' },
+  ].filter(d => d.value > 0);
+
+  const handleExport = () => {
+    const report = {
+      periode: PERIOD_LABELS[period],
+      dateGeneration: new Date().toISOString(),
+      resume: {
+        totalFacture: totalInvoiced,
+        totalPaye: totalRevenue,
+        totalImpaye: totalUnpaid,
+        nombreDocuments: periodInvoices.length,
+      },
+      dettes: {
+        total: totalDebtAmount,
+        paye: totalDebtPaid,
+        restant: totalDebtRemaining,
+        nombre: periodDebts.length,
+      },
+      stock: {
+        valeurTotale: totalStockValue,
+        produitsBas: lowStockProducts.length,
+        totalProduits: products.length,
+      },
+      abonnements: {
+        actifs: activeSubscriptions.length,
+        revenuRecurrent: subscriptionRevenue,
+      },
+    };
+
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rapport-${period}-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-foreground">Rapports</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Inventaire et rapport périodique de votre activité</p>
+        </div>
+        <div className="flex gap-3">
+          <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
+            <SelectTrigger className="w-[180px]">
+              <Calendar className="w-4 h-4 mr-2" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.entries(PERIOD_LABELS).map(([k, v]) => (
+                <SelectItem key={k} value={k}>{v}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" onClick={handleExport} className="gap-2">
+            <Download className="w-4 h-4" /> Exporter
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-0 shadow-md bg-gradient-to-br from-primary/10 to-primary/5">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingUp className="w-4 h-4 text-primary" />
+              <span className="text-xs text-muted-foreground">Entrées (payé)</span>
+            </div>
+            <p className="text-2xl font-bold text-foreground">{totalRevenue.toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">USD</p>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500/10 to-amber-500/5">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <AlertCircle className="w-4 h-4 text-amber-600" />
+              <span className="text-xs text-muted-foreground">Impayés</span>
+            </div>
+            <p className="text-2xl font-bold text-foreground">{totalUnpaid.toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">USD</p>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-md bg-gradient-to-br from-destructive/10 to-destructive/5">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <TrendingDown className="w-4 h-4 text-destructive" />
+              <span className="text-xs text-muted-foreground">Dettes restantes</span>
+            </div>
+            <p className="text-2xl font-bold text-foreground">{totalDebtRemaining.toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">USD</p>
+          </CardContent>
+        </Card>
+        <Card className="border-0 shadow-md bg-gradient-to-br from-secondary/10 to-secondary/5">
+          <CardContent className="p-4">
+            <div className="flex items-center gap-2 mb-2">
+              <Package className="w-4 h-4 text-secondary" />
+              <span className="text-xs text-muted-foreground">Valeur du stock</span>
+            </div>
+            <p className="text-2xl font-bold text-foreground">{totalStockValue.toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">USD</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Tabs for different reports */}
+      <Tabs defaultValue="sales" className="space-y-4">
+        <TabsList className="grid w-full grid-cols-4 max-w-lg">
+          <TabsTrigger value="sales">Ventes</TabsTrigger>
+          <TabsTrigger value="debts">Dettes</TabsTrigger>
+          <TabsTrigger value="stock">Stock</TabsTrigger>
+          <TabsTrigger value="subscriptions">Abonnements</TabsTrigger>
+        </TabsList>
+
+        {/* Sales Tab */}
+        <TabsContent value="sales">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-primary" />
+                  Documents par type
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {docTypeData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie data={docTypeData} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={4} dataKey="value"
+                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                        {docTypeData.map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} />))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-center text-muted-foreground py-12">Aucun document pour cette période</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-primary" />
+                  Statut des paiements
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {paymentData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <BarChart data={paymentData}>
+                      <XAxis dataKey="name" />
+                      <YAxis />
+                      <Tooltip />
+                      <Bar dataKey="value" name="Documents" radius={[8, 8, 0, 0]}>
+                        {paymentData.map((entry, i) => (<Cell key={i} fill={entry.color} />))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-center text-muted-foreground py-12">Aucun paiement pour cette période</p>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Summary */}
+            <Card className="border-0 shadow-lg lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-lg">Résumé des ventes — {PERIOD_LABELS[period]}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="p-4 rounded-xl bg-muted/30">
+                    <p className="text-sm text-muted-foreground">Documents créés</p>
+                    <p className="text-2xl font-bold">{periodInvoices.length}</p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-muted/30">
+                    <p className="text-sm text-muted-foreground">Total facturé</p>
+                    <p className="text-2xl font-bold">{totalInvoiced.toLocaleString()} USD</p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-primary/10">
+                    <p className="text-sm text-muted-foreground">Payé</p>
+                    <p className="text-2xl font-bold text-primary">{totalRevenue.toLocaleString()} USD</p>
+                  </div>
+                  <div className="p-4 rounded-xl bg-amber-500/10">
+                    <p className="text-sm text-muted-foreground">Impayé</p>
+                    <p className="text-2xl font-bold text-amber-600">{totalUnpaid.toLocaleString()} USD</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Debts Tab */}
+        <TabsContent value="debts">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg">Statut des dettes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {debtStatusData.length > 0 ? (
+                  <ResponsiveContainer width="100%" height={250}>
+                    <PieChart>
+                      <Pie data={debtStatusData} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={4} dataKey="value"
+                        label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
+                        {debtStatusData.map((entry, i) => (<Cell key={i} fill={entry.color} />))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <p className="text-center text-muted-foreground py-12">Aucune dette pour cette période</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg">Résumé des dettes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
+                    <span className="text-muted-foreground">Total dettes</span>
+                    <span className="font-bold">{totalDebtAmount.toLocaleString()} USD</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
+                    <span className="text-muted-foreground">Montant payé</span>
+                    <span className="font-bold text-primary">{totalDebtPaid.toLocaleString()} USD</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
+                    <span className="text-muted-foreground">Restant à payer</span>
+                    <span className="font-bold text-destructive">{totalDebtRemaining.toLocaleString()} USD</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
+                    <span className="text-muted-foreground">Nombre de dettes</span>
+                    <span className="font-bold">{periodDebts.length}</span>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Stock Tab */}
+        <TabsContent value="stock">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Package className="w-5 h-5" />
+                  Inventaire
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
+                    <span className="text-muted-foreground">Total produits</span>
+                    <span className="font-bold">{products.length}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
+                    <span className="text-muted-foreground">Valeur totale du stock</span>
+                    <span className="font-bold">{totalStockValue.toLocaleString()} USD</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-destructive/10 flex justify-between items-center">
+                    <span className="text-muted-foreground">Produits en stock bas</span>
+                    <Badge variant={lowStockProducts.length > 0 ? 'destructive' : 'secondary'}>
+                      {lowStockProducts.length}
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {lowStockProducts.length > 0 && (
+              <Card className="border-0 shadow-lg">
+                <CardHeader>
+                  <CardTitle className="text-lg flex items-center gap-2 text-destructive">
+                    <AlertCircle className="w-5 h-5" />
+                    Alertes de stock
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {lowStockProducts.map(p => (
+                      <div key={p.id} className="p-3 rounded-xl bg-destructive/5 border border-destructive/20 flex justify-between items-center">
+                        <div>
+                          <p className="font-medium text-sm">{p.name}</p>
+                          <p className="text-xs text-muted-foreground">{p.category || 'Sans catégorie'}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-destructive">{p.quantityInStock} {p.unit}</p>
+                          <p className="text-xs text-muted-foreground">Min: {p.minStockAlert}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </TabsContent>
+
+        {/* Subscriptions Tab */}
+        <TabsContent value="subscriptions">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg">Résumé des abonnements</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
+                    <span className="text-muted-foreground">Abonnements actifs</span>
+                    <span className="font-bold">{activeSubscriptions.length}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
+                    <span className="text-muted-foreground">Revenu récurrent</span>
+                    <span className="font-bold">{subscriptionRevenue.toLocaleString()} USD</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-amber-500/10 flex justify-between">
+                    <span className="text-muted-foreground">Échéances à venir (7j)</span>
+                    <span className="font-bold">
+                      {subscriptions.filter(s => {
+                        const days = Math.ceil((new Date(s.nextDueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                        return s.isActive && days >= 0 && days <= 7;
+                      }).length}
+                    </span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
+                    <span className="text-muted-foreground">En retard</span>
+                    <Badge variant="destructive">
+                      {subscriptions.filter(s => {
+                        const days = Math.ceil((new Date(s.nextDueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+                        return s.isActive && days < 0;
+                      }).length}
+                    </Badge>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-lg">
+              <CardHeader>
+                <CardTitle className="text-lg">Bilan entrées/sorties</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div className="p-5 rounded-xl bg-primary/10">
+                    <p className="text-sm text-muted-foreground mb-1">Total des entrées</p>
+                    <p className="text-3xl font-bold text-primary">
+                      {(totalRevenue + totalDebtPaid).toLocaleString()} USD
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Ventes payées + Dettes récupérées</p>
+                  </div>
+                  <div className="p-5 rounded-xl bg-destructive/10">
+                    <p className="text-sm text-muted-foreground mb-1">Total des sorties / impayés</p>
+                    <p className="text-3xl font-bold text-destructive">
+                      {(totalUnpaid + totalDebtRemaining).toLocaleString()} USD
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">Factures impayées + Dettes restantes</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
