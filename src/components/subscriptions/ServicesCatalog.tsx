@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, Trash2, Edit2, BookOpen } from 'lucide-react';
+import { toast } from 'sonner';
 import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -119,6 +120,12 @@ export function ServicesCatalog() {
 
   const handleCreate = async () => {
     if (!name.trim()) return;
+    // Duplicate detection
+    const duplicate = services.find(s => s.name.toLowerCase().trim() === name.toLowerCase().trim());
+    if (duplicate) {
+      toast.error(`Le service "${duplicate.name}" existe déjà dans le catalogue`);
+      return;
+    }
     await createService({ name, description, defaultPrice, defaultCurrency, defaultFrequency });
     resetForm(); setShowForm(false);
   };

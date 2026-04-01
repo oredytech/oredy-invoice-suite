@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition, HeaderLayout, HEADER_LAYOUTS } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -42,6 +43,7 @@ export default function Templates() {
   const { templates, loading, createTemplate, updateTemplate, deleteTemplate } = useOfflineTemplates();
   const { adminTemplates, loading: adminLoading, isAdmin, createAdminTemplate, updateAdminTemplate, deleteAdminTemplate } = useAdminTemplates();
   const { uploadFile, uploading } = useFileUpload();
+  const { profile } = useOfflineProfile();
   const [showEditor, setShowEditor] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<DocumentTemplate | null>(null);
   const [previewTemplate, setPreviewTemplate] = useState<DocumentTemplate | null>(null);
@@ -108,8 +110,10 @@ export default function Templates() {
     setPrimaryColor('#10B981'); setSecondaryColor('#0EA5E9');
     setHeaderBgColor('#065F46'); setAccentColor('#059669');
     setShowCurves(true); setShowFooter(true);
-    setFooterWebsite('www.facelect.com'); setFooterPhone('+243 851 006 476');
-    setFooterEmail('contact@facelect.com'); setHeaderTitle('FACELECT');
+    setFooterWebsite(profile?.companyWebsite || '');
+    setFooterPhone(profile?.companyPhone || '');
+    setFooterEmail(profile?.companyEmail || '');
+    setHeaderTitle(profile?.companyName || '');
     setCustomNumberPrefix(''); setNextInvoiceNumber(1);
     setSignatureSize(120); setLogoSize(64);
     setLogoUrl(''); setSignatureUrl(''); setStampUrl(''); setStampSize(80);

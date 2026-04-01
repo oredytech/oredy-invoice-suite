@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
-import { useSubscriptionServices } from '@/hooks/useSubscriptionServices';
+import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { RecurrenceFrequency } from '@/types/invoice';
@@ -39,7 +39,7 @@ export default function Subscriptions() {
     subscriptions, loading, createSubscription, deleteSubscription, toggleActive,
     getUniqueServices, getSubscriptionsForClient,
   } = useSubscriptions();
-  const { services: catalogServices } = useSubscriptionServices();
+  const { services: catalogServices, createService } = useSubscriptionServices();
   const { clients } = useClients();
   const { profile } = useOfflineProfile();
 
@@ -65,6 +65,20 @@ export default function Subscriptions() {
     if (!clientName || !serviceName) {
       toast.error('Remplissez les champs obligatoires');
       return;
+    }
+
+    // Auto-add new service to catalog if it doesn't exist
+    const existsInCatalog = catalogServices.some(
+      s => s.name.toLowerCase().trim() === serviceName.toLowerCase().trim()
+    );
+    if (!existsInCatalog) {
+      await createService({
+        name: serviceName,
+        description: '',
+        defaultPrice: amount,
+        defaultCurrency: currency,
+        defaultFrequency: frequency,
+      });
     }
 
     const nextDueDate = calculateDueDate(startDate, frequency);
@@ -331,28 +345,39 @@ export default function Subscriptions() {
 
             <div className="space-y-2">
               <Label>Service *</Label>
-              {catalogServices.length > 0 ? (
-                <Select
+              <Select
+                value={serviceName}
+                onValueChange={(v) => {
+                  if (v === '__new__') {
+                    setServiceName('');
+                    return;
+                  }
+                  setServiceName(v);
+                  const svc = catalogServices.find(s => s.name === v);
+                  if (svc) {
+                    setAmount(svc.defaultPrice);
+                    setCurrency(svc.defaultCurrency);
+                    setFrequency(svc.defaultFrequency as RecurrenceFrequency);
+                  }
+                }}
+              >
+                <SelectTrigger><SelectValue placeholder="Sélectionner un service..." /></SelectTrigger>
+                <SelectContent>
+                  {catalogServices.map(s => (
+                    <SelectItem key={s.id} value={s.name}>{s.name} — {s.defaultPrice} {s.defaultCurrency}</SelectItem>
+                  ))}
+                  <SelectItem value="__new__" className="text-primary font-medium">
+                    + Ajouter un nouveau service
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              {(!serviceName || serviceName === '') && (
+                <Input
                   value={serviceName}
-                  onValueChange={(v) => {
-                    setServiceName(v);
-                    const svc = catalogServices.find(s => s.name === v);
-                    if (svc) {
-                      setAmount(svc.defaultPrice);
-                      setCurrency(svc.defaultCurrency);
-                      setFrequency(svc.defaultFrequency as RecurrenceFrequency);
-                    }
-                  }}
-                >
-                  <SelectTrigger><SelectValue placeholder="Sélectionner un service..." /></SelectTrigger>
-                  <SelectContent>
-                    {catalogServices.map(s => (
-                      <SelectItem key={s.id} value={s.name}>{s.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input value={serviceName} onChange={(e) => setServiceName(e.target.value)} placeholder="Ex: Hébergement web, Maintenance..." />
+                  onChange={(e) => setServiceName(e.target.value)}
+                  placeholder="Nom du nouveau service..."
+                  className="mt-2"
+                />
               )}
             </div>
 

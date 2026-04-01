@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2 } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3 } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -16,6 +16,7 @@ const navItems = [
   { path: '/stock', label: 'Stocks', icon: Package },
   { path: '/debts', label: 'Dettes', icon: CreditCard },
   { path: '/contracts', label: 'Contrats', icon: FileSignature },
+  { path: '/reports', label: 'Rapports', icon: BarChart3 },
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
   { path: '/settings', label: 'Paramètres', icon: Settings },

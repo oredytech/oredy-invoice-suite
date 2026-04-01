@@ -139,11 +139,14 @@ export const useOfflineTemplates = () => {
         setTemplates(localTemplates);
       }
 
-      // If online, sync with cloud
+      // If online, sync with cloud (merge, don't replace)
       if (isOnline && !user.isOffline) {
         try {
           const cloudTemplates = await fetchFromCloud();
-          setTemplates(cloudTemplates);
+          // Merge: keep local templates that aren't in cloud (pending sync)
+          const cloudIds = new Set(cloudTemplates.map(t => t.id));
+          const pendingLocal = localTemplates.filter(t => !cloudIds.has(t.id));
+          setTemplates([...pendingLocal, ...cloudTemplates]);
         } catch (error) {
           console.log('Using local templates due to cloud error');
         }

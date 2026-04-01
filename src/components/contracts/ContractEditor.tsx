@@ -56,10 +56,14 @@ export default function ContractEditor({ contract, onBack, onUpdate }: ContractE
 
   const handleAddSignatory = async () => {
     if (!sigName.trim() || !sigEmail.trim()) return;
-    await addSignatory(contract.id, sigName, sigEmail, sigRole);
-    setSigName(''); setSigEmail(''); setSigRole('Signataire');
-    setShowAddSignatory(false);
-    loadSignatories();
+    try {
+      await addSignatory(contract.id, sigName, sigEmail, sigRole);
+      setSigName(''); setSigEmail(''); setSigRole('Signataire');
+      setShowAddSignatory(false);
+      await loadSignatories();
+    } catch (err) {
+      console.error('Error adding signatory:', err);
+    }
   };
 
   const handleRemoveSignatory = async (id: string) => {
