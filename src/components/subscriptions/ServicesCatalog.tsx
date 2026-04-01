@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus, Trash2, Edit2, BookOpen } from 'lucide-react';
+import { toast } from 'sonner';
 import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
