@@ -172,6 +172,16 @@ function App() {
                 }
               />
               <Route
+                path="/team"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout>
+                      <Team />
+                    </AppLayout>
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/settings"
                 element={
                   <ProtectedRoute>
