@@ -785,11 +785,66 @@ export type Database = {
           },
         ]
       }
+      team_members: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          id: string
+          invited_at: string
+          is_active: boolean
+          member_email: string
+          member_user_id: string | null
+          owner_id: string
+          permissions: Json
+          role: string
+          updated_at: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          id?: string
+          invited_at?: string
+          is_active?: boolean
+          member_email: string
+          member_user_id?: string | null
+          owner_id: string
+          permissions?: Json
+          role?: string
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          id?: string
+          invited_at?: string
+          is_active?: boolean
+          member_email?: string
+          member_user_id?: string | null
+          owner_id?: string
+          permissions?: Json
+          role?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      get_team_permission: {
+        Args: { _feature: string; _owner_id: string; _user_id: string }
+        Returns: string
+      }
+      has_team_access: {
+        Args: {
+          _feature: string
+          _min_level?: string
+          _owner_id: string
+          _user_id: string
+        }
+        Returns: boolean
+      }
       is_contract_owner: {
         Args: { _contract_id: string; _user_id: string }
         Returns: boolean
