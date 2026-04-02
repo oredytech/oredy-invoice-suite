@@ -20,6 +20,7 @@ const navItems = [
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
   { path: '/settings', label: 'Paramètres', icon: Settings },
+  { path: '/team', label: 'Équipe', icon: UsersRound },
   { path: '/trash', label: 'Corbeille', icon: Trash2 },
 ];
 
