@@ -64,7 +64,7 @@ export function InstallPrompt() {
           <Download className="w-6 h-6 text-primary" />
         </div>
         <div className="flex-1">
-          <h3 className="font-semibold text-sm">Installer Oredy Invoice</h3>
+          <h3 className="font-semibold text-sm">Installer FACELECT</h3>
           <p className="text-xs text-muted-foreground mt-1">
             Accédez à l'app hors ligne et recevez vos données automatiquement synchronisées.
           </p>
