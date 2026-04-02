@@ -127,48 +127,9 @@ export default function ContractEditor({ contract, onBack, onUpdate }: ContractE
               <CardTitle className="text-lg">Contenu du contrat</CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
-              <Textarea
-                value={content}
-                onChange={(e) => handleContentChange(e.target.value)}
-                placeholder={`CONTRAT DE PRESTATION DE SERVICES
-
-Entre les soussignés :
-
-1. [Nom de la première partie], ci-après dénommé "le Prestataire"
-   Adresse : ...
-   
-2. [Nom de la deuxième partie], ci-après dénommé "le Client"
-   Adresse : ...
-
-Il a été convenu ce qui suit :
-
-ARTICLE 1 – OBJET DU CONTRAT
-Le présent contrat a pour objet de définir les conditions dans lesquelles le Prestataire fournira les services suivants au Client :
-- ...
-
-ARTICLE 2 – DURÉE
-Le présent contrat prend effet à compter du ... pour une durée de ...
-
-ARTICLE 3 – RÉMUNÉRATION
-En contrepartie des services fournis, le Client versera au Prestataire la somme de ...
-
-ARTICLE 4 – OBLIGATIONS DES PARTIES
-4.1 Le Prestataire s'engage à :
-- ...
-
-4.2 Le Client s'engage à :
-- ...
-
-ARTICLE 5 – RÉSILIATION
-...
-
-ARTICLE 6 – DROIT APPLICABLE
-Le présent contrat est soumis au droit de ...
-
-Fait à ..., le ...
-
-Signatures des parties :`}
-                className="min-h-[500px] font-mono text-sm leading-relaxed resize-y"
+              <RichTextEditor
+                content={content}
+                onChange={handleContentChange}
               />
             </CardContent>
           </Card>
