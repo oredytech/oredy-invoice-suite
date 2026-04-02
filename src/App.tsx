@@ -23,6 +23,7 @@ import Debts from "@/pages/Debts";
 import Trash from "@/pages/Trash";
 import NotFound from "@/pages/NotFound";
 import Reports from "@/pages/Reports";
+import Team from "@/pages/Team";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 const queryClient = new QueryClient({
