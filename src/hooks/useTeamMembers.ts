@@ -1,0 +1,166 @@
+import { useState, useEffect, useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { toast } from 'sonner';
+
+export interface TeamMember {
+  id: string;
+  ownerId: string;
+  memberEmail: string;
+  memberUserId: string | null;
+  role: string;
+  permissions: Record<string, string>;
+  isActive: boolean;
+  invitedAt: string;
+  acceptedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const FEATURES = [
+  { key: 'clients', label: 'Clients', icon: '👥' },
+  { key: 'products', label: 'Produits & Stock', icon: '📦' },
+  { key: 'invoices', label: 'Factures & Documents', icon: '📄' },
+  { key: 'templates', label: 'Modèles', icon: '🎨' },
+  { key: 'contracts', label: 'Contrats', icon: '📝' },
+  { key: 'debts', label: 'Dettes & Créances', icon: '💰' },
+  { key: 'subscriptions', label: 'Abonnements', icon: '🔄' },
+  { key: 'services', label: 'Catalogue Services', icon: '🛠️' },
+  { key: 'reports', label: 'Rapports', icon: '📊' },
+  { key: 'stock', label: 'Stock', icon: '📋' },
+  { key: 'settings', label: 'Paramètres', icon: '⚙️' },
+] as const;
+
+export const PERMISSION_LEVELS = [
+  { value: 'none', label: 'Aucun accès', color: 'text-destructive' },
+  { value: 'read', label: 'Lecture seule', color: 'text-amber-600' },
+  { value: 'write', label: 'Lecture & Modification', color: 'text-green-600' },
+] as const;
+
+const DEFAULT_PERMISSIONS: Record<string, string> = {
+  clients: 'read', products: 'read', invoices: 'read', templates: 'none',
+  contracts: 'read', debts: 'read', subscriptions: 'read', reports: 'read',
+  settings: 'none', stock: 'read', services: 'read',
+};
+
+function mapMember(row: any): TeamMember {
+  return {
+    id: row.id,
+    ownerId: row.owner_id,
+    memberEmail: row.member_email,
+    memberUserId: row.member_user_id,
+    role: row.role,
+    permissions: row.permissions || DEFAULT_PERMISSIONS,
+    isActive: row.is_active,
+    invitedAt: row.invited_at,
+    acceptedAt: row.accepted_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+export function useTeamMembers() {
+  const { user, isOnline } = useOfflineAuth();
+  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [myMemberships, setMyMemberships] = useState<TeamMember[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const fetchMembers = useCallback(async () => {
+    if (!user || !isOnline || user.isOffline) { setLoading(false); return; }
+    try {
+      // Fetch team members I own
+      const { data: owned } = await supabase
+        .from('team_members')
+        .select('*')
+        .eq('owner_id', user.id)
+        .order('created_at', { ascending: false });
+      setMembers((owned || []).map(mapMember));
+
+      // Fetch teams I belong to
+      const { data: memberships } = await supabase
+        .from('team_members')
+        .select('*')
+        .eq('member_email', user.email || '')
+        .eq('is_active', true);
+      setMyMemberships((memberships || []).map(mapMember));
+    } catch (err) {
+      console.error('Error fetching team:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [user, isOnline]);
+
+  useEffect(() => { fetchMembers(); }, [fetchMembers]);
+
+  const addMember = async (email: string, role: string = 'viewer', permissions?: Record<string, string>) => {
+    if (!user || !isOnline) { toast.error('Connexion requise'); return; }
+    if (email === user.email) { toast.error('Vous ne pouvez pas vous ajouter vous-même'); return; }
+    
+    try {
+      const { error } = await supabase.from('team_members').insert({
+        owner_id: user.id,
+        member_email: email,
+        role,
+        permissions: permissions || DEFAULT_PERMISSIONS,
+      });
+      if (error) {
+        if (error.code === '23505') toast.error('Ce membre existe déjà dans votre équipe');
+        else throw error;
+        return;
+      }
+      toast.success(`${email} ajouté à l'équipe`);
+      await fetchMembers();
+    } catch (err) {
+      console.error('Error adding member:', err);
+      toast.error("Erreur lors de l'ajout du membre");
+    }
+  };
+
+  const updateMember = async (id: string, data: { role?: string; permissions?: Record<string, string>; isActive?: boolean }) => {
+    if (!user || !isOnline) return;
+    try {
+      const updateData: any = {};
+      if (data.role !== undefined) updateData.role = data.role;
+      if (data.permissions !== undefined) updateData.permissions = data.permissions;
+      if (data.isActive !== undefined) updateData.is_active = data.isActive;
+      
+      const { error } = await supabase.from('team_members').update(updateData).eq('id', id);
+      if (error) throw error;
+      toast.success('Membre mis à jour');
+      await fetchMembers();
+    } catch (err) {
+      console.error('Error updating member:', err);
+      toast.error('Erreur lors de la mise à jour');
+    }
+  };
+
+  const removeMember = async (id: string) => {
+    if (!user || !isOnline) return;
+    try {
+      const { error } = await supabase.from('team_members').delete().eq('id', id);
+      if (error) throw error;
+      toast.success('Membre retiré');
+      await fetchMembers();
+    } catch (err) {
+      console.error('Error removing member:', err);
+      toast.error('Erreur lors de la suppression');
+    }
+  };
+
+  // Check if current user has permission for a feature
+  const hasPermission = (feature: string, level: 'read' | 'write' = 'read'): boolean => {
+    if (!user) return false;
+    // Owner always has full access
+    if (myMemberships.length === 0 && members.length >= 0) return true;
+    
+    // Check memberships
+    for (const m of myMemberships) {
+      const perm = m.permissions[feature];
+      if (level === 'read' && (perm === 'read' || perm === 'write')) return true;
+      if (level === 'write' && perm === 'write') return true;
+    }
+    return true; // Default: owner of their own data
+  };
+
+  return { members, myMemberships, loading, addMember, updateMember, removeMember, hasPermission, refetch: fetchMembers };
+}
