@@ -150,6 +150,7 @@ export function useOfflineProfile() {
         companyCity: updates.companyCity ?? profile?.companyCity ?? null,
         companyCountry: updates.companyCountry ?? profile?.companyCountry ?? null,
         companyPostalCode: updates.companyPostalCode ?? profile?.companyPostalCode ?? null,
+        sector: (updates as any).sector ?? profile?.sector ?? null,
       });
 
       if (isOnline && !user.isOffline) {
