@@ -137,15 +137,20 @@ export default function TeamManager() {
                       <p className="font-medium">{member.memberEmail}</p>
                       <div className="flex items-center gap-2 mt-1">
                         {roleBadge(member.role)}
-                        {member.isActive ? (
-                          <Badge className="bg-green-500/20 text-green-700 border-0 text-xs">Actif</Badge>
+                        {member.invitationAccepted ? (
+                          <Badge className="bg-primary/20 text-primary border-0 text-xs">Accepté</Badge>
                         ) : (
-                          <Badge className="bg-gray-500/20 text-gray-500 border-0 text-xs">Inactif</Badge>
+                          <Badge className="bg-amber-500/20 text-amber-700 border-0 text-xs">En attente</Badge>
                         )}
                       </div>
                     </div>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-1">
+                    {!member.invitationAccepted && (
+                      <Button variant="ghost" size="sm" title="Copier le lien d'invitation" onClick={() => copyInvitationLink(member)}>
+                        <LinkIcon className="w-4 h-4" />
+                      </Button>
+                    )}
                     <Button variant="ghost" size="sm" onClick={() => setEditMember({ ...member })}>
                       <Edit className="w-4 h-4" />
                     </Button>
