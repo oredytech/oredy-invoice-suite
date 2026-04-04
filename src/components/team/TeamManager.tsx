@@ -30,6 +30,17 @@ export default function TeamManager() {
     setShowAdd(false);
   };
 
+  const copyInvitationLink = (member: TeamMember) => {
+    const token = (member as any).invitationToken || '';
+    if (!token) {
+      toast.error('Pas de lien d\'invitation disponible');
+      return;
+    }
+    const link = `${window.location.origin}/accept-invitation?token=${token}`;
+    navigator.clipboard.writeText(link);
+    toast.success('Lien d\'invitation copié !');
+  };
+
   const handleUpdatePermissions = async () => {
     if (!editMember) return;
     await updateMember(editMember.id, { role: editMember.role, permissions: editMember.permissions });
