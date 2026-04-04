@@ -47,14 +47,17 @@ export default function Signup() {
     setLoading(true);
 
     try {
-      const { error, data } = await signUp(email, password);
+      const { error } = await signUp(email, password);
 
       if (error) {
         toast.error(error.message || "Erreur lors de l'inscription");
       } else {
         // Save sector to profile after signup
-        if (data?.user && isOnline) {
-          await supabase.from('profiles').update({ sector }).eq('user_id', data.user.id);
+        if (isOnline) {
+          const { data: { user: newUser } } = await supabase.auth.getUser();
+          if (newUser) {
+            await supabase.from('profiles').update({ sector }).eq('user_id', newUser.id);
+          }
         }
         toast.success(isOnline ? 'Compte créé avec succès !' : 'Compte créé en mode hors ligne !');
         navigate('/');
