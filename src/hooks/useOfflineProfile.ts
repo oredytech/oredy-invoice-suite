@@ -54,6 +54,7 @@ export function useOfflineProfile() {
           companyCity: data.company_city,
           companyCountry: data.company_country,
           companyPostalCode: data.company_postal_code,
+          sector: (data as any).sector || null,
         };
 
         await saveProfileOffline({
