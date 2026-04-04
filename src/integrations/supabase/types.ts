@@ -589,6 +589,7 @@ export type Database = {
           company_website: string | null
           created_at: string
           id: string
+          sector: string | null
           updated_at: string
           user_id: string
         }
@@ -603,6 +604,7 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           id?: string
+          sector?: string | null
           updated_at?: string
           user_id: string
         }
@@ -617,6 +619,7 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           id?: string
+          sector?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -790,6 +793,8 @@ export type Database = {
           accepted_at: string | null
           created_at: string
           id: string
+          invitation_accepted: boolean | null
+          invitation_token: string | null
           invited_at: string
           is_active: boolean
           member_email: string
@@ -803,6 +808,8 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           id?: string
+          invitation_accepted?: boolean | null
+          invitation_token?: string | null
           invited_at?: string
           is_active?: boolean
           member_email: string
@@ -816,6 +823,8 @@ export type Database = {
           accepted_at?: string | null
           created_at?: string
           id?: string
+          invitation_accepted?: boolean | null
+          invitation_token?: string | null
           invited_at?: string
           is_active?: boolean
           member_email?: string

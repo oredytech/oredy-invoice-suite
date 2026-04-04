@@ -20,6 +20,7 @@ export interface Profile {
   companyCity: string | null;
   companyCountry: string | null;
   companyPostalCode: string | null;
+  sector: string | null;
 }
 
 export function useOfflineProfile() {
@@ -53,6 +54,7 @@ export function useOfflineProfile() {
           companyCity: data.company_city,
           companyCountry: data.company_country,
           companyPostalCode: data.company_postal_code,
+          sector: (data as any).sector || null,
         };
 
         await saveProfileOffline({
@@ -98,6 +100,7 @@ export function useOfflineProfile() {
           companyCity: null,
           companyCountry: null,
           companyPostalCode: null,
+          sector: null,
         });
       }
 
@@ -147,6 +150,7 @@ export function useOfflineProfile() {
         companyCity: updates.companyCity ?? profile?.companyCity ?? null,
         companyCountry: updates.companyCountry ?? profile?.companyCountry ?? null,
         companyPostalCode: updates.companyPostalCode ?? profile?.companyPostalCode ?? null,
+        sector: (updates as any).sector ?? profile?.sector ?? null,
       });
 
       if (isOnline && !user.isOffline) {

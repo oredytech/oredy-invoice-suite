@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { OfflineAuthProvider } from "@/contexts/OfflineAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import FeatureGuard from "@/components/auth/FeatureGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
@@ -24,13 +25,14 @@ import Trash from "@/pages/Trash";
 import NotFound from "@/pages/NotFound";
 import Reports from "@/pages/Reports";
 import Team from "@/pages/Team";
+import AcceptInvitation from "@/pages/AcceptInvitation";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
-      staleTime: 1000 * 60 * 5, // 5 minutes
+      staleTime: 1000 * 60 * 5,
       networkMode: 'offlineFirst',
     },
     mutations: {
@@ -38,6 +40,16 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function ProtectedPage({ children, feature }: { children: React.ReactNode; feature?: string }) {
+  return (
+    <ProtectedRoute>
+      <AppLayout>
+        {feature ? <FeatureGuard feature={feature}>{children}</FeatureGuard> : children}
+      </AppLayout>
+    </ProtectedRoute>
+  );
+}
 
 function App() {
   return (
@@ -50,147 +62,24 @@ function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
-              <Route
-                path="/"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Dashboard />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/create"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <CreateInvoice />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/history"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <History />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/edit/:id"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <EditInvoice />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/templates"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Templates />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/clients"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Clients />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/subscriptions"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Subscriptions />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/stock"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Stock />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/contracts"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Contracts />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/debts"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Debts />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/trash"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Trash />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
-              <Route
-                path="/reports"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Reports />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/team"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Team />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedRoute>
-                    <AppLayout>
-                      <Settings />
-                    </AppLayout>
-                  </ProtectedRoute>
-                }
-              />
+
+              <Route path="/" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
+              <Route path="/create" element={<ProtectedPage feature="invoices"><CreateInvoice /></ProtectedPage>} />
+              <Route path="/edit/:id" element={<ProtectedPage feature="invoices"><EditInvoice /></ProtectedPage>} />
+              <Route path="/history" element={<ProtectedPage feature="invoices"><History /></ProtectedPage>} />
+              <Route path="/clients" element={<ProtectedPage feature="clients"><Clients /></ProtectedPage>} />
+              <Route path="/subscriptions" element={<ProtectedPage feature="subscriptions"><Subscriptions /></ProtectedPage>} />
+              <Route path="/stock" element={<ProtectedPage feature="stock"><Stock /></ProtectedPage>} />
+              <Route path="/contracts" element={<ProtectedPage feature="contracts"><Contracts /></ProtectedPage>} />
+              <Route path="/debts" element={<ProtectedPage feature="debts"><Debts /></ProtectedPage>} />
+              <Route path="/reports" element={<ProtectedPage feature="reports"><Reports /></ProtectedPage>} />
+              <Route path="/templates" element={<ProtectedPage feature="templates"><Templates /></ProtectedPage>} />
+              <Route path="/settings" element={<ProtectedPage feature="settings"><Settings /></ProtectedPage>} />
+              <Route path="/team" element={<ProtectedPage><Team /></ProtectedPage>} />
+              <Route path="/trash" element={<ProtectedPage><Trash /></ProtectedPage>} />
+
               <Route path="*" element={<NotFound />} />
             </Routes>
             <InstallPrompt />
