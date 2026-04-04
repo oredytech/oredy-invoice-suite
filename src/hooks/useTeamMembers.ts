@@ -56,6 +56,8 @@ function mapMember(row: any): TeamMember {
     isActive: row.is_active,
     invitedAt: row.invited_at,
     acceptedAt: row.accepted_at,
+    invitationToken: row.invitation_token || null,
+    invitationAccepted: row.invitation_accepted || false,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
