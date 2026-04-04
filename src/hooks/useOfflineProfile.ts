@@ -20,6 +20,7 @@ export interface Profile {
   companyCity: string | null;
   companyCountry: string | null;
   companyPostalCode: string | null;
+  sector: string | null;
 }
 
 export function useOfflineProfile() {

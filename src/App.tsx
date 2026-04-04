@@ -162,6 +162,7 @@ function App() {
                 }
               />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
+              <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route
                 path="/reports"
                 element={
