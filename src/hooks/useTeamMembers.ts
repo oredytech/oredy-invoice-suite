@@ -13,6 +13,8 @@ export interface TeamMember {
   isActive: boolean;
   invitedAt: string;
   acceptedAt: string | null;
+  invitationToken: string | null;
+  invitationAccepted: boolean;
   createdAt: string;
   updatedAt: string;
 }
