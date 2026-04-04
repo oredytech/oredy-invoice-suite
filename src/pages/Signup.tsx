@@ -7,6 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Wifi, WifiOff } from 'lucide-react';
+import { SECTORS } from '@/config/sectors';
+import { supabase } from '@/integrations/supabase/client';
 import facelctLogo from '@/assets/facelect-logo.png';
 
 export default function Signup() {
@@ -15,6 +17,7 @@ export default function Signup() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [sector, setSector] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -25,6 +28,11 @@ export default function Signup() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (!sector) {
+      toast.error('Veuillez choisir votre secteur d\'activité');
+      return;
+    }
 
     if (password !== confirmPassword) {
       toast.error('Les mots de passe ne correspondent pas');
@@ -39,11 +47,15 @@ export default function Signup() {
     setLoading(true);
 
     try {
-      const { error } = await signUp(email, password);
+      const { error, data } = await signUp(email, password);
 
       if (error) {
         toast.error(error.message || "Erreur lors de l'inscription");
       } else {
+        // Save sector to profile after signup
+        if (data?.user && isOnline) {
+          await supabase.from('profiles').update({ sector }).eq('user_id', data.user.id);
+        }
         toast.success(isOnline ? 'Compte créé avec succès !' : 'Compte créé en mode hors ligne !');
         navigate('/');
       }
@@ -81,24 +93,42 @@ export default function Signup() {
             </Badge>
           </div>
 
-          <div className="flex flex-col items-center mb-6 sm:mb-8">
-            <div className="p-3 sm:p-4 rounded-2xl bg-gradient-to-br from-facelect-blue to-facelect-green mb-4 shadow-lg">
+          <div className="flex flex-col items-center mb-6">
+            <div className="p-3 rounded-2xl bg-gradient-to-br from-facelect-blue to-facelect-green mb-4 shadow-lg">
               <img src={facelctLogo} alt="FACELECT" className="w-12 h-12 sm:w-16 sm:h-16 object-contain" />
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-foreground">Créer un compte</h1>
-            <p className="text-muted-foreground mt-1 text-sm sm:text-base">Rejoignez FACELECT</p>
+            <p className="text-muted-foreground mt-1 text-sm">Rejoignez FACELECT</p>
           </div>
 
-          {!isOnline && (
-            <div className="mb-4 p-3 rounded-lg bg-orange-500/10 border border-orange-500/30 text-orange-600 text-sm">
-              <p className="font-medium">Mode hors ligne</p>
-              <p className="text-xs mt-1 opacity-80">
-                Votre compte sera créé localement et synchronisé au retour de la connexion.
-              </p>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Sector Selection */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Secteur d'activité</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {SECTORS.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => setSector(s.key)}
+                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left text-sm transition-all ${
+                      sector === s.key
+                        ? 'border-primary bg-primary/10 ring-2 ring-primary/30'
+                        : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                    }`}
+                  >
+                    <span className="text-lg">{s.icon}</span>
+                    <span className="font-medium text-foreground">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+              {sector && (
+                <p className="text-xs text-muted-foreground">
+                  {SECTORS.find(s => s.key === sector)?.description}
+                </p>
+              )}
             </div>
-          )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm">Email</Label>
               <Input
@@ -138,12 +168,12 @@ export default function Signup() {
               />
             </div>
 
-            <Button type="submit" className="w-full btn-facelect py-5 sm:py-6" disabled={loading}>
+            <Button type="submit" className="w-full btn-facelect py-5" disabled={loading}>
               {loading ? 'Création...' : 'Créer mon compte'}
             </Button>
           </form>
 
-          <p className="text-center text-xs sm:text-sm text-muted-foreground mt-5 sm:mt-6">
+          <p className="text-center text-xs sm:text-sm text-muted-foreground mt-5">
             Déjà un compte ?{' '}
             <Link to="/login" className="text-facelect-blue hover:underline font-medium">
               Se connecter
@@ -151,7 +181,7 @@ export default function Signup() {
           </p>
         </div>
 
-        <p className="text-center text-xs text-white/60 mt-4 sm:mt-6">
+        <p className="text-center text-xs text-white/60 mt-4">
           © {new Date().getFullYear()} FACELECT - Facture Électronique
         </p>
       </div>

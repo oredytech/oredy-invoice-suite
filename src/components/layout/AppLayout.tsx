@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
+import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
 
-const navItems = [
+const allNavItems = [
   { path: '/', label: 'Tableau de bord', icon: LayoutDashboard },
   { path: '/create', label: 'Créer un document', icon: FilePlus },
   { path: '/clients', label: 'Clients', icon: Users },
@@ -32,13 +33,25 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isNavVisible, sectorConfig } = usePermissions();
   
-  // Activate subscription reminders check
   useSubscriptionReminders();
+
+  const navItems = useMemo(() => {
+    return allNavItems.filter(item => isNavVisible(item.path));
+  }, [isNavVisible]);
+
+  // Update client label based on sector
+  const getLabel = (item: typeof allNavItems[0]) => {
+    if (item.path === '/clients' && sectorConfig) {
+      return sectorConfig.clientLabel;
+    }
+    return item.label;
+  };
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
-      {/* Mobile Header - Fixed */}
+      {/* Mobile Header */}
       <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between p-4 facelect-gradient border-b border-white/10">
         <div className="flex items-center gap-3">
           <div className="p-1.5 rounded-lg bg-white/10">
@@ -46,7 +59,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
           <div>
             <h1 className="font-bold text-base text-white">FACELECT</h1>
-            <p className="text-[10px] text-white/70">Facture Électronique</p>
+            <p className="text-[10px] text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -80,7 +93,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 </div>
                 <div>
                   <h1 className="font-bold text-lg text-white">FACELECT</h1>
-                  <p className="text-xs text-white/70">Facture Électronique</p>
+                  <p className="text-xs text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
                 </div>
               </div>
             </div>
@@ -101,7 +114,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     }`}
                   >
                     <Icon className="w-5 h-5" />
-                    <span className="font-medium">{item.label}</span>
+                    <span className="font-medium">{getLabel(item)}</span>
                   </Link>
                 );
               })}
@@ -109,16 +122,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
             <div className="p-4 border-t border-sidebar-border">
               {user && (
-                <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">
-                  {user.email}
-                </p>
+                <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">{user.email}</p>
               )}
               <Button
                 variant="ghost"
-                onClick={() => {
-                  signOut();
-                  setMobileMenuOpen(false);
-                }}
+                onClick={() => { signOut(); setMobileMenuOpen(false); }}
                 className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
               >
                 <LogOut className="w-4 h-4 mr-2" />
@@ -129,7 +137,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
       )}
 
-      {/* Desktop Sidebar - Fixed */}
+      {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col shadow-xl fixed top-0 left-0 bottom-0 z-40">
         <div className="p-6 border-b border-sidebar-border facelect-gradient">
           <div className="flex items-center gap-3">
@@ -138,7 +146,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
             <div>
               <h1 className="font-bold text-lg text-white">FACELECT</h1>
-              <p className="text-xs text-white/70">Facture Électronique</p>
+              <p className="text-xs text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
             </div>
           </div>
         </div>
@@ -158,7 +166,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="font-medium">{item.label}</span>
+                <span className="font-medium">{getLabel(item)}</span>
               </Link>
             );
           })}
@@ -170,9 +178,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <OfflineIndicator />
           </div>
           {user && (
-            <p className="text-xs text-sidebar-foreground/60 my-3 truncate">
-              {user.email}
-            </p>
+            <p className="text-xs text-sidebar-foreground/60 my-3 truncate">{user.email}</p>
           )}
           <Button
             variant="ghost"
@@ -183,10 +189,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
             Déconnexion
           </Button>
         </div>
-
       </aside>
 
-      {/* Main Content - With offset for fixed sidebar */}
+      {/* Main Content */}
       <main className="flex-1 lg:ml-64 mt-[72px] lg:mt-0 overflow-auto">
         <div className="p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
