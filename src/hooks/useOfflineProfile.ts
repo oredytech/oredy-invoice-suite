@@ -100,6 +100,7 @@ export function useOfflineProfile() {
           companyCity: null,
           companyCountry: null,
           companyPostalCode: null,
+          sector: null,
         });
       }
 
