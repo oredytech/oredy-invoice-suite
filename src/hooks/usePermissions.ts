@@ -10,7 +10,7 @@ export function usePermissions() {
   const { profile } = useOfflineProfile();
 
   const sector = useMemo(() => {
-    return (profile as any)?.sector || null;
+    return profile?.sector || null;
   }, [profile]);
 
   const sectorConfig = useMemo(() => getSectorConfig(sector), [sector]);
