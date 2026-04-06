@@ -7,10 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase } from 'lucide-react';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
+import { SECTORS } from '@/config/sectors';
 
 export default function Settings() {
   const { user, isOnline, isSyncing, syncData } = useOfflineAuth();
@@ -24,6 +25,7 @@ export default function Settings() {
   const [companyCity, setCompanyCity] = useState('');
   const [companyCountry, setCompanyCountry] = useState('');
   const [companyPostalCode, setCompanyPostalCode] = useState('');
+  const [sector, setSector] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export default function Settings() {
       setCompanyCity(profile.companyCity || '');
       setCompanyCountry(profile.companyCountry || '');
       setCompanyPostalCode(profile.companyPostalCode || '');
+      setSector(profile.sector || 'entreprise');
     }
   }, [profile]);
 
@@ -50,7 +53,8 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
-    });
+      sector,
+    } as any);
     setSaving(false);
   };
 
