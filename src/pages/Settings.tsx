@@ -7,10 +7,11 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase } from 'lucide-react';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
+import { SECTORS } from '@/config/sectors';
 
 export default function Settings() {
   const { user, isOnline, isSyncing, syncData } = useOfflineAuth();
@@ -24,6 +25,7 @@ export default function Settings() {
   const [companyCity, setCompanyCity] = useState('');
   const [companyCountry, setCompanyCountry] = useState('');
   const [companyPostalCode, setCompanyPostalCode] = useState('');
+  const [sector, setSector] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export default function Settings() {
       setCompanyCity(profile.companyCity || '');
       setCompanyCountry(profile.companyCountry || '');
       setCompanyPostalCode(profile.companyPostalCode || '');
+      setSector(profile.sector || 'entreprise');
     }
   }, [profile]);
 
@@ -50,7 +53,8 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
-    });
+      sector,
+    } as any);
     setSaving(false);
   };
 
@@ -187,6 +191,34 @@ export default function Settings() {
                 </div>
               </div>
 
+              {/* Sector Selection */}
+              <div className="pt-4 border-t space-y-4">
+                <h4 className="font-semibold flex items-center gap-2 text-sm">
+                  <Briefcase className="w-4 h-4 text-primary" />
+                  Secteur d'activité
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  Changez votre secteur pour adapter l'interface à votre domaine d'activité.
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {SECTORS.map((s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      onClick={() => setSector(s.key)}
+                      className={`p-3 rounded-xl border-2 text-left transition-all duration-200 ${
+                        sector === s.key
+                          ? 'border-primary bg-primary/10 shadow-md'
+                          : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                      }`}
+                    >
+                      <div className="text-2xl mb-1">{s.icon}</div>
+                      <div className="font-semibold text-sm">{s.label}</div>
+                      <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{s.description}</div>
+                    </button>
+                  ))}
+                </div>
+              </div>
               <Button onClick={handleSaveProfile} className="btn-facelect w-full sm:w-auto" disabled={saving}>
                 {saving ? 'Enregistrement...' : 'Enregistrer les modifications'}
               </Button>
