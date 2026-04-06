@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -20,6 +20,15 @@ const allNavItems = [
   { path: '/reports', label: 'Rapports', icon: BarChart3 },
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
+  // School-specific items
+  { path: '/school', label: 'Année scolaire', icon: School },
+  { path: '/school/classes', label: 'Classes', icon: GraduationCap },
+  { path: '/school/subjects', label: 'Matières', icon: BookOpen },
+  { path: '/school/teachers', label: 'Enseignants', icon: UsersRound },
+  { path: '/school/grades', label: 'Notes & Bulletins', icon: ClipboardList },
+  { path: '/school/fees', label: 'Frais scolaires', icon: DollarSign },
+  { path: '/school/announcements', label: 'Annonces', icon: Megaphone },
+  // Common items
   { path: '/settings', label: 'Paramètres', icon: Settings },
   { path: '/team', label: 'Équipe', icon: UsersRound },
   { path: '/trash', label: 'Corbeille', icon: Trash2 },
