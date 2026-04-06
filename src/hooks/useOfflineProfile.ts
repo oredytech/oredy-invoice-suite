@@ -174,7 +174,7 @@ export function useOfflineProfile() {
 
           const { error } = await supabase
             .from('profiles')
-            .upsert(updateData, { onConflict: 'user_id' });
+            .upsert(updateData as any, { onConflict: 'user_id' });
 
           if (error) throw error;
         } catch (cloudError) {

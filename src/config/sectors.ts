@@ -7,6 +7,7 @@ export interface SectorConfig {
   navItems: string[];
   clientLabel: string;
   documentTypes: string[];
+  specificLabels?: Record<string, string>;
 }
 
 export const SECTORS: SectorConfig[] = [
