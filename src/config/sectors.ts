@@ -28,7 +28,14 @@ export const SECTORS: SectorConfig[] = [
     features: ['clients', 'invoices', 'templates', 'debts', 'subscriptions', 'services', 'reports', 'settings', 'team'],
     navItems: ['/', '/create', '/clients', '/subscriptions', '/debts', '/reports', '/history', '/templates', '/settings', '/team', '/trash'],
     clientLabel: 'Élèves / Parents',
-    documentTypes: ['Facture scolaire', 'Reçu de paiement', 'Bulletin', 'Attestation'],
+    documentTypes: ['Facture scolaire', 'Reçu de paiement', 'Bulletin de notes', 'Attestation d\'inscription', 'Fiche d\'inscription'],
+    specificLabels: {
+      invoiceLabel: 'Facture scolaire',
+      createDocLabel: 'Créer un document scolaire',
+      debtLabel: 'Frais impayés',
+      subscriptionLabel: 'Frais récurrents',
+      reportLabel: 'Rapports scolaires',
+    },
   },
   {
     key: 'universite',
