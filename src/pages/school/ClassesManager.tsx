@@ -137,7 +137,7 @@ export default function ClassesManager() {
                         <div className="space-y-4">
                           <Select value={selectedStudent} onValueChange={setSelectedStudent}>
                             <SelectTrigger><SelectValue placeholder="Sélectionner un élève" /></SelectTrigger>
-                            <SelectContent>{clients.filter(c => !c.deleted_at).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                            <SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                           </Select>
                           <Button onClick={() => handleEnroll(cls.id)} className="btn-facelect w-full">Inscrire</Button>
                         </div>

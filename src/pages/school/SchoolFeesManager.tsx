@@ -130,7 +130,7 @@ export default function SchoolFeesManager() {
                   <div><Label>Élève</Label>
                     <Select value={payStudent} onValueChange={setPayStudent}>
                       <SelectTrigger><SelectValue placeholder="Sélectionner" /></SelectTrigger>
-                      <SelectContent>{clients.filter(c => !c.deleted_at).map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
+                      <SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <div><Label>Type de frais</Label>
