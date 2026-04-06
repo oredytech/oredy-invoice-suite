@@ -28,6 +28,15 @@ import Team from "@/pages/Team";
 import AcceptInvitation from "@/pages/AcceptInvitation";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
+// School pages
+import SchoolDashboard from "@/pages/school/SchoolDashboard";
+import ClassesManager from "@/pages/school/ClassesManager";
+import SubjectsManager from "@/pages/school/SubjectsManager";
+import TeachersManager from "@/pages/school/TeachersManager";
+import GradesManager from "@/pages/school/GradesManager";
+import SchoolFeesManager from "@/pages/school/SchoolFeesManager";
+import AnnouncementsManager from "@/pages/school/AnnouncementsManager";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -79,6 +88,15 @@ function App() {
               <Route path="/settings" element={<ProtectedPage feature="settings"><Settings /></ProtectedPage>} />
               <Route path="/team" element={<ProtectedPage><Team /></ProtectedPage>} />
               <Route path="/trash" element={<ProtectedPage><Trash /></ProtectedPage>} />
+
+              {/* School-specific routes */}
+              <Route path="/school" element={<ProtectedPage><SchoolDashboard /></ProtectedPage>} />
+              <Route path="/school/classes" element={<ProtectedPage><ClassesManager /></ProtectedPage>} />
+              <Route path="/school/subjects" element={<ProtectedPage><SubjectsManager /></ProtectedPage>} />
+              <Route path="/school/teachers" element={<ProtectedPage><TeachersManager /></ProtectedPage>} />
+              <Route path="/school/grades" element={<ProtectedPage><GradesManager /></ProtectedPage>} />
+              <Route path="/school/fees" element={<ProtectedPage><SchoolFeesManager /></ProtectedPage>} />
+              <Route path="/school/announcements" element={<ProtectedPage><AnnouncementsManager /></ProtectedPage>} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
