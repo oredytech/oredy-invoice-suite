@@ -456,6 +456,101 @@ export type Database = {
         }
         Relationships: []
       }
+      enrollment_form_config: {
+        Row: {
+          admission_conditions: string | null
+          created_at: string
+          id: string
+          is_open: boolean
+          max_enrollments: number | null
+          required_documents: Json | null
+          required_fields: Json
+          school_logo_url: string | null
+          school_name: string
+          school_slug: string
+          updated_at: string
+          user_id: string
+          welcome_message: string | null
+        }
+        Insert: {
+          admission_conditions?: string | null
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          max_enrollments?: number | null
+          required_documents?: Json | null
+          required_fields?: Json
+          school_logo_url?: string | null
+          school_name: string
+          school_slug: string
+          updated_at?: string
+          user_id: string
+          welcome_message?: string | null
+        }
+        Update: {
+          admission_conditions?: string | null
+          created_at?: string
+          id?: string
+          is_open?: boolean
+          max_enrollments?: number | null
+          required_documents?: Json | null
+          required_fields?: Json
+          school_logo_url?: string | null
+          school_name?: string
+          school_slug?: string
+          updated_at?: string
+          user_id?: string
+          welcome_message?: string | null
+        }
+        Relationships: []
+      }
+      enrollment_submissions: {
+        Row: {
+          created_at: string
+          documents: Json | null
+          form_config_id: string
+          id: string
+          owner_user_id: string
+          reviewed_at: string | null
+          reviewer_notes: string | null
+          status: string
+          student_data: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          documents?: Json | null
+          form_config_id: string
+          id?: string
+          owner_user_id: string
+          reviewed_at?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          student_data: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          documents?: Json | null
+          form_config_id?: string
+          id?: string
+          owner_user_id?: string
+          reviewed_at?: string | null
+          reviewer_notes?: string | null
+          status?: string
+          student_data?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "enrollment_submissions_form_config_id_fkey"
+            columns: ["form_config_id"]
+            isOneToOne: false
+            referencedRelation: "enrollment_form_config"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grades: {
         Row: {
           class_id: string
@@ -1053,6 +1148,105 @@ export type Database = {
           },
         ]
       }
+      students: {
+        Row: {
+          address: string | null
+          city: string | null
+          class_id: string | null
+          created_at: string
+          date_of_birth: string | null
+          enrollment_date: string | null
+          first_name: string
+          gender: string | null
+          health_info: string | null
+          id: string
+          last_name: string
+          matricule: string
+          notes: string | null
+          parent_address: string | null
+          parent_email: string | null
+          parent_name: string
+          parent_phone: string | null
+          parent_profession: string | null
+          parent_relationship: string | null
+          photo_url: string | null
+          previous_school: string | null
+          school_year_id: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          class_id?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          enrollment_date?: string | null
+          first_name: string
+          gender?: string | null
+          health_info?: string | null
+          id?: string
+          last_name: string
+          matricule: string
+          notes?: string | null
+          parent_address?: string | null
+          parent_email?: string | null
+          parent_name: string
+          parent_phone?: string | null
+          parent_profession?: string | null
+          parent_relationship?: string | null
+          photo_url?: string | null
+          previous_school?: string | null
+          school_year_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          class_id?: string | null
+          created_at?: string
+          date_of_birth?: string | null
+          enrollment_date?: string | null
+          first_name?: string
+          gender?: string | null
+          health_info?: string | null
+          id?: string
+          last_name?: string
+          matricule?: string
+          notes?: string | null
+          parent_address?: string | null
+          parent_email?: string | null
+          parent_name?: string
+          parent_phone?: string | null
+          parent_profession?: string | null
+          parent_relationship?: string | null
+          photo_url?: string | null
+          previous_school?: string | null
+          school_year_id?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "students_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "students_school_year_id_fkey"
+            columns: ["school_year_id"]
+            isOneToOne: false
+            referencedRelation: "school_years"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subjects: {
         Row: {
           category: string | null
@@ -1364,6 +1558,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_student_matricule: {
+        Args: { p_user_id: string }
+        Returns: string
+      }
       get_team_permission: {
         Args: { _feature: string; _owner_id: string; _user_id: string }
         Returns: string
