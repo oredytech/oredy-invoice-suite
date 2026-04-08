@@ -98,7 +98,7 @@ export default function Settings() {
           <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-2xl sm:grid-cols-5 h-auto p-1">
             <TabsTrigger value="company" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <Building2 className="w-4 h-4 shrink-0" />
-              <span>Entreprise</span>
+              <span>{sector === 'ecole' ? 'Établissement' : 'Entreprise'}</span>
             </TabsTrigger>
             <TabsTrigger value="storage" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <HardDrive className="w-4 h-4 shrink-0" />
@@ -125,7 +125,7 @@ export default function Settings() {
             <CardHeader className="pb-3 sm:pb-6">
               <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <Building2 className="w-5 h-5 text-facelect-blue" />
-                Informations de l'entreprise
+                {sector === 'ecole' ? "Informations de l'établissement" : "Informations de l'entreprise"}
               </CardTitle>
               <CardDescription className="text-xs sm:text-sm">
                 Ces informations apparaîtront sur vos documents
@@ -134,10 +134,10 @@ export default function Settings() {
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="companyName" className="text-sm">Nom de l'entreprise</Label>
+                  <Label htmlFor="companyName" className="text-sm">{sector === 'ecole' ? "Nom de l'établissement" : "Nom de l'entreprise"}</Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input id="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="Votre entreprise" className="input-facelect pl-10" />
+                    <Input id="companyName" value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder={sector === 'ecole' ? "Nom de l'établissement" : "Votre entreprise"} className="input-facelect pl-10" />
                   </div>
                 </div>
                 <div className="space-y-2">

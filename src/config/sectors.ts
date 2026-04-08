@@ -26,9 +26,9 @@ export const SECTORS: SectorConfig[] = [
     label: 'École',
     icon: '🏫',
     description: 'Gestion scolaire, élèves, inscriptions et frais',
-    features: ['clients', 'invoices', 'templates', 'debts', 'subscriptions', 'services', 'reports', 'settings', 'team', 'school'],
-    navItems: ['/', '/create', '/clients', '/subscriptions', '/debts', '/reports', '/history', '/templates', '/settings', '/team', '/trash', '/school', '/school/classes', '/school/subjects', '/school/teachers', '/school/grades', '/school/fees', '/school/announcements'],
-    clientLabel: 'Élèves / Parents',
+    features: ['invoices', 'templates', 'debts', 'reports', 'settings', 'team', 'school'],
+    navItems: ['/', '/create', '/debts', '/reports', '/history', '/templates', '/settings', '/team', '/trash', '/school', '/school/students', '/school/classes', '/school/enrollment', '/school/subjects', '/school/teachers', '/school/grades', '/school/fees', '/school/announcements'],
+    clientLabel: 'Élèves',
     documentTypes: ['Facture scolaire', 'Reçu de paiement', 'Bulletin de notes', 'Attestation d\'inscription', 'Fiche d\'inscription'],
     specificLabels: {
       invoiceLabel: 'Facture scolaire',

@@ -35,6 +35,9 @@ import SubjectsManager from "@/pages/school/SubjectsManager";
 import TeachersManager from "@/pages/school/TeachersManager";
 import GradesManager from "@/pages/school/GradesManager";
 import SchoolFeesManager from "@/pages/school/SchoolFeesManager";
+import StudentsManager from "@/pages/school/StudentsManager";
+import EnrollmentFormConfig from "@/pages/school/EnrollmentFormConfig";
+import PublicEnrollmentForm from "@/pages/school/PublicEnrollmentForm";
 import AnnouncementsManager from "@/pages/school/AnnouncementsManager";
 
 const queryClient = new QueryClient({
@@ -73,6 +76,7 @@ function App() {
               <Route path="/signup" element={<Signup />} />
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
+              <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
 
               <Route path="/" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
               <Route path="/create" element={<ProtectedPage feature="invoices"><CreateInvoice /></ProtectedPage>} />
@@ -97,6 +101,8 @@ function App() {
               <Route path="/school/grades" element={<ProtectedPage><GradesManager /></ProtectedPage>} />
               <Route path="/school/fees" element={<ProtectedPage><SchoolFeesManager /></ProtectedPage>} />
               <Route path="/school/announcements" element={<ProtectedPage><AnnouncementsManager /></ProtectedPage>} />
+              <Route path="/school/students" element={<ProtectedPage><StudentsManager /></ProtectedPage>} />
+              <Route path="/school/enrollment" element={<ProtectedPage><EnrollmentFormConfig /></ProtectedPage>} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>

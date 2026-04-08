@@ -1,26 +1,27 @@
-## Plan d'implémentation
 
-### 1. Secteurs d'activité
-- Ajouter colonne `sector` à la table `profiles`
-- Définir les secteurs : École, Entreprise, Église, Université, ONG, Hôpital
-- Chaque secteur a des fonctionnalités visibles/masquées :
-  - **École** : Élèves (clients), Bulletins (documents), Inscriptions, Frais scolaires
-  - **Entreprise** : Clients, Factures, Stock, Contrats, Dettes, Abonnements
-  - **Église** : Membres, Dîmes/Offrandes, Rapports, Contrats
-  - **Université** : Étudiants, Frais académiques, Documents, Rapports
-  - **ONG** : Partenaires, Projets, Rapports, Contrats
-  - **Hôpital** : Patients, Factures, Stock, Rapports
-- Ajouter sélecteur de secteur sur la page d'inscription
-- Adapter la navigation selon le secteur choisi
+## Phase 1 — Fondations (cette session)
+1. **Adapter les paramètres au secteur École** : remplacer "Entreprise" par "Établissement scolaire" avec champs spécifiques (nom établissement, adresse, devise, etc.)
+2. **Refondre la gestion élèves/parents** : remplacer la section "Clients" par une vraie gestion d'élèves classés par classe, ordre alphabétique, avec infos parent
+3. **ID unique par élève** : générer un matricule unique visible partout
+4. **Créer la table `students`** (ou enrichir `clients`) avec champs élève + parent complets
 
-### 2. Invitations par email
-- Vérifier si un domaine email est configuré
-- Créer un template d'invitation email
-- Quand un membre est ajouté, envoyer l'email d'invitation avec un lien
-- Page d'acceptation d'invitation
+## Phase 2 — Formulaire d'inscription partageable
+5. **Formulaire d'inscription personnalisable** : l'école définit les champs requis et conditions d'admissibilité
+6. **Lien public `/nom-etablissement/inscription`** : formulaire accessible sans authentification
+7. **Upload de documents** (captures de dossiers) dans le formulaire
+8. **Inscription manuelle** par les dirigeants aussi
 
-### 3. Contrôle d'accès dans l'interface
-- Créer un hook `usePermissions` pour vérifier les droits
-- Dans chaque page, masquer/griser les boutons selon les permissions
-- Boutons de modification grisés si "lecture seule"
-- Pages entières masquées si "aucun accès"
+## Phase 3 — Paiements et frais scolaires
+9. **Section dettes** : afficher les élèves avec frais non régularisés
+10. **Formulaire de paiement en ligne** : affiche photo, nom, ID, classe de l'élève
+11. **Intégration paiement** (Mobile Money, carte, virement)
+12. **Reçu automatique par email** après paiement
+
+## Phase 4 — Documents et rapports
+13. **Modèles de documents scolaires** : reçus, communiqués, attestations
+14. **Rapports scolaires** adaptés au contexte école
+15. **Historique scolaire** par année
+16. **Export/téléchargement des données par année scolaire**
+
+## Phase 5 — Matières et enseignants enrichis
+17. **Section matières enrichie** avec données enseignants détaillées
