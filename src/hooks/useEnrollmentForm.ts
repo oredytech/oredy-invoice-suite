@@ -103,7 +103,7 @@ export async function getPublicFormConfig(slug: string) {
     .eq('school_slug', slug)
     .eq('is_open', true)
     .maybeSingle();
-  return { config: data as EnrollmentFormConfig | null, error };
+  return { config: (data as unknown as EnrollmentFormConfig) || null, error };
 }
 
 export async function submitPublicEnrollment(formConfigId: string, ownerUserId: string, studentData: Record<string, any>, documents: any[] = []) {
