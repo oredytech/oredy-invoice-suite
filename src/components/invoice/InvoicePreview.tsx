@@ -67,7 +67,9 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const footerTextColor = template?.footerTextColor || '#6b7280';
   const watermark = template?.watermark;
   const footerAlignment: FooterAlignment = template?.footerAlignment || 'center';
-  const footerInfoPlacement: FooterInfoPlacement = template?.footerInfoPlacement || 'footer';
+  const footerInfoPlacement: FooterInfoPlacement = template?.footerInfoPlacement || (showFooter ? 'footer' : 'header');
+  // If footer is disabled, force info to header
+  const effectiveInfoPlacement: FooterInfoPlacement = showFooter ? footerInfoPlacement : 'header';
 
   const paper = PAPER_FORMATS[paperFormat];
   const isReceipt = paper.category === 'receipt';
