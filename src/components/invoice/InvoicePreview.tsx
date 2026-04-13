@@ -1,4 +1,4 @@
-import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout } from '@/types/invoice';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement } from '@/types/invoice';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
@@ -18,6 +18,7 @@ interface InvoicePreviewProps {
     companyPostalCode?: string | null;
     companyPhone?: string | null;
     companyEmail?: string | null;
+    companyWebsite?: string | null;
   } | null;
 }
 
@@ -38,10 +39,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const showFooter = template?.showFooter ?? true;
   const signatureSize = template?.signatureSize || 120;
   const logoSize = template?.logoSize || 64;
-  const headerTitle = template?.headerTitle || 'FACELECT';
-  const footerWebsite = template?.footerWebsite || 'www.facelect.com';
-  const footerPhone = template?.footerPhone || '+243 851 006 476';
-  const footerEmail = template?.footerEmail || 'contact@facelect.com';
+  const headerTitle = template?.headerTitle || companyProfile?.companyName || 'FACELECT';
+  const footerWebsite = template?.footerWebsite || companyProfile?.companyWebsite || 'www.facelect.com';
+  const footerPhone = template?.footerPhone || companyProfile?.companyPhone || '+243 851 006 476';
+  const footerEmail = template?.footerEmail || companyProfile?.companyEmail || 'contact@facelect.com';
   const logoUrl = template?.logoUrl || facelecLogo;
   const signatureUrl = template?.signatureUrl || ceoSignature;
   const stampUrl = template?.stampUrl;
@@ -65,6 +66,8 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const tableHeaderTextColor = template?.tableHeaderTextColor || '#ffffff';
   const footerTextColor = template?.footerTextColor || '#6b7280';
   const watermark = template?.watermark;
+  const footerAlignment: FooterAlignment = template?.footerAlignment || 'center';
+  const footerInfoPlacement: FooterInfoPlacement = template?.footerInfoPlacement || 'footer';
 
   const paper = PAPER_FORMATS[paperFormat];
   const isReceipt = paper.category === 'receipt';
@@ -75,6 +78,16 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const baseFontSize = isThermal ? 10 : isReceipt ? 12 : 14;
   const titleFontSize = isThermal ? 14 : isReceipt ? 18 : 48;
   const headerTitleSize = isThermal ? 12 : isReceipt ? 16 : 30;
+
+  // Company info lines for footer/header
+  const companyAddress = companyProfile?.companyAddress || '';
+  const companyCity = companyProfile?.companyCity || '';
+  const companyCountry = companyProfile?.companyCountry || '';
+  const companyPostalCode = companyProfile?.companyPostalCode || '';
+  const companyFullAddress = [companyAddress, companyCity, companyPostalCode, companyCountry].filter(Boolean).join(', ');
+
+  // Footer alignment style
+  const getFooterTextAlign = (): 'left' | 'center' | 'right' => footerAlignment;
 
   // Header layout helpers
   const getHeaderFlexDirection = (): string => {
@@ -92,9 +105,21 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
     }
   };
 
+  // Company info block for header (when footerInfoPlacement === 'header')
+  const renderCompanyInfoInHeader = () => {
+    if (footerInfoPlacement !== 'header' || isThermal) return null;
+    return (
+      <div className="mt-2" style={{ color: `${headerTextColor}CC`, fontSize: `${baseFontSize * 0.7}px` }}>
+        {companyFullAddress && <p>{companyFullAddress}</p>}
+        <p>{[footerPhone, footerEmail].filter(Boolean).join(' | ')}</p>
+        {footerWebsite && <p>{footerWebsite}</p>}
+      </div>
+    );
+  };
+
   return (
     <div
-      className="bg-white shadow-2xl relative overflow-hidden"
+      className="bg-white shadow-2xl relative overflow-hidden flex flex-col"
       style={{
         fontFamily: `'${fontFamily}', sans-serif`,
         width: `${widthPx}px`,
@@ -159,11 +184,12 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <h1 className="font-bold tracking-wide" style={{ fontSize: `${headerTitleSize}px`, color: headerTextColor }}>
               {headerTitle}
             </h1>
-            {!isThermal && (
+            {!isThermal && footerInfoPlacement !== 'header' && (
               <p className="mt-1" style={{ fontSize: `${baseFontSize * 0.8}px`, color: `${headerTextColor}99` }}>
                 {footerWebsite}
               </p>
             )}
+            {renderCompanyInfoInHeader()}
           </div>
         </div>
         {showCurves && !isThermal && curveStyle !== 'none' && (
@@ -178,9 +204,9 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         )}
       </div>
 
-      {/* Document Content */}
+      {/* Document Content - flex-grow to push footer to bottom */}
       <div 
-        className="relative"
+        className="relative flex-grow"
         style={{ 
           padding: isThermal 
             ? '8px' 
@@ -209,7 +235,6 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <p className="text-gray-500" style={{ fontSize: `${baseFontSize}px` }}>
               No. {invoice.invoiceNumber || '000001'}
             </p>
-            {/* Credit sale badge */}
             {invoice.isCreditSale && (
               <p className="mt-1 font-semibold" style={{ color: '#dc2626', fontSize: `${baseFontSize * 0.9}px` }}>
                 💳 VENTE À CRÉDIT
@@ -288,7 +313,9 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                   <tr key={item.id || idx} className="border-b border-gray-200">
                     <td style={{ padding: isThermal ? '4px' : '16px' }}>
                       <p className="text-gray-900 font-medium">{item.designation}</p>
-                      {item.description && !isThermal && <p className="text-gray-500 mt-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{item.description}</p>}
+                      {item.description && !isThermal && (
+                        <p className="text-gray-500 mt-1" style={{ fontSize: '8px', lineHeight: '1.3' }}>{item.description}</p>
+                      )}
                       {isThermal && <span className="text-gray-500"> x{item.quantity || 1}</span>}
                     </td>
                     {!isThermal && <td className="text-center" style={{ padding: '16px' }}>{item.quantity || 1}</td>}
@@ -353,7 +380,6 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               signaturePosition === 'center' ? 'justify-center' : 'justify-end'
             }`}>
               {signatureStampOverlap ? (
-                // Overlapping mode
                 <div className="relative" style={{ height: Math.max(signatureSize, stampSize || 0) + 20 }}>
                   <img
                     src={signatureUrl}
@@ -378,7 +404,6 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                   )}
                 </div>
               ) : (
-                // Side by side mode
                 <>
                   {stampUrl && (
                     <img src={stampUrl} alt="Cachet" style={{ width: stampSize, height: stampSize }} className="object-contain opacity-80" />
@@ -391,23 +416,34 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         )}
       </div>
 
-      {/* Footer */}
+      {/* Footer - Fixed at bottom via flex */}
       {showFooter && (
         <div
-          className="text-center mt-auto"
+          className="mt-auto"
           style={{ 
             backgroundColor: `${secondaryColor}15`,
-            padding: isThermal ? '4px' : `${footerHeight * 0.3}px`,
+            padding: isThermal ? '4px' : `${footerHeight * 0.3}px ${marginLeft * mmToPx}px`,
             minHeight: isThermal ? 'auto' : `${footerHeight}px`,
+            textAlign: getFooterTextAlign(),
+            borderTop: `1px solid ${secondaryColor}30`,
           }}
         >
-          <p className="font-semibold" style={{ color: primaryColor, fontSize: `${baseFontSize}px` }}>
+          {footerInfoPlacement === 'footer' && !isThermal && (
+            <>
+              {companyFullAddress && (
+                <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.7}px`, marginBottom: '2px' }}>
+                  {companyFullAddress}
+                </p>
+              )}
+            </>
+          )}
+          <p className="font-semibold" style={{ color: primaryColor, fontSize: `${baseFontSize * 0.85}px` }}>
             {footerWebsite}
           </p>
           {!isThermal && (
             <>
-              <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.9}px` }}>{footerPhone}</p>
-              <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.9}px` }}>{footerEmail}</p>
+              <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.8}px` }}>{footerPhone}</p>
+              <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.8}px` }}>{footerEmail}</p>
             </>
           )}
         </div>
