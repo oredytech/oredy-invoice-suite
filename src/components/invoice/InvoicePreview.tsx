@@ -109,7 +109,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
 
   // Company info block for header (when footerInfoPlacement === 'header')
   const renderCompanyInfoInHeader = () => {
-    if (footerInfoPlacement !== 'header' || isThermal) return null;
+    if (effectiveInfoPlacement !== 'header' || isThermal) return null;
     return (
       <div className="mt-2" style={{ color: `${headerTextColor}CC`, fontSize: `${baseFontSize * 0.7}px` }}>
         {companyFullAddress && <p>{companyFullAddress}</p>}
@@ -186,7 +186,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <h1 className="font-bold tracking-wide" style={{ fontSize: `${headerTitleSize}px`, color: headerTextColor }}>
               {headerTitle}
             </h1>
-            {!isThermal && footerInfoPlacement !== 'header' && (
+            {!isThermal && effectiveInfoPlacement !== 'header' && (
               <p className="mt-1" style={{ fontSize: `${baseFontSize * 0.8}px`, color: `${headerTextColor}99` }}>
                 {footerWebsite}
               </p>
@@ -430,7 +430,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             borderTop: `1px solid ${secondaryColor}30`,
           }}
         >
-          {footerInfoPlacement === 'footer' && !isThermal && (
+          {effectiveInfoPlacement === 'footer' && !isThermal && (
             <>
               {companyFullAddress && (
                 <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.7}px`, marginBottom: '2px' }}>
