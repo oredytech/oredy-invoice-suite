@@ -16,6 +16,7 @@ import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
@@ -36,6 +37,7 @@ export default function EditInvoice() {
   const { id } = useParams<{ id: string }>();
   const { invoices, updateInvoice, loading: invoicesLoading } = useOfflineInvoices();
   const { templates } = useOfflineTemplates();
+  const { profile: companyProfile } = useOfflineProfile();
   const invoiceRef = useRef<HTMLDivElement>(null);
 
   const [documentType, setDocumentType] = useState<DocumentType>('facture');
@@ -518,7 +520,7 @@ export default function EditInvoice() {
             <div className="bg-card rounded-xl border shadow-sm p-4 sm:p-6 overflow-hidden">
               <h3 className="font-semibold text-lg mb-4">Aperçu</h3>
               <div className="transform scale-[0.35] sm:scale-[0.45] origin-top-left w-[285%] sm:w-[222%]" ref={invoiceRef}>
-                <InvoicePreview invoice={invoiceData} template={selectedTemplate} />
+                <InvoicePreview invoice={invoiceData} template={selectedTemplate} companyProfile={companyProfile} />
               </div>
             </div>
           )}
