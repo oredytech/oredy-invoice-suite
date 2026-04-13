@@ -52,8 +52,8 @@ export async function generateOptimizedPDF(
       backgroundColor: '#ffffff',
       logging: false,
       imageTimeout: 15000,
-      width: 794,
-      windowWidth: 794,
+      width: Math.round(PAGE_WIDTH_MM * 3.78),
+      windowWidth: Math.round(PAGE_WIDTH_MM * 3.78),
     });
 
     // Create PDF with proper format
