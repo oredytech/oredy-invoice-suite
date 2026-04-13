@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useClients } from '@/hooks/useClients';
 import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
