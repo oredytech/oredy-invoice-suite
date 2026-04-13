@@ -29,14 +29,13 @@ export async function generateOptimizedPDF(
   const PAGE_WIDTH_MM = paper?.width || 210;
   const PAGE_HEIGHT_MM = paper?.height || 297;
   const CONTENT_HEIGHT_MM = PAGE_HEIGHT_MM - (MARGIN_MM * 2);
-  const settings = QUALITY_SETTINGS[quality];
   
   // Clone element to avoid modifying the original
   const clone = element.cloneNode(true) as HTMLElement;
   clone.style.position = 'absolute';
   clone.style.left = '-9999px';
   clone.style.top = '0';
-  clone.style.width = '794px'; // A4 width at 96dpi
+  clone.style.width = `${Math.round(PAGE_WIDTH_MM * 3.78)}px`;
   clone.style.transform = 'none';
   clone.style.overflow = 'visible';
   document.body.appendChild(clone);
