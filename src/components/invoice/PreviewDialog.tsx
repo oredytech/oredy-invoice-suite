@@ -16,6 +16,16 @@ interface PreviewDialogProps {
   invoice: Partial<Invoice>;
   template?: DocumentTemplate | null;
   onDownload?: () => void;
+  companyProfile?: {
+    companyName?: string | null;
+    companyAddress?: string | null;
+    companyCity?: string | null;
+    companyCountry?: string | null;
+    companyPostalCode?: string | null;
+    companyPhone?: string | null;
+    companyEmail?: string | null;
+    companyWebsite?: string | null;
+  } | null;
 }
 
 export function PreviewDialog({
@@ -24,6 +34,7 @@ export function PreviewDialog({
   invoice,
   template,
   onDownload,
+  companyProfile,
 }: PreviewDialogProps) {
   const [zoom, setZoom] = useState(0.6);
 
