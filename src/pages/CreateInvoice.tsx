@@ -54,6 +54,7 @@ export default function CreateInvoice() {
   const { products, adjustStock } = useProducts();
   const { logMovement } = useStockMovements();
   const { createDebt } = useDebts();
+  const { profile: companyProfile } = useOfflineProfile();
 
   // Track which items came from stock
   const [stockItems, setStockItems] = useState<Record<string, { productId: string; maxQty: number }>>({});
