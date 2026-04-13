@@ -5,7 +5,7 @@ import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplat
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
-import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition, HeaderLayout, HEADER_LAYOUTS } from '@/types/invoice';
+import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition, HeaderLayout, HEADER_LAYOUTS, FooterAlignment, FOOTER_ALIGNMENTS, FooterInfoPlacement } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -100,6 +100,8 @@ export default function Templates() {
   const [signatureStampOverlap, setSignatureStampOverlap] = useState(false);
   const [signatureStampOffsetX, setSignatureStampOffsetX] = useState(0);
   const [signatureStampOffsetY, setSignatureStampOffsetY] = useState(0);
+  const [footerAlignment, setFooterAlignment] = useState<FooterAlignment>('center');
+  const [footerInfoPlacement, setFooterInfoPlacement] = useState<FooterInfoPlacement>('footer');
   const logoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
   const stampInputRef = useRef<HTMLInputElement>(null);
@@ -130,6 +132,7 @@ export default function Templates() {
     setCurveStyle('wave'); setSignaturePosition('right');
     setHeaderLayout('left'); setSignatureStampOverlap(false);
     setSignatureStampOffsetX(0); setSignatureStampOffsetY(0);
+    setFooterAlignment('center'); setFooterInfoPlacement('footer');
     setEditingTemplate(null);
   };
 
@@ -164,6 +167,8 @@ export default function Templates() {
     setSignatureStampOverlap(template.signatureStampOverlap || false);
     setSignatureStampOffsetX(template.signatureStampOffsetX || 0);
     setSignatureStampOffsetY(template.signatureStampOffsetY || 0);
+    setFooterAlignment(template.footerAlignment || 'center');
+    setFooterInfoPlacement(template.footerInfoPlacement || 'footer');
     setEditingTemplate(template);
   };
 
@@ -196,6 +201,7 @@ export default function Templates() {
       marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
       stampUrl, stampSize, curveStyle, signaturePosition, headerLayout,
       signatureStampOverlap, signatureStampOffsetX, signatureStampOffsetY,
+      footerAlignment, footerInfoPlacement,
       watermark: watermarkConfig,
       isAdminTemplate: isCreatingAdminTemplate,
     };
@@ -277,6 +283,7 @@ export default function Templates() {
     marginTop, marginBottom, marginLeft, marginRight, headerHeight, footerHeight,
     stampUrl, stampSize, curveStyle, signaturePosition, headerLayout,
     signatureStampOverlap, signatureStampOffsetX, signatureStampOffsetY,
+    footerAlignment, footerInfoPlacement,
     watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat, imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage } : undefined,
     isAdminTemplate: false, createdAt: '', updatedAt: '',
   };
