@@ -22,7 +22,7 @@ import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useStockMovements } from '@/hooks/useStockMovements';
 import { useDebts } from '@/hooks/useDebts';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency, PAPER_FORMATS } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -317,25 +317,31 @@ export default function CreateInvoice() {
     toast.loading('Génération du PDF...');
     try {
       const el = invoiceRef.current;
-      // Force a fixed width for consistent rendering
-      el.style.width = '794px';
+      const paperFormat = selectedTemplate?.paperFormat || 'A4';
+      const paper = PAPER_FORMATS[paperFormat];
+      const mmToPx = 3.78;
+      const renderWidth = Math.round(paper.width * mmToPx);
+      
+      el.style.width = `${renderWidth}px`;
       const canvas = await html2canvas(el, {
         scale: 2,
         useCORS: true,
         backgroundColor: '#ffffff',
-        width: 794,
-        windowWidth: 794,
+        width: renderWidth,
+        windowWidth: renderWidth,
       });
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfWidth = 210;
-      const pdfHeight = 297;
+      const pdf = new jsPDF({
+        orientation: paper.height >= paper.width ? 'portrait' : 'landscape',
+        unit: 'mm',
+        format: [paper.width, paper.height],
+      });
+      const pdfWidth = paper.width;
+      const pdfHeight = paper.height;
       const imgHeight = (canvas.height * pdfWidth) / canvas.width;
       
       if (imgHeight <= pdfHeight) {
-        // Fits on one page
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
       } else {
-        // Multi-page: split carefully
         const totalPages = Math.ceil(imgHeight / pdfHeight);
         const sliceHeight = Math.floor(canvas.height / totalPages);
         

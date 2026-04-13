@@ -1,10 +1,11 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { Invoice } from '@/types/invoice';
+import { Invoice, PaperFormat, PAPER_FORMATS } from '@/types/invoice';
 
 export interface PDFGenerateOptions {
   quality?: 'low' | 'medium' | 'high';
   format?: 'a4' | 'letter';
+  paperFormat?: PaperFormat;
 }
 
 const QUALITY_SETTINGS = {
@@ -13,26 +14,28 @@ const QUALITY_SETTINGS = {
   high: { scale: 2, imageQuality: 0.85, imageType: 'JPEG' as const },
 };
 
-// A4 dimensions in mm
-const PAGE_WIDTH_MM = 210;
-const PAGE_HEIGHT_MM = 297;
 const MARGIN_MM = 10;
-const CONTENT_HEIGHT_MM = PAGE_HEIGHT_MM - (MARGIN_MM * 2);
 
 export async function generateOptimizedPDF(
   element: HTMLElement,
   invoice: Partial<Invoice>,
   options: PDFGenerateOptions = {}
 ): Promise<Blob> {
-  const { quality = 'medium', format = 'a4' } = options;
+  const { quality = 'medium', paperFormat } = options;
   const settings = QUALITY_SETTINGS[quality];
+  
+  // Use paper format dimensions if provided
+  const paper = paperFormat ? PAPER_FORMATS[paperFormat] : null;
+  const PAGE_WIDTH_MM = paper?.width || 210;
+  const PAGE_HEIGHT_MM = paper?.height || 297;
+  const CONTENT_HEIGHT_MM = PAGE_HEIGHT_MM - (MARGIN_MM * 2);
   
   // Clone element to avoid modifying the original
   const clone = element.cloneNode(true) as HTMLElement;
   clone.style.position = 'absolute';
   clone.style.left = '-9999px';
   clone.style.top = '0';
-  clone.style.width = '794px'; // A4 width at 96dpi
+  clone.style.width = `${Math.round(PAGE_WIDTH_MM * 3.78)}px`;
   clone.style.transform = 'none';
   clone.style.overflow = 'visible';
   document.body.appendChild(clone);
@@ -49,15 +52,15 @@ export async function generateOptimizedPDF(
       backgroundColor: '#ffffff',
       logging: false,
       imageTimeout: 15000,
-      width: 794,
-      windowWidth: 794,
+      width: Math.round(PAGE_WIDTH_MM * 3.78),
+      windowWidth: Math.round(PAGE_WIDTH_MM * 3.78),
     });
 
     // Create PDF with proper format
     const pdf = new jsPDF({
-      orientation: 'portrait',
+      orientation: PAGE_HEIGHT_MM >= PAGE_WIDTH_MM ? 'portrait' : 'landscape',
       unit: 'mm',
-      format: format === 'a4' ? 'a4' : 'letter',
+      format: [PAGE_WIDTH_MM, PAGE_HEIGHT_MM],
       compress: true,
     });
 

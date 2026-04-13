@@ -67,7 +67,9 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const footerTextColor = template?.footerTextColor || '#6b7280';
   const watermark = template?.watermark;
   const footerAlignment: FooterAlignment = template?.footerAlignment || 'center';
-  const footerInfoPlacement: FooterInfoPlacement = template?.footerInfoPlacement || 'footer';
+  const footerInfoPlacement: FooterInfoPlacement = template?.footerInfoPlacement || (showFooter ? 'footer' : 'header');
+  // If footer is disabled, force info to header
+  const effectiveInfoPlacement: FooterInfoPlacement = showFooter ? footerInfoPlacement : 'header';
 
   const paper = PAPER_FORMATS[paperFormat];
   const isReceipt = paper.category === 'receipt';
@@ -107,7 +109,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
 
   // Company info block for header (when footerInfoPlacement === 'header')
   const renderCompanyInfoInHeader = () => {
-    if (footerInfoPlacement !== 'header' || isThermal) return null;
+    if (effectiveInfoPlacement !== 'header' || isThermal) return null;
     return (
       <div className="mt-2" style={{ color: `${headerTextColor}CC`, fontSize: `${baseFontSize * 0.7}px` }}>
         {companyFullAddress && <p>{companyFullAddress}</p>}
@@ -184,7 +186,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <h1 className="font-bold tracking-wide" style={{ fontSize: `${headerTitleSize}px`, color: headerTextColor }}>
               {headerTitle}
             </h1>
-            {!isThermal && footerInfoPlacement !== 'header' && (
+            {!isThermal && effectiveInfoPlacement !== 'header' && (
               <p className="mt-1" style={{ fontSize: `${baseFontSize * 0.8}px`, color: `${headerTextColor}99` }}>
                 {footerWebsite}
               </p>
@@ -428,7 +430,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             borderTop: `1px solid ${secondaryColor}30`,
           }}
         >
-          {footerInfoPlacement === 'footer' && !isThermal && (
+          {effectiveInfoPlacement === 'footer' && !isThermal && (
             <>
               {companyFullAddress && (
                 <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.7}px`, marginBottom: '2px' }}>
