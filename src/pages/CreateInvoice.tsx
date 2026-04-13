@@ -22,7 +22,7 @@ import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useStockMovements } from '@/hooks/useStockMovements';
 import { useDebts } from '@/hooks/useDebts';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency, PAPER_FORMATS } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
