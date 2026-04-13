@@ -1,10 +1,11 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { Invoice } from '@/types/invoice';
+import { Invoice, PaperFormat, PAPER_FORMATS } from '@/types/invoice';
 
 export interface PDFGenerateOptions {
   quality?: 'low' | 'medium' | 'high';
   format?: 'a4' | 'letter';
+  paperFormat?: PaperFormat;
 }
 
 const QUALITY_SETTINGS = {
@@ -13,18 +14,21 @@ const QUALITY_SETTINGS = {
   high: { scale: 2, imageQuality: 0.85, imageType: 'JPEG' as const },
 };
 
-// A4 dimensions in mm
-const PAGE_WIDTH_MM = 210;
-const PAGE_HEIGHT_MM = 297;
 const MARGIN_MM = 10;
-const CONTENT_HEIGHT_MM = PAGE_HEIGHT_MM - (MARGIN_MM * 2);
 
 export async function generateOptimizedPDF(
   element: HTMLElement,
   invoice: Partial<Invoice>,
   options: PDFGenerateOptions = {}
 ): Promise<Blob> {
-  const { quality = 'medium', format = 'a4' } = options;
+  const { quality = 'medium', paperFormat } = options;
+  const settings = QUALITY_SETTINGS[quality];
+  
+  // Use paper format dimensions if provided
+  const paper = paperFormat ? PAPER_FORMATS[paperFormat] : null;
+  const PAGE_WIDTH_MM = paper?.width || 210;
+  const PAGE_HEIGHT_MM = paper?.height || 297;
+  const CONTENT_HEIGHT_MM = PAGE_HEIGHT_MM - (MARGIN_MM * 2);
   const settings = QUALITY_SETTINGS[quality];
   
   // Clone element to avoid modifying the original
