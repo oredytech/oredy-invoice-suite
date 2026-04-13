@@ -791,12 +791,13 @@ export default function CreateInvoice() {
         invoice={invoiceData}
         template={selectedTemplate}
         onDownload={handleDownloadPDF}
+        companyProfile={companyProfile}
       />
 
       {/* Hidden PDF render */}
       <div className="fixed left-[-9999px] top-0">
         <div ref={invoiceRef}>
-          <InvoicePreview invoice={invoiceData} template={selectedTemplate} />
+          <InvoicePreview invoice={invoiceData} template={selectedTemplate} companyProfile={companyProfile} />
         </div>
       </div>
     </div>
