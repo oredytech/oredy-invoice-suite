@@ -210,6 +210,18 @@ export const CURVE_STYLES: { value: CurveStyle; label: string }[] = [
 // Signature/stamp position
 export type ElementPosition = 'left' | 'center' | 'right';
 
+// Footer alignment
+export type FooterAlignment = 'left' | 'center' | 'right';
+
+// Footer info placement
+export type FooterInfoPlacement = 'footer' | 'header';
+
+export const FOOTER_ALIGNMENTS: { value: FooterAlignment; label: string }[] = [
+  { value: 'left', label: 'Gauche' },
+  { value: 'center', label: 'Centré' },
+  { value: 'right', label: 'Droite' },
+];
+
 // Header layout options
 export type HeaderLayout = 'left' | 'center' | 'right' | 'stacked-center' | 'logo-left-text-right' | 'logo-right-text-left';
 
@@ -280,6 +292,8 @@ export interface DocumentTemplate {
   signatureStampOffsetX?: number;
   signatureStampOffsetY?: number;
   watermark?: WatermarkConfig;
+  footerAlignment?: FooterAlignment;
+  footerInfoPlacement?: FooterInfoPlacement;
   isAdminTemplate: boolean;
   createdByAdminEmail?: string;
   createdAt: string;
