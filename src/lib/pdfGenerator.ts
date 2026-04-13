@@ -58,9 +58,9 @@ export async function generateOptimizedPDF(
 
     // Create PDF with proper format
     const pdf = new jsPDF({
-      orientation: 'portrait',
+      orientation: PAGE_HEIGHT_MM >= PAGE_WIDTH_MM ? 'portrait' : 'landscape',
       unit: 'mm',
-      format: format === 'a4' ? 'a4' : 'letter',
+      format: [PAGE_WIDTH_MM, PAGE_HEIGHT_MM],
       compress: true,
     });
 
