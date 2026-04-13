@@ -1150,6 +1150,46 @@ export default function Templates() {
 
                 <TabsContent value="footer" className="space-y-4">
                   <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <Label>Afficher le pied de page</Label>
+                      <Switch checked={showFooter} onCheckedChange={(v) => {
+                        setShowFooter(v);
+                        if (!v) setFooterInfoPlacement('header');
+                      }} />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>Placement des informations</Label>
+                      <Select value={footerInfoPlacement} onValueChange={(v) => setFooterInfoPlacement(v as FooterInfoPlacement)}>
+                        <SelectTrigger className="input-facelect">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="footer">Dans le pied de page</SelectItem>
+                          <SelectItem value="header">Dans l'en-tête</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground">
+                        Choisissez où afficher l'adresse, le téléphone et l'email
+                      </p>
+                    </div>
+
+                    {showFooter && (
+                      <div className="space-y-2">
+                        <Label>Alignement du pied de page</Label>
+                        <Select value={footerAlignment} onValueChange={(v) => setFooterAlignment(v as FooterAlignment)}>
+                          <SelectTrigger className="input-facelect">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {FOOTER_ALIGNMENTS.map((a) => (
+                              <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+
                     <div className="space-y-2">
                       <Label>Site web</Label>
                       <Input
