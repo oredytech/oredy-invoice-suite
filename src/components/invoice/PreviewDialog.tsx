@@ -76,7 +76,7 @@ export function PreviewDialog({
         <div className="overflow-auto max-h-[80vh] p-4 md:p-6 pt-0 bg-muted/50">
           <div className="flex justify-center">
             <div className="origin-top transition-transform duration-200" style={{ transform: `scale(${zoom})` }}>
-              <InvoicePreview invoice={invoice} template={template} />
+              <InvoicePreview invoice={invoice} template={template} companyProfile={companyProfile} />
             </div>
           </div>
         </div>
