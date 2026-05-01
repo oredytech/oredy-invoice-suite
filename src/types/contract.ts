@@ -10,6 +10,8 @@ export interface Contract {
   endDate?: string;
   notes?: string;
   templateId?: string;
+  clientId?: string;
+  subscriptionId?: string;
   createdAt: string;
   updatedAt: string;
 }
