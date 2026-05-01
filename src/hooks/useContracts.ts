@@ -24,6 +24,8 @@ function mapContract(row: any): Contract {
     endDate: row.end_date || row.endDate,
     notes: row.notes,
     templateId: row.template_id || row.templateId,
+    clientId: row.client_id || row.clientId,
+    subscriptionId: row.subscription_id || row.subscriptionId,
     createdAt: row.created_at || row.createdAt,
     updatedAt: row.updated_at || row.updatedAt,
   };
