@@ -70,7 +70,7 @@ export default function Expenses() {
       const profit = inv.total - totalExpensesNative;
       return { invoice: inv, expenses: related, totalExpenses: totalExpensesNative, profit };
     }).filter(r => r.expenses.length > 0)
-      .sort((a, b) => new Date(b.invoice.invoiceDate).getTime() - new Date(a.invoice.invoiceDate).getTime());
+      .sort((a, b) => new Date(b.invoice.date).getTime() - new Date(a.invoice.date).getTime());
   }, [invoices, expenses, convert]);
 
   // Global stats
