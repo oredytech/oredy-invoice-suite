@@ -1,0 +1,270 @@
+import { useState, useMemo } from 'react';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { useExpenses, Expense } from '@/hooks/useExpenses';
+import { useInvoices } from '@/hooks/useInvoices';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
+const CURRENCIES = ['USD', 'EUR', 'CDF', 'XAF', 'XOF', 'GBP'];
+const CATEGORIES = ['Achat', 'Sous-traitance', 'Hébergement', 'Domaine', 'Marketing', 'Logiciel', 'Matériel', 'Transport', 'Autre'];
+
+export default function Expenses() {
+  const { expenses, loading, createExpense, updateExpense, deleteExpense } = useExpenses();
+  const { invoices } = useInvoices();
+  const { convert, formatCurrency } = useCurrencyConverter();
+
+  const [showDialog, setShowDialog] = useState(false);
+  const [editing, setEditing] = useState<Expense | null>(null);
+  const [displayCurrency, setDisplayCurrency] = useState<'native' | string>('native');
+
+  const [form, setForm] = useState<Partial<Expense>>({
+    invoiceId: '', description: '', category: 'Achat',
+    amount: 0, currency: 'USD',
+    expenseDate: new Date().toISOString().slice(0, 10),
+    supplier: '', paymentMethod: '', notes: '',
+  });
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm({
+      invoiceId: '', description: '', category: 'Achat',
+      amount: 0, currency: 'USD',
+      expenseDate: new Date().toISOString().slice(0, 10),
+      supplier: '', paymentMethod: '', notes: '',
+    });
+    setShowDialog(true);
+  };
+
+  const openEdit = (e: Expense) => {
+    setEditing(e);
+    setForm({ ...e });
+    setShowDialog(true);
+  };
+
+  const handleSubmit = async () => {
+    if (!form.invoiceId) return;
+    if (editing) {
+      await updateExpense(editing.id, form);
+    } else {
+      await createExpense(form);
+    }
+    setShowDialog(false);
+  };
+
+  // Group expenses by invoice + compute profit
+  const profitByInvoice = useMemo(() => {
+    return invoices.map(inv => {
+      const related = expenses.filter(e => e.invoiceId === inv.id);
+      const totalExpensesNative = related.reduce((sum, e) => {
+        // convert to invoice currency
+        return sum + convert(e.amount, e.currency as any, inv.currency as any);
+      }, 0);
+      const profit = inv.total - totalExpensesNative;
+      return { invoice: inv, expenses: related, totalExpenses: totalExpensesNative, profit };
+    }).filter(r => r.expenses.length > 0)
+      .sort((a, b) => new Date(b.invoice.date).getTime() - new Date(a.invoice.date).getTime());
+  }, [invoices, expenses, convert]);
+
+  // Global stats
+  const globalStats = useMemo(() => {
+    const target = displayCurrency === 'native' ? 'USD' : displayCurrency;
+    const totalRevenue = invoices.reduce((s, i) => s + convert(i.total, i.currency as any, target as any), 0);
+    const totalExpenses = expenses.reduce((s, e) => s + convert(e.amount, e.currency as any, target as any), 0);
+    return { totalRevenue, totalExpenses, profit: totalRevenue - totalExpenses, currency: target };
+  }, [invoices, expenses, convert, displayCurrency]);
+
+  if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold">Dépenses & Bénéfices</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Liez chaque dépense à une facture pour calculer les bénéfices automatiquement</p>
+        </div>
+        <div className="flex gap-2">
+          <Select value={displayCurrency} onValueChange={setDisplayCurrency}>
+            <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="native">Devises natives</SelectItem>
+              {CURRENCIES.map(c => <SelectItem key={c} value={c}>Convertir en {c}</SelectItem>)}
+            </SelectContent>
+          </Select>
+          <Button onClick={openCreate} className="gap-2"><Plus className="w-4 h-4" /> Nouvelle dépense</Button>
+        </div>
+      </div>
+
+      {/* Global stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card><CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div><p className="text-xs text-muted-foreground">Revenus (factures)</p>
+              <p className="text-2xl font-bold">{formatCurrency(globalStats.totalRevenue, globalStats.currency as any)}</p></div>
+            <DollarSign className="w-8 h-8 text-primary" />
+          </div></CardContent></Card>
+        <Card><CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div><p className="text-xs text-muted-foreground">Dépenses totales</p>
+              <p className="text-2xl font-bold text-destructive">{formatCurrency(globalStats.totalExpenses, globalStats.currency as any)}</p></div>
+            <TrendingDown className="w-8 h-8 text-destructive" />
+          </div></CardContent></Card>
+        <Card><CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div><p className="text-xs text-muted-foreground">Bénéfice net</p>
+              <p className={`text-2xl font-bold ${globalStats.profit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
+                {formatCurrency(globalStats.profit, globalStats.currency as any)}</p></div>
+            <TrendingUp className={`w-8 h-8 ${globalStats.profit >= 0 ? 'text-green-600' : 'text-destructive'}`} />
+          </div></CardContent></Card>
+      </div>
+
+      <Tabs defaultValue="by-invoice">
+        <TabsList>
+          <TabsTrigger value="by-invoice">Par facture (bénéfices)</TabsTrigger>
+          <TabsTrigger value="all">Toutes les dépenses</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="by-invoice" className="space-y-4 mt-4">
+          {profitByInvoice.length === 0 ? (
+            <Card><CardContent className="py-12 text-center text-muted-foreground">
+              <Receipt className="w-12 h-12 mx-auto mb-2 opacity-30" />
+              Aucune dépense liée à une facture pour le moment.
+            </CardContent></Card>
+          ) : profitByInvoice.map(row => (
+            <Card key={row.invoice.id} className="border-0 shadow-md">
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base">
+                    {row.invoice.invoiceNumber} — {row.invoice.clientName}
+                  </CardTitle>
+                  <Badge className={row.profit >= 0 ? 'bg-green-500/20 text-green-700 border-0' : 'bg-destructive/20 text-destructive border-0'}>
+                    Bénéfice : {formatCurrency(row.profit, row.invoice.currency as any)}
+                  </Badge>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Facturé {formatCurrency(row.invoice.total, row.invoice.currency as any)} — Dépenses {formatCurrency(row.totalExpenses, row.invoice.currency as any)}
+                </p>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {row.expenses.map(e => (
+                  <div key={e.id} className="flex items-center justify-between p-2 rounded-lg bg-muted/30">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium truncate">{e.description}</p>
+                      <p className="text-xs text-muted-foreground">{e.category} · {e.supplier || '—'} · {new Date(e.expenseDate).toLocaleDateString('fr-FR')}</p>
+                    </div>
+                    <div className="text-right mr-2">
+                      <p className="text-sm font-bold">{formatCurrency(e.amount, e.currency as any)}</p>
+                    </div>
+                    <Button variant="ghost" size="sm" onClick={() => openEdit(e)}><Edit className="w-3 h-3" /></Button>
+                    <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-3 h-3" /></Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ))}
+        </TabsContent>
+
+        <TabsContent value="all" className="mt-4">
+          {expenses.length === 0 ? (
+            <Card><CardContent className="py-12 text-center text-muted-foreground">Aucune dépense enregistrée.</CardContent></Card>
+          ) : (
+            <div className="grid gap-2">
+              {expenses.map(e => {
+                const inv = invoices.find(i => i.id === e.invoiceId);
+                return (
+                  <Card key={e.id} className="border-0 shadow-sm">
+                    <CardContent className="p-3 flex items-center justify-between">
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium">{e.description}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {e.category} · {inv ? `${inv.invoiceNumber} - ${inv.clientName}` : 'Facture supprimée'} · {new Date(e.expenseDate).toLocaleDateString('fr-FR')}
+                        </p>
+                      </div>
+                      <p className="font-bold mr-2">{formatCurrency(e.amount, e.currency as any)}</p>
+                      <Button variant="ghost" size="sm" onClick={() => openEdit(e)}><Edit className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-4 h-4" /></Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
+
+      {/* Dialog */}
+      <Dialog open={showDialog} onOpenChange={setShowDialog}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>{editing ? 'Modifier la dépense' : 'Nouvelle dépense'}</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-2">
+              <Label>Facture liée *</Label>
+              <Select value={form.invoiceId || ''} onValueChange={v => setForm(f => ({ ...f, invoiceId: v }))}>
+                <SelectTrigger><SelectValue placeholder="Choisissez une facture" /></SelectTrigger>
+                <SelectContent>
+                  {invoices.map(i => (
+                    <SelectItem key={i.id} value={i.id}>
+                      {i.invoiceNumber} — {i.clientName} ({formatCurrency(i.total, i.currency as any)})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {invoices.length === 0 && <p className="text-xs text-muted-foreground">Créez d'abord une facture pour pouvoir y lier une dépense.</p>}
+            </div>
+            <div className="space-y-2">
+              <Label>Description *</Label>
+              <Input value={form.description || ''} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Ex: Achat nom de domaine + hébergement" />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Catégorie</Label>
+                <Select value={form.category || ''} onValueChange={v => setForm(f => ({ ...f, category: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Date</Label>
+                <Input type="date" value={form.expenseDate || ''} onChange={e => setForm(f => ({ ...f, expenseDate: e.target.value }))} />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Montant *</Label>
+                <Input type="number" step="0.01" value={form.amount || 0} onChange={e => setForm(f => ({ ...f, amount: Number(e.target.value) }))} />
+              </div>
+              <div className="space-y-2">
+                <Label>Devise</Label>
+                <Select value={form.currency || 'USD'} onValueChange={v => setForm(f => ({ ...f, currency: v }))}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>{CURRENCIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+                </Select>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label>Fournisseur</Label>
+              <Input value={form.supplier || ''} onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))} />
+            </div>
+            <div className="space-y-2">
+              <Label>Notes</Label>
+              <Textarea value={form.notes || ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <Button variant="outline" className="flex-1" onClick={() => setShowDialog(false)}>Annuler</Button>
+              <Button className="flex-1" onClick={handleSubmit} disabled={!form.invoiceId || !form.description}>
+                {editing ? 'Mettre à jour' : 'Enregistrer'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

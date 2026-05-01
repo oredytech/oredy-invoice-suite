@@ -211,8 +211,48 @@ export type Database = {
           },
         ]
       }
+      contract_templates: {
+        Row: {
+          category: string | null
+          content: string
+          created_at: string
+          custom_variables: Json | null
+          description: string | null
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          content?: string
+          created_at?: string
+          custom_variables?: Json | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          content?: string
+          created_at?: string
+          custom_variables?: Json | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       contracts: {
         Row: {
+          client_id: string | null
           content: string
           created_at: string
           currency: string
@@ -222,6 +262,7 @@ export type Database = {
           notes: string | null
           start_date: string | null
           status: string
+          subscription_id: string | null
           template_id: string | null
           title: string
           total_amount: number
@@ -229,6 +270,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          client_id?: string | null
           content?: string
           created_at?: string
           currency?: string
@@ -238,6 +280,7 @@ export type Database = {
           notes?: string | null
           start_date?: string | null
           status?: string
+          subscription_id?: string | null
           template_id?: string | null
           title: string
           total_amount?: number
@@ -245,6 +288,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          client_id?: string | null
           content?: string
           created_at?: string
           currency?: string
@@ -254,6 +298,7 @@ export type Database = {
           notes?: string | null
           start_date?: string | null
           status?: string
+          subscription_id?: string | null
           template_id?: string | null
           title?: string
           total_amount?: number
@@ -550,6 +595,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      expenses: {
+        Row: {
+          amount: number
+          category: string | null
+          client_id: string | null
+          created_at: string
+          currency: string
+          description: string
+          expense_date: string
+          id: string
+          invoice_id: string
+          notes: string | null
+          payment_method: string | null
+          receipt_url: string | null
+          supplier: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          category?: string | null
+          client_id?: string | null
+          created_at?: string
+          currency?: string
+          description: string
+          expense_date?: string
+          id?: string
+          invoice_id: string
+          notes?: string | null
+          payment_method?: string | null
+          receipt_url?: string | null
+          supplier?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          client_id?: string | null
+          created_at?: string
+          currency?: string
+          description?: string
+          expense_date?: string
+          id?: string
+          invoice_id?: string
+          notes?: string | null
+          payment_method?: string | null
+          receipt_url?: string | null
+          supplier?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       grades: {
         Row: {

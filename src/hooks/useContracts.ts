@@ -24,6 +24,8 @@ function mapContract(row: any): Contract {
     endDate: row.end_date || row.endDate,
     notes: row.notes,
     templateId: row.template_id || row.templateId,
+    clientId: row.client_id || row.clientId,
+    subscriptionId: row.subscription_id || row.subscriptionId,
     createdAt: row.created_at || row.createdAt,
     updatedAt: row.updated_at || row.updatedAt,
   };
@@ -100,6 +102,8 @@ export function useContracts() {
       endDate: data.endDate,
       notes: data.notes,
       templateId: data.templateId,
+      clientId: data.clientId,
+      subscriptionId: data.subscriptionId,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -119,7 +123,9 @@ export function useContracts() {
             end_date: newContract.endDate || null,
             notes: newContract.notes || null,
             template_id: newContract.templateId || null,
-          });
+            client_id: newContract.clientId || null,
+            subscription_id: newContract.subscriptionId || null,
+          } as any);
         } catch (e) { await addToSyncQueue('contract', 'create', newContract); }
       } else {
         await addToSyncQueue('contract', 'create', newContract);
@@ -155,6 +161,8 @@ export function useContracts() {
           if (data.startDate !== undefined) updateData.start_date = data.startDate;
           if (data.endDate !== undefined) updateData.end_date = data.endDate;
           if (data.notes !== undefined) updateData.notes = data.notes;
+          if (data.clientId !== undefined) updateData.client_id = data.clientId;
+          if (data.subscriptionId !== undefined) updateData.subscription_id = data.subscriptionId;
           await supabase.from('contracts').update(updateData).eq('id', id);
         } catch (e) { await addToSyncQueue('contract', 'update', updated); }
       } else {

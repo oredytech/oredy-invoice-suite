@@ -10,6 +10,10 @@ export interface Profile {
   companyEmail: string | null;
   companyPhone: string | null;
   companyWebsite: string | null;
+  companyAddress?: string | null;
+  companyCity?: string | null;
+  companyCountry?: string | null;
+  companyPostalCode?: string | null;
 }
 
 export function useProfile() {
@@ -43,6 +47,10 @@ export function useProfile() {
           companyEmail: data.company_email,
           companyPhone: data.company_phone,
           companyWebsite: data.company_website,
+          companyAddress: data.company_address,
+          companyCity: data.company_city,
+          companyCountry: data.company_country,
+          companyPostalCode: data.company_postal_code,
         });
       }
     } catch (err) {
