@@ -21,6 +21,8 @@ import Stock from "@/pages/Stock";
 import Contracts from "@/pages/Contracts";
 import SignContract from "@/pages/SignContract";
 import Debts from "@/pages/Debts";
+import Expenses from "@/pages/Expenses";
+import ContractTemplates from "@/pages/ContractTemplates";
 import Trash from "@/pages/Trash";
 import NotFound from "@/pages/NotFound";
 import Reports from "@/pages/Reports";
@@ -86,6 +88,8 @@ function App() {
               <Route path="/subscriptions" element={<ProtectedPage feature="subscriptions"><Subscriptions /></ProtectedPage>} />
               <Route path="/stock" element={<ProtectedPage feature="stock"><Stock /></ProtectedPage>} />
               <Route path="/contracts" element={<ProtectedPage feature="contracts"><Contracts /></ProtectedPage>} />
+              <Route path="/contract-templates" element={<ProtectedPage feature="contracts"><ContractTemplates /></ProtectedPage>} />
+              <Route path="/expenses" element={<ProtectedPage><Expenses /></ProtectedPage>} />
               <Route path="/debts" element={<ProtectedPage feature="debts"><Debts /></ProtectedPage>} />
               <Route path="/reports" element={<ProtectedPage feature="reports"><Reports /></ProtectedPage>} />
               <Route path="/templates" element={<ProtectedPage feature="templates"><Templates /></ProtectedPage>} />
