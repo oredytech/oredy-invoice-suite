@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, UserPlus, ClipboardCheck } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, UserPlus, ClipboardCheck, Receipt, FileCode } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -17,6 +17,8 @@ const allNavItems = [
   { path: '/stock', label: 'Stocks', icon: Package },
   { path: '/debts', label: 'Dettes', icon: CreditCard },
   { path: '/contracts', label: 'Contrats', icon: FileSignature },
+  { path: '/contract-templates', label: 'Modèles de contrats', icon: FileCode },
+  { path: '/expenses', label: 'Dépenses & Bénéfices', icon: Receipt },
   { path: '/reports', label: 'Rapports', icon: BarChart3 },
   { path: '/history', label: 'Historique', icon: History },
   { path: '/templates', label: 'Mes modèles', icon: Palette },
