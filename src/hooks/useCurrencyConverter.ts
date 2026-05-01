@@ -33,13 +33,38 @@
          }
        }
  
-       // Use fallback rates (no API call needed for offline-first)
-       setRates(FALLBACK_RATES);
-       setLastUpdated(new Date());
-       await setMetadata(RATES_KEY, {
-         rates: FALLBACK_RATES,
-         timestamp: Date.now(),
-       });
+      // Try free public API (no key required)
+      try {
+        const res = await fetch('https://open.er-api.com/v6/latest/USD');
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rates) {
+            const next: ExchangeRates = {
+              USD: 1,
+              EUR: data.rates.EUR ?? FALLBACK_RATES.EUR,
+              GBP: data.rates.GBP ?? FALLBACK_RATES.GBP,
+              CDF: data.rates.CDF ?? FALLBACK_RATES.CDF,
+              XAF: data.rates.XAF ?? FALLBACK_RATES.XAF,
+              XOF: data.rates.XOF ?? FALLBACK_RATES.XOF,
+            };
+            setRates(next);
+            setLastUpdated(new Date());
+            await setMetadata(RATES_KEY, { rates: next, timestamp: Date.now() });
+            setLoading(false);
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Currency API unavailable, using fallback rates');
+      }
+
+      // Fallback rates
+      setRates(FALLBACK_RATES);
+      setLastUpdated(new Date());
+      await setMetadata(RATES_KEY, {
+        rates: FALLBACK_RATES,
+        timestamp: Date.now(),
+      });
      } catch (error) {
        console.error('Error loading rates:', error);
        setRates(FALLBACK_RATES);
