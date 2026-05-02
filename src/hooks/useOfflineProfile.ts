@@ -21,6 +21,7 @@ export interface Profile {
   companyCountry: string | null;
   companyPostalCode: string | null;
   sector: string | null;
+  primaryCurrency: string | null;
 }
 
 export function useOfflineProfile() {
@@ -55,6 +56,7 @@ export function useOfflineProfile() {
           companyCountry: data.company_country,
           companyPostalCode: data.company_postal_code,
           sector: (data as any).sector || null,
+          primaryCurrency: (data as any).primary_currency || 'USD',
         };
 
         await saveProfileOffline({
@@ -101,6 +103,7 @@ export function useOfflineProfile() {
           companyCountry: null,
           companyPostalCode: null,
           sector: null,
+          primaryCurrency: 'USD',
         });
       }
 
@@ -151,6 +154,7 @@ export function useOfflineProfile() {
         companyCountry: updates.companyCountry ?? profile?.companyCountry ?? null,
         companyPostalCode: updates.companyPostalCode ?? profile?.companyPostalCode ?? null,
         sector: (updates as any).sector ?? profile?.sector ?? null,
+        primaryCurrency: (updates as any).primaryCurrency ?? profile?.primaryCurrency ?? 'USD',
       });
 
       if (isOnline && !user.isOffline) {
@@ -170,6 +174,9 @@ export function useOfflineProfile() {
           
           if ((updates as any).sector !== undefined) {
             updateData.sector = (updates as any).sector;
+          }
+          if ((updates as any).primaryCurrency !== undefined) {
+            updateData.primary_currency = (updates as any).primaryCurrency;
           }
 
           const { error } = await supabase
