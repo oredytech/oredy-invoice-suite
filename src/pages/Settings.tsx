@@ -12,6 +12,9 @@ import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
 import { SECTORS } from '@/config/sectors';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { CURRENCY_CONFIG, ExtendedCurrency } from '@/types/invoice';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 
 export default function Settings() {
   const { user, isOnline, isSyncing, syncData } = useOfflineAuth();
@@ -26,7 +29,9 @@ export default function Settings() {
   const [companyCountry, setCompanyCountry] = useState('');
   const [companyPostalCode, setCompanyPostalCode] = useState('');
   const [sector, setSector] = useState('');
+  const [primaryCurrency, setPrimaryCurrency] = useState<ExtendedCurrency>('USD');
   const [saving, setSaving] = useState(false);
+  const { rates, lastUpdated } = useCurrencyConverter();
 
   useEffect(() => {
     if (profile) {
@@ -39,6 +44,7 @@ export default function Settings() {
       setCompanyCountry(profile.companyCountry || '');
       setCompanyPostalCode(profile.companyPostalCode || '');
       setSector(profile.sector || 'entreprise');
+      setPrimaryCurrency(((profile as any).primaryCurrency || 'USD') as ExtendedCurrency);
     }
   }, [profile]);
 
@@ -54,6 +60,7 @@ export default function Settings() {
       companyCountry,
       companyPostalCode,
       sector,
+      primaryCurrency,
     } as any);
     setSaving(false);
   };
