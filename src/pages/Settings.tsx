@@ -226,6 +226,32 @@ export default function Settings() {
                   ))}
                 </div>
               </div>
+
+              {/* Primary Currency */}
+              <div className="pt-4 border-t space-y-3">
+                <h4 className="font-semibold flex items-center gap-2 text-sm">
+                  💱 Devise principale
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  Toutes les valeurs (tableau de bord, rapports, dettes, dépenses) seront affichées dans cette devise. Les montants enregistrés dans une autre devise seront convertis automatiquement via le taux de change en temps réel.
+                </p>
+                <Select value={primaryCurrency} onValueChange={(v) => setPrimaryCurrency(v as ExtendedCurrency)}>
+                  <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(CURRENCY_CONFIG) as ExtendedCurrency[]).map((c) => (
+                      <SelectItem key={c} value={c}>
+                        {CURRENCY_CONFIG[c].symbol} — {CURRENCY_CONFIG[c].name} ({c})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {lastUpdated && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Taux en cache : 1 USD = {rates.EUR?.toFixed(2)} EUR · {rates.CDF?.toFixed(0)} CDF · {rates.XAF?.toFixed(0)} XAF · mis à jour {new Date(lastUpdated).toLocaleString('fr-FR')}
+                  </p>
+                )}
+              </div>
+
               <Button onClick={handleSaveProfile} className="btn-facelect w-full sm:w-auto" disabled={saving}>
                 {saving ? 'Enregistrement...' : 'Enregistrer les modifications'}
               </Button>
