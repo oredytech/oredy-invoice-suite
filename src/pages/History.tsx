@@ -83,7 +83,7 @@ export default function History() {
       (t) => t.documentType === invoice.documentType && t.isDefault
     );
     if (defaultForType) return defaultForType;
-    return getDefaultTemplate ? getDefaultTemplate() : (templates[0] || null);
+    return getDefaultTemplate ? getDefaultTemplate(invoice.documentType) : (templates[0] || null);
   };
 
   const handleDownloadPDF = async (invoice: Invoice) => {
