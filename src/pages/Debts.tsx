@@ -249,17 +249,17 @@ export default function Debts() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total:</span>
-                    <span className="font-bold">{debt.totalAmount.toLocaleString()} {debt.currency}</span>
+                  <div className="flex justify-between text-sm gap-2">
+                    <span className="text-muted-foreground shrink-0">Total:</span>
+                    <span className="font-bold text-right text-xs">{formatWithLocal(debt.totalAmount, debt.currency)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Payé:</span>
-                    <span className="text-green-600 font-medium">{debt.paidAmount.toLocaleString()} {debt.currency}</span>
+                  <div className="flex justify-between text-sm gap-2">
+                    <span className="text-muted-foreground shrink-0">Payé:</span>
+                    <span className="text-green-600 font-medium text-right text-xs">{formatWithLocal(debt.paidAmount, debt.currency)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Reste:</span>
-                    <span className="text-red-600 font-bold">{debt.remainingAmount.toLocaleString()} {debt.currency}</span>
+                  <div className="flex justify-between text-sm gap-2">
+                    <span className="text-muted-foreground shrink-0">Reste:</span>
+                    <span className="text-red-600 font-bold text-right text-xs">{formatWithLocal(debt.remainingAmount, debt.currency)}</span>
                   </div>
                   <Progress value={progress} className="h-2" />
                   <p className="text-xs text-muted-foreground text-right">{Math.round(progress)}% payé</p>
