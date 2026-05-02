@@ -953,6 +953,7 @@ export type Database = {
           company_website: string | null
           created_at: string
           id: string
+          primary_currency: string
           sector: string | null
           updated_at: string
           user_id: string
@@ -968,6 +969,7 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           id?: string
+          primary_currency?: string
           sector?: string | null
           updated_at?: string
           user_id: string
@@ -983,6 +985,7 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           id?: string
+          primary_currency?: string
           sector?: string | null
           updated_at?: string
           user_id?: string
