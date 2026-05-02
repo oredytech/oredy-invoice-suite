@@ -340,6 +340,7 @@ export default function History() {
                 <InvoicePreview
                   invoice={selectedInvoice}
                   template={getTemplateForInvoice(selectedInvoice)}
+                  companyProfile={companyProfile}
                 />
               </div>
             </>
