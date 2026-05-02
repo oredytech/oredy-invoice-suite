@@ -202,8 +202,8 @@ export default function Reports() {
               <TrendingUp className="w-4 h-4 text-primary" />
               <span className="text-xs text-muted-foreground">Entrées (payé)</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalRevenue.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalRevenue)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500/10 to-amber-500/5">
@@ -212,8 +212,8 @@ export default function Reports() {
               <AlertCircle className="w-4 h-4 text-amber-600" />
               <span className="text-xs text-muted-foreground">Impayés</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalUnpaid.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalUnpaid)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-destructive/10 to-destructive/5">
@@ -222,8 +222,8 @@ export default function Reports() {
               <TrendingDown className="w-4 h-4 text-destructive" />
               <span className="text-xs text-muted-foreground">Dettes restantes</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalDebtRemaining.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalDebtRemaining)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-secondary/10 to-secondary/5">
@@ -232,11 +232,38 @@ export default function Reports() {
               <Package className="w-4 h-4 text-secondary" />
               <span className="text-xs text-muted-foreground">Valeur du stock</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalStockValue.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalStockValue)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
       </div>
+
+      {/* Profit + Rates panel */}
+      <Card className="border-0 shadow-md bg-gradient-to-r from-primary/5 to-secondary/5">
+        <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div>
+            <p className="text-xs text-muted-foreground">Dépenses ({PERIOD_LABELS[period]})</p>
+            <p className="text-xl font-bold text-destructive">{formatPrimary(totalExpenses)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Bénéfice net (Revenus − Dépenses)</p>
+            <p className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
+              {formatPrimary(netProfit)}
+            </p>
+          </div>
+          <div className="text-xs text-muted-foreground space-y-0.5">
+            <p className="font-semibold text-foreground">Taux de change (base USD)</p>
+            <p>1 USD = {rates.EUR?.toFixed(2)} EUR · {rates.CDF?.toFixed(0)} CDF</p>
+            <p>1 USD = {rates.GBP?.toFixed(2)} GBP · {rates.XAF?.toFixed(0)} XAF</p>
+            {lastUpdated ? (
+              <p>MAJ : {new Date(lastUpdated).toLocaleString('fr-FR')}</p>
+            ) : (
+              <p className="text-amber-600">Mode hors-ligne (taux de secours)</p>
+            )}
+            <p className="italic">Devise principale : {primaryCurrency}</p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Tabs for different reports */}
       <Tabs defaultValue="sales" className="space-y-4">
