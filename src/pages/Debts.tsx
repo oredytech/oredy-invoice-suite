@@ -168,7 +168,7 @@ export default function Debts() {
               <DollarSign className="w-4 h-4 text-amber-600" />
               <p className="text-xs text-muted-foreground">Total dû</p>
             </div>
-            <p className="text-2xl font-bold">{totalOwed.toLocaleString()} $</p>
+              <p className="text-2xl font-bold">{formatPrimary(totalOwedPrimary)}</p>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-0 shadow-md">
