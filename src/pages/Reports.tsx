@@ -339,15 +339,15 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30">
                     <p className="text-sm text-muted-foreground">Total facturé</p>
-                    <p className="text-2xl font-bold">{totalInvoiced.toLocaleString()} USD</p>
+                    <p className="text-2xl font-bold">{formatPrimary(totalInvoiced)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground">Payé</p>
-                    <p className="text-2xl font-bold text-primary">{totalRevenue.toLocaleString()} USD</p>
+                    <p className="text-2xl font-bold text-primary">{formatPrimary(totalRevenue)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10">
                     <p className="text-sm text-muted-foreground">Impayé</p>
-                    <p className="text-2xl font-bold text-amber-600">{totalUnpaid.toLocaleString()} USD</p>
+                    <p className="text-2xl font-bold text-amber-600">{formatPrimary(totalUnpaid)}</p>
                   </div>
                 </div>
               </CardContent>
@@ -387,15 +387,15 @@ export default function Reports() {
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
                     <span className="text-muted-foreground">Total dettes</span>
-                    <span className="font-bold">{totalDebtAmount.toLocaleString()} USD</span>
+                    <span className="font-bold">{formatPrimary(totalDebtAmount)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
                     <span className="text-muted-foreground">Montant payé</span>
-                    <span className="font-bold text-primary">{totalDebtPaid.toLocaleString()} USD</span>
+                    <span className="font-bold text-primary">{formatPrimary(totalDebtPaid)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
                     <span className="text-muted-foreground">Restant à payer</span>
-                    <span className="font-bold text-destructive">{totalDebtRemaining.toLocaleString()} USD</span>
+                    <span className="font-bold text-destructive">{formatPrimary(totalDebtRemaining)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
                     <span className="text-muted-foreground">Nombre de dettes</span>
@@ -425,7 +425,7 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
                     <span className="text-muted-foreground">Valeur totale du stock</span>
-                    <span className="font-bold">{totalStockValue.toLocaleString()} USD</span>
+                    <span className="font-bold">{formatPrimary(totalStockValue)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-destructive/10 flex justify-between items-center">
                     <span className="text-muted-foreground">Produits en stock bas</span>
@@ -481,7 +481,7 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
                     <span className="text-muted-foreground">Revenu récurrent</span>
-                    <span className="font-bold">{subscriptionRevenue.toLocaleString()} USD</span>
+                    <span className="font-bold">{formatPrimary(subscriptionRevenue)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10 flex justify-between">
                     <span className="text-muted-foreground">Échéances à venir (7j)</span>
@@ -514,14 +514,14 @@ export default function Reports() {
                   <div className="p-5 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des entrées</p>
                     <p className="text-3xl font-bold text-primary">
-                      {(totalRevenue + totalDebtPaid).toLocaleString()} USD
+                      {formatPrimary(totalRevenue + totalDebtPaid)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Ventes payées + Dettes récupérées</p>
                   </div>
                   <div className="p-5 rounded-xl bg-destructive/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des sorties / impayés</p>
                     <p className="text-3xl font-bold text-destructive">
-                      {(totalUnpaid + totalDebtRemaining).toLocaleString()} USD
+                      {formatPrimary(totalUnpaid + totalDebtRemaining)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Factures impayées + Dettes restantes</p>
                   </div>
