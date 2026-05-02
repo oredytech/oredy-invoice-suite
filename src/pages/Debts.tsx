@@ -6,6 +6,7 @@ import {
 import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
 import { useProducts } from '@/hooks/useProducts';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +22,7 @@ export default function Debts() {
   const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts, getTotalOwed } = useDebts();
   const { clients } = useClients();
   const { products } = useProducts();
+  const { primaryCurrency, convertToPrimary, formatPrimary, formatWithLocal } = useGlobalCurrency();
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -39,7 +41,10 @@ export default function Debts() {
   const [productService, setProductService] = useState('');
 
   const overdueDebts = getOverdueDebts();
-  const totalOwed = getTotalOwed();
+  // Total owed converted to primary currency
+  const totalOwedPrimary = debts
+    .filter(d => d.status !== 'paid')
+    .reduce((s, d) => s + convertToPrimary(d.remainingAmount, d.currency), 0);
 
   const filteredDebts = debts.filter(d => {
     const today = new Date().toISOString().split('T')[0];
