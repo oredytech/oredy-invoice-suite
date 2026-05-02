@@ -6,6 +6,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType, PAPER_FORMATS } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,7 +46,8 @@ import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
 export default function History() {
   const navigate = useNavigate();
   const { invoices, loading, deleteInvoice, convertProformaToInvoice } = useOfflineInvoices();
-  const { templates } = useOfflineTemplates();
+  const { templates, getDefaultTemplate } = useOfflineTemplates();
+  const { profile: companyProfile } = useOfflineProfile();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState('all');
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
@@ -71,10 +73,17 @@ export default function History() {
   };
 
   const getTemplateForInvoice = (invoice: Invoice) => {
+    // Always pull the LATEST template from state so model edits propagate to old invoices
     if (invoice.templateId) {
-      return templates.find((t) => t.id === invoice.templateId) || null;
+      const tpl = templates.find((t) => t.id === invoice.templateId);
+      if (tpl) return tpl;
     }
-    return null;
+    // Fallback: user's default template (matches document type when possible)
+    const defaultForType = templates.find(
+      (t) => t.documentType === invoice.documentType && t.isDefault
+    );
+    if (defaultForType) return defaultForType;
+    return getDefaultTemplate ? getDefaultTemplate(invoice.documentType) : (templates[0] || null);
   };
 
   const handleDownloadPDF = async (invoice: Invoice) => {
@@ -85,20 +94,49 @@ export default function History() {
       if (!invoiceRef.current) return;
       toast.loading('Génération du PDF...');
       try {
-        const canvas = await html2canvas(invoiceRef.current, {
+        const tpl = getTemplateForInvoice(invoice);
+        const paperFormat = (tpl?.paperFormat as keyof typeof PAPER_FORMATS) || 'A4';
+        const paper = PAPER_FORMATS[paperFormat];
+        const mmToPx = 3.78;
+        const renderWidth = Math.round(paper.width * mmToPx);
+
+        const el = invoiceRef.current;
+        el.style.width = `${renderWidth}px`;
+        const canvas = await html2canvas(el, {
           scale: 2,
           useCORS: true,
           backgroundColor: '#ffffff',
+          width: renderWidth,
+          windowWidth: renderWidth,
         });
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        pdf.addImage(
-          canvas.toDataURL('image/png'),
-          'PNG',
-          0,
-          0,
-          210,
-          (canvas.height * 210) / canvas.width
-        );
+        const pdf = new jsPDF({
+          orientation: paper.height >= paper.width ? 'portrait' : 'landscape',
+          unit: 'mm',
+          format: [paper.width, paper.height],
+        });
+        const pdfWidth = paper.width;
+        const pdfHeight = paper.height;
+        const imgHeight = (canvas.height * pdfWidth) / canvas.width;
+        if (imgHeight <= pdfHeight) {
+          pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
+        } else {
+          const totalPages = Math.ceil(imgHeight / pdfHeight);
+          const sliceHeight = Math.floor(canvas.height / totalPages);
+          for (let i = 0; i < totalPages; i++) {
+            if (i > 0) pdf.addPage();
+            const pageCanvas = document.createElement('canvas');
+            pageCanvas.width = canvas.width;
+            pageCanvas.height = Math.min(sliceHeight, canvas.height - i * sliceHeight);
+            const ctx = pageCanvas.getContext('2d');
+            if (ctx) {
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+              ctx.drawImage(canvas, 0, i * sliceHeight, canvas.width, pageCanvas.height, 0, 0, pageCanvas.width, pageCanvas.height);
+            }
+            const pageImgHeight = (pageCanvas.height * pdfWidth) / pageCanvas.width;
+            pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, pageImgHeight);
+          }
+        }
 
         // Save locally if enabled
         const localSettings = await getLocalFSSettings();
@@ -302,6 +340,7 @@ export default function History() {
                 <InvoicePreview
                   invoice={selectedInvoice}
                   template={getTemplateForInvoice(selectedInvoice)}
+                  companyProfile={companyProfile}
                 />
               </div>
             </>

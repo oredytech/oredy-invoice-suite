@@ -4,6 +4,8 @@ import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useDebts } from '@/hooks/useDebts';
 import { useProducts } from '@/hooks/useProducts';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useExpenses } from '@/hooks/useExpenses';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +53,8 @@ export default function Reports() {
   const { debts } = useDebts();
   const { products } = useProducts();
   const { subscriptions } = useSubscriptions();
+  const { expenses } = useExpenses();
+  const { primaryCurrency, convertToPrimary, formatPrimary, rates, lastUpdated } = useGlobalCurrency();
 
   const startDate = useMemo(() => getStartDate(period), [period]);
 
@@ -65,28 +69,43 @@ export default function Reports() {
   );
 
   // Revenue stats
+  // All financial values converted to user's primary currency
   const totalRevenue = periodInvoices
     .filter(i => i.paymentStatus === 'paid')
-    .reduce((sum, i) => sum + i.total, 0);
+    .reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
   const totalUnpaid = periodInvoices
     .filter(i => i.paymentStatus === 'unpaid')
-    .reduce((sum, i) => sum + i.total, 0);
+    .reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
-  const totalInvoiced = periodInvoices.reduce((sum, i) => sum + i.total, 0);
+  const totalInvoiced = periodInvoices.reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
-  // Debts stats
-  const totalDebtAmount = periodDebts.reduce((sum, d) => sum + d.totalAmount, 0);
-  const totalDebtPaid = periodDebts.reduce((sum, d) => sum + d.paidAmount, 0);
-  const totalDebtRemaining = periodDebts.reduce((sum, d) => sum + d.remainingAmount, 0);
+  // Expenses + profit
+  const periodExpenses = useMemo(
+    () => expenses.filter(e => new Date(e.expenseDate) >= startDate),
+    [expenses, startDate]
+  );
+  const totalExpenses = periodExpenses.reduce((sum, e) => sum + convertToPrimary(e.amount, e.currency), 0);
+  const netProfit = totalRevenue - totalExpenses;
 
-  // Products/Stock stats
-  const totalStockValue = products.reduce((sum, p) => sum + (p.price * p.quantityInStock), 0);
+  // Debts stats — converted
+  const totalDebtAmount = periodDebts.reduce((sum, d) => sum + convertToPrimary(d.totalAmount, d.currency), 0);
+  const totalDebtPaid = periodDebts.reduce((sum, d) => sum + convertToPrimary(d.paidAmount, d.currency), 0);
+  const totalDebtRemaining = periodDebts.reduce((sum, d) => sum + convertToPrimary(d.remainingAmount, d.currency), 0);
+
+  // Products/Stock stats — products store currency per row
+  const totalStockValue = products.reduce(
+    (sum, p) => sum + convertToPrimary(p.price * p.quantityInStock, (p as any).currency || 'USD'),
+    0
+  );
   const lowStockProducts = products.filter(p => p.quantityInStock <= p.minStockAlert);
 
   // Subscription stats
   const activeSubscriptions = subscriptions.filter(s => s.isActive);
-  const subscriptionRevenue = activeSubscriptions.reduce((sum, s) => sum + s.amount, 0);
+  const subscriptionRevenue = activeSubscriptions.reduce(
+    (sum, s) => sum + convertToPrimary(s.amount, s.currency),
+    0
+  );
 
   // Document type breakdown
   const docTypeData = useMemo(() => {
@@ -183,8 +202,8 @@ export default function Reports() {
               <TrendingUp className="w-4 h-4 text-primary" />
               <span className="text-xs text-muted-foreground">Entrées (payé)</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalRevenue.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalRevenue)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500/10 to-amber-500/5">
@@ -193,8 +212,8 @@ export default function Reports() {
               <AlertCircle className="w-4 h-4 text-amber-600" />
               <span className="text-xs text-muted-foreground">Impayés</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalUnpaid.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalUnpaid)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-destructive/10 to-destructive/5">
@@ -203,8 +222,8 @@ export default function Reports() {
               <TrendingDown className="w-4 h-4 text-destructive" />
               <span className="text-xs text-muted-foreground">Dettes restantes</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalDebtRemaining.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalDebtRemaining)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-secondary/10 to-secondary/5">
@@ -213,11 +232,38 @@ export default function Reports() {
               <Package className="w-4 h-4 text-secondary" />
               <span className="text-xs text-muted-foreground">Valeur du stock</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{totalStockValue.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">USD</p>
+            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalStockValue)}</p>
+            <p className="text-xs text-muted-foreground">Devise principale</p>
           </CardContent>
         </Card>
       </div>
+
+      {/* Profit + Rates panel */}
+      <Card className="border-0 shadow-md bg-gradient-to-r from-primary/5 to-secondary/5">
+        <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+          <div>
+            <p className="text-xs text-muted-foreground">Dépenses ({PERIOD_LABELS[period]})</p>
+            <p className="text-xl font-bold text-destructive">{formatPrimary(totalExpenses)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Bénéfice net (Revenus − Dépenses)</p>
+            <p className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
+              {formatPrimary(netProfit)}
+            </p>
+          </div>
+          <div className="text-xs text-muted-foreground space-y-0.5">
+            <p className="font-semibold text-foreground">Taux de change (base USD)</p>
+            <p>1 USD = {rates.EUR?.toFixed(2)} EUR · {rates.CDF?.toFixed(0)} CDF</p>
+            <p>1 USD = {rates.GBP?.toFixed(2)} GBP · {rates.XAF?.toFixed(0)} XAF</p>
+            {lastUpdated ? (
+              <p>MAJ : {new Date(lastUpdated).toLocaleString('fr-FR')}</p>
+            ) : (
+              <p className="text-amber-600">Mode hors-ligne (taux de secours)</p>
+            )}
+            <p className="italic">Devise principale : {primaryCurrency}</p>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Tabs for different reports */}
       <Tabs defaultValue="sales" className="space-y-4">
@@ -293,15 +339,15 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30">
                     <p className="text-sm text-muted-foreground">Total facturé</p>
-                    <p className="text-2xl font-bold">{totalInvoiced.toLocaleString()} USD</p>
+                    <p className="text-2xl font-bold">{formatPrimary(totalInvoiced)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground">Payé</p>
-                    <p className="text-2xl font-bold text-primary">{totalRevenue.toLocaleString()} USD</p>
+                    <p className="text-2xl font-bold text-primary">{formatPrimary(totalRevenue)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10">
                     <p className="text-sm text-muted-foreground">Impayé</p>
-                    <p className="text-2xl font-bold text-amber-600">{totalUnpaid.toLocaleString()} USD</p>
+                    <p className="text-2xl font-bold text-amber-600">{formatPrimary(totalUnpaid)}</p>
                   </div>
                 </div>
               </CardContent>
@@ -341,15 +387,15 @@ export default function Reports() {
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
                     <span className="text-muted-foreground">Total dettes</span>
-                    <span className="font-bold">{totalDebtAmount.toLocaleString()} USD</span>
+                    <span className="font-bold">{formatPrimary(totalDebtAmount)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
                     <span className="text-muted-foreground">Montant payé</span>
-                    <span className="font-bold text-primary">{totalDebtPaid.toLocaleString()} USD</span>
+                    <span className="font-bold text-primary">{formatPrimary(totalDebtPaid)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
                     <span className="text-muted-foreground">Restant à payer</span>
-                    <span className="font-bold text-destructive">{totalDebtRemaining.toLocaleString()} USD</span>
+                    <span className="font-bold text-destructive">{formatPrimary(totalDebtRemaining)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
                     <span className="text-muted-foreground">Nombre de dettes</span>
@@ -379,7 +425,7 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
                     <span className="text-muted-foreground">Valeur totale du stock</span>
-                    <span className="font-bold">{totalStockValue.toLocaleString()} USD</span>
+                    <span className="font-bold">{formatPrimary(totalStockValue)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-destructive/10 flex justify-between items-center">
                     <span className="text-muted-foreground">Produits en stock bas</span>
@@ -435,7 +481,7 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
                     <span className="text-muted-foreground">Revenu récurrent</span>
-                    <span className="font-bold">{subscriptionRevenue.toLocaleString()} USD</span>
+                    <span className="font-bold">{formatPrimary(subscriptionRevenue)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10 flex justify-between">
                     <span className="text-muted-foreground">Échéances à venir (7j)</span>
@@ -468,14 +514,14 @@ export default function Reports() {
                   <div className="p-5 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des entrées</p>
                     <p className="text-3xl font-bold text-primary">
-                      {(totalRevenue + totalDebtPaid).toLocaleString()} USD
+                      {formatPrimary(totalRevenue + totalDebtPaid)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Ventes payées + Dettes récupérées</p>
                   </div>
                   <div className="p-5 rounded-xl bg-destructive/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des sorties / impayés</p>
                     <p className="text-3xl font-bold text-destructive">
-                      {(totalUnpaid + totalDebtRemaining).toLocaleString()} USD
+                      {formatPrimary(totalUnpaid + totalDebtRemaining)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Factures impayées + Dettes restantes</p>
                   </div>

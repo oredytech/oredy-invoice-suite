@@ -6,6 +6,7 @@ import {
 import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
 import { useProducts } from '@/hooks/useProducts';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +22,7 @@ export default function Debts() {
   const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts, getTotalOwed } = useDebts();
   const { clients } = useClients();
   const { products } = useProducts();
+  const { primaryCurrency, convertToPrimary, formatPrimary, formatWithLocal } = useGlobalCurrency();
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -39,7 +41,10 @@ export default function Debts() {
   const [productService, setProductService] = useState('');
 
   const overdueDebts = getOverdueDebts();
-  const totalOwed = getTotalOwed();
+  // Total owed converted to primary currency
+  const totalOwedPrimary = debts
+    .filter(d => d.status !== 'paid')
+    .reduce((s, d) => s + convertToPrimary(d.remainingAmount, d.currency), 0);
 
   const filteredDebts = debts.filter(d => {
     const today = new Date().toISOString().split('T')[0];
@@ -163,7 +168,7 @@ export default function Debts() {
               <DollarSign className="w-4 h-4 text-amber-600" />
               <p className="text-xs text-muted-foreground">Total dû</p>
             </div>
-            <p className="text-2xl font-bold">{totalOwed.toLocaleString()} $</p>
+              <p className="text-2xl font-bold">{formatPrimary(totalOwedPrimary)}</p>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-0 shadow-md">
@@ -244,17 +249,17 @@ export default function Debts() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Total:</span>
-                    <span className="font-bold">{debt.totalAmount.toLocaleString()} {debt.currency}</span>
+                  <div className="flex justify-between text-sm gap-2">
+                    <span className="text-muted-foreground shrink-0">Total:</span>
+                    <span className="font-bold text-right text-xs">{formatWithLocal(debt.totalAmount, debt.currency)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Payé:</span>
-                    <span className="text-green-600 font-medium">{debt.paidAmount.toLocaleString()} {debt.currency}</span>
+                  <div className="flex justify-between text-sm gap-2">
+                    <span className="text-muted-foreground shrink-0">Payé:</span>
+                    <span className="text-green-600 font-medium text-right text-xs">{formatWithLocal(debt.paidAmount, debt.currency)}</span>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Reste:</span>
-                    <span className="text-red-600 font-bold">{debt.remainingAmount.toLocaleString()} {debt.currency}</span>
+                  <div className="flex justify-between text-sm gap-2">
+                    <span className="text-muted-foreground shrink-0">Reste:</span>
+                    <span className="text-red-600 font-bold text-right text-xs">{formatWithLocal(debt.remainingAmount, debt.currency)}</span>
                   </div>
                   <Progress value={progress} className="h-2" />
                   <p className="text-xs text-muted-foreground text-right">{Math.round(progress)}% payé</p>

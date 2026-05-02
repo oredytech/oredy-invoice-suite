@@ -3,6 +3,7 @@ import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign } fro
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -20,14 +21,15 @@ export default function Expenses() {
   const { expenses, loading, createExpense, updateExpense, deleteExpense } = useExpenses();
   const { invoices } = useInvoices();
   const { convert, formatCurrency } = useCurrencyConverter();
+  const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
-  const [displayCurrency, setDisplayCurrency] = useState<'native' | string>('native');
+  const [displayCurrency, setDisplayCurrency] = useState<'native' | string>('primary');
 
   const [form, setForm] = useState<Partial<Expense>>({
     invoiceId: '', description: '', category: 'Achat',
-    amount: 0, currency: 'USD',
+    amount: 0, currency: primaryCurrency,
     expenseDate: new Date().toISOString().slice(0, 10),
     supplier: '', paymentMethod: '', notes: '',
   });
@@ -36,7 +38,7 @@ export default function Expenses() {
     setEditing(null);
     setForm({
       invoiceId: '', description: '', category: 'Achat',
-      amount: 0, currency: 'USD',
+      amount: 0, currency: primaryCurrency,
       expenseDate: new Date().toISOString().slice(0, 10),
       supplier: '', paymentMethod: '', notes: '',
     });
@@ -75,11 +77,13 @@ export default function Expenses() {
 
   // Global stats
   const globalStats = useMemo(() => {
-    const target = displayCurrency === 'native' ? 'USD' : displayCurrency;
+    const target = (displayCurrency === 'native' || displayCurrency === 'primary')
+      ? primaryCurrency
+      : displayCurrency;
     const totalRevenue = invoices.reduce((s, i) => s + convert(i.total, i.currency as any, target as any), 0);
     const totalExpenses = expenses.reduce((s, e) => s + convert(e.amount, e.currency as any, target as any), 0);
     return { totalRevenue, totalExpenses, profit: totalRevenue - totalExpenses, currency: target };
-  }, [invoices, expenses, convert, displayCurrency]);
+  }, [invoices, expenses, convert, displayCurrency, primaryCurrency]);
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
 
@@ -94,7 +98,7 @@ export default function Expenses() {
           <Select value={displayCurrency} onValueChange={setDisplayCurrency}>
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="native">Devises natives</SelectItem>
+              <SelectItem value="primary">Devise principale ({primaryCurrency})</SelectItem>
               {CURRENCIES.map(c => <SelectItem key={c} value={c}>Convertir en {c}</SelectItem>)}
             </SelectContent>
           </Select>
