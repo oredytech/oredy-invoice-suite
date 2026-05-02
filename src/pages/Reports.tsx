@@ -4,6 +4,8 @@ import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useDebts } from '@/hooks/useDebts';
 import { useProducts } from '@/hooks/useProducts';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useExpenses } from '@/hooks/useExpenses';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -51,6 +53,8 @@ export default function Reports() {
   const { debts } = useDebts();
   const { products } = useProducts();
   const { subscriptions } = useSubscriptions();
+  const { expenses } = useExpenses();
+  const { primaryCurrency, convertToPrimary, formatPrimary, rates, lastUpdated } = useGlobalCurrency();
 
   const startDate = useMemo(() => getStartDate(period), [period]);
 
@@ -65,28 +69,43 @@ export default function Reports() {
   );
 
   // Revenue stats
+  // All financial values converted to user's primary currency
   const totalRevenue = periodInvoices
     .filter(i => i.paymentStatus === 'paid')
-    .reduce((sum, i) => sum + i.total, 0);
+    .reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
   const totalUnpaid = periodInvoices
     .filter(i => i.paymentStatus === 'unpaid')
-    .reduce((sum, i) => sum + i.total, 0);
+    .reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
-  const totalInvoiced = periodInvoices.reduce((sum, i) => sum + i.total, 0);
+  const totalInvoiced = periodInvoices.reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
-  // Debts stats
-  const totalDebtAmount = periodDebts.reduce((sum, d) => sum + d.totalAmount, 0);
-  const totalDebtPaid = periodDebts.reduce((sum, d) => sum + d.paidAmount, 0);
-  const totalDebtRemaining = periodDebts.reduce((sum, d) => sum + d.remainingAmount, 0);
+  // Expenses + profit
+  const periodExpenses = useMemo(
+    () => expenses.filter(e => new Date(e.expenseDate) >= startDate),
+    [expenses, startDate]
+  );
+  const totalExpenses = periodExpenses.reduce((sum, e) => sum + convertToPrimary(e.amount, e.currency), 0);
+  const netProfit = totalRevenue - totalExpenses;
 
-  // Products/Stock stats
-  const totalStockValue = products.reduce((sum, p) => sum + (p.price * p.quantityInStock), 0);
+  // Debts stats — converted
+  const totalDebtAmount = periodDebts.reduce((sum, d) => sum + convertToPrimary(d.totalAmount, d.currency), 0);
+  const totalDebtPaid = periodDebts.reduce((sum, d) => sum + convertToPrimary(d.paidAmount, d.currency), 0);
+  const totalDebtRemaining = periodDebts.reduce((sum, d) => sum + convertToPrimary(d.remainingAmount, d.currency), 0);
+
+  // Products/Stock stats — products store currency per row
+  const totalStockValue = products.reduce(
+    (sum, p) => sum + convertToPrimary(p.price * p.quantityInStock, (p as any).currency || 'USD'),
+    0
+  );
   const lowStockProducts = products.filter(p => p.quantityInStock <= p.minStockAlert);
 
   // Subscription stats
   const activeSubscriptions = subscriptions.filter(s => s.isActive);
-  const subscriptionRevenue = activeSubscriptions.reduce((sum, s) => sum + s.amount, 0);
+  const subscriptionRevenue = activeSubscriptions.reduce(
+    (sum, s) => sum + convertToPrimary(s.amount, s.currency),
+    0
+  );
 
   // Document type breakdown
   const docTypeData = useMemo(() => {
