@@ -274,6 +274,7 @@ export default function Reports() {
             ) : (
               <p className="text-amber-600">Mode hors-ligne (taux de secours)</p>
             )}
+            {manualMode && <p className="text-green-600 font-semibold">Taux manuels actifs (figés)</p>}
             <p className="italic">Devise principale : {primaryCurrency}</p>
           </div>
         </CardContent>
