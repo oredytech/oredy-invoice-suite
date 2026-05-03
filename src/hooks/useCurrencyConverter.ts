@@ -3,6 +3,7 @@
  import { getMetadata, setMetadata } from '@/lib/offlineDatabase';
  
  const RATES_KEY = 'exchange-rates';
+const MANUAL_KEY = 'exchange-rates-manual';
  const RATES_CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
  
  // Fallback rates (approximate values)
@@ -19,9 +20,21 @@
    const [rates, setRates] = useState<ExchangeRates>(FALLBACK_RATES);
    const [loading, setLoading] = useState(true);
    const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [manualMode, setManualModeState] = useState<boolean>(false);
  
    const loadRates = useCallback(async () => {
      try {
+      // 1) If manual mode is active, always use manual rates (offline-safe)
+      const manual = await getMetadata(MANUAL_KEY);
+      if (manual && manual.enabled && manual.rates) {
+        setRates(manual.rates);
+        setManualModeState(true);
+        setLastUpdated(manual.timestamp ? new Date(manual.timestamp) : new Date());
+        setLoading(false);
+        return;
+      }
+      setManualModeState(false);
+
        const cached = await getMetadata(RATES_KEY);
        if (cached && cached.rates && cached.timestamp) {
          const age = Date.now() - cached.timestamp;
@@ -77,6 +90,21 @@
      loadRates();
    }, [loadRates]);
  
+  const setManualRates = useCallback(async (next: ExchangeRates) => {
+    const payload = { rates: { ...next, USD: 1 }, enabled: true, timestamp: Date.now() };
+    await setMetadata(MANUAL_KEY, payload);
+    setRates(payload.rates);
+    setManualModeState(true);
+    setLastUpdated(new Date(payload.timestamp));
+  }, []);
+
+  const disableManualMode = useCallback(async () => {
+    const existing = (await getMetadata(MANUAL_KEY)) || {};
+    await setMetadata(MANUAL_KEY, { ...existing, enabled: false });
+    setManualModeState(false);
+    await loadRates();
+  }, [loadRates]);
+
    const convert = useCallback(
      (amount: number, from: ExtendedCurrency, to: ExtendedCurrency): number => {
        if (from === to) return amount;
@@ -118,5 +146,8 @@
      formatCurrency,
      getConversionPreview,
      refreshRates: loadRates,
+    manualMode,
+    setManualRates,
+    disableManualMode,
    };
  };

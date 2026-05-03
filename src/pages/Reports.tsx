@@ -5,6 +5,8 @@ import { useDebts } from '@/hooks/useDebts';
 import { useProducts } from '@/hooks/useProducts';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { ExtendedCurrency, CURRENCY_CONFIG } from '@/types/invoice';
 import { useExpenses } from '@/hooks/useExpenses';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,6 +57,10 @@ export default function Reports() {
   const { subscriptions } = useSubscriptions();
   const { expenses } = useExpenses();
   const { primaryCurrency, convertToPrimary, formatPrimary, rates, lastUpdated } = useGlobalCurrency();
+  const { convert, formatCurrency, manualMode } = useCurrencyConverter();
+  const [displayCurrency, setDisplayCurrency] = useState<ExtendedCurrency>(primaryCurrency);
+  const formatDisplay = (amountInPrimary: number) =>
+    formatCurrency(convert(amountInPrimary, primaryCurrency, displayCurrency), displayCurrency);
 
   const startDate = useMemo(() => getStartDate(period), [period]);
 
@@ -177,6 +183,14 @@ export default function Reports() {
           <p className="text-muted-foreground mt-1 text-sm">Inventaire et rapport périodique de votre activité</p>
         </div>
         <div className="flex gap-3">
+          <Select value={displayCurrency} onValueChange={(v) => setDisplayCurrency(v as ExtendedCurrency)}>
+            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(Object.keys(CURRENCY_CONFIG) as ExtendedCurrency[]).map(c => (
+                <SelectItem key={c} value={c}>Affichage : {c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
             <SelectTrigger className="w-[180px]">
               <Calendar className="w-4 h-4 mr-2" />
@@ -202,8 +216,8 @@ export default function Reports() {
               <TrendingUp className="w-4 h-4 text-primary" />
               <span className="text-xs text-muted-foreground">Entrées (payé)</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalRevenue)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalRevenue)}</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500/10 to-amber-500/5">
@@ -212,8 +226,8 @@ export default function Reports() {
               <AlertCircle className="w-4 h-4 text-amber-600" />
               <span className="text-xs text-muted-foreground">Impayés</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalUnpaid)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalUnpaid)}</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-destructive/10 to-destructive/5">
@@ -222,8 +236,8 @@ export default function Reports() {
               <TrendingDown className="w-4 h-4 text-destructive" />
               <span className="text-xs text-muted-foreground">Dettes restantes</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalDebtRemaining)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalDebtRemaining)}</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-secondary/10 to-secondary/5">
@@ -232,8 +246,8 @@ export default function Reports() {
               <Package className="w-4 h-4 text-secondary" />
               <span className="text-xs text-muted-foreground">Valeur du stock</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatPrimary(totalStockValue)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalStockValue)}</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
       </div>
@@ -243,12 +257,12 @@ export default function Reports() {
         <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
           <div>
             <p className="text-xs text-muted-foreground">Dépenses ({PERIOD_LABELS[period]})</p>
-            <p className="text-xl font-bold text-destructive">{formatPrimary(totalExpenses)}</p>
+            <p className="text-xl font-bold text-destructive">{formatDisplay(totalExpenses)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Bénéfice net (Revenus − Dépenses)</p>
             <p className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
-              {formatPrimary(netProfit)}
+              {formatDisplay(netProfit)}
             </p>
           </div>
           <div className="text-xs text-muted-foreground space-y-0.5">
@@ -260,6 +274,7 @@ export default function Reports() {
             ) : (
               <p className="text-amber-600">Mode hors-ligne (taux de secours)</p>
             )}
+            {manualMode && <p className="text-green-600 font-semibold">Taux manuels actifs (figés)</p>}
             <p className="italic">Devise principale : {primaryCurrency}</p>
           </div>
         </CardContent>
@@ -339,15 +354,15 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30">
                     <p className="text-sm text-muted-foreground">Total facturé</p>
-                    <p className="text-2xl font-bold">{formatPrimary(totalInvoiced)}</p>
+                    <p className="text-2xl font-bold">{formatDisplay(totalInvoiced)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground">Payé</p>
-                    <p className="text-2xl font-bold text-primary">{formatPrimary(totalRevenue)}</p>
+                    <p className="text-2xl font-bold text-primary">{formatDisplay(totalRevenue)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10">
                     <p className="text-sm text-muted-foreground">Impayé</p>
-                    <p className="text-2xl font-bold text-amber-600">{formatPrimary(totalUnpaid)}</p>
+                    <p className="text-2xl font-bold text-amber-600">{formatDisplay(totalUnpaid)}</p>
                   </div>
                 </div>
               </CardContent>
@@ -387,15 +402,15 @@ export default function Reports() {
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
                     <span className="text-muted-foreground">Total dettes</span>
-                    <span className="font-bold">{formatPrimary(totalDebtAmount)}</span>
+                    <span className="font-bold">{formatDisplay(totalDebtAmount)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
                     <span className="text-muted-foreground">Montant payé</span>
-                    <span className="font-bold text-primary">{formatPrimary(totalDebtPaid)}</span>
+                    <span className="font-bold text-primary">{formatDisplay(totalDebtPaid)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
                     <span className="text-muted-foreground">Restant à payer</span>
-                    <span className="font-bold text-destructive">{formatPrimary(totalDebtRemaining)}</span>
+                    <span className="font-bold text-destructive">{formatDisplay(totalDebtRemaining)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
                     <span className="text-muted-foreground">Nombre de dettes</span>
@@ -425,7 +440,7 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
                     <span className="text-muted-foreground">Valeur totale du stock</span>
-                    <span className="font-bold">{formatPrimary(totalStockValue)}</span>
+                    <span className="font-bold">{formatDisplay(totalStockValue)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-destructive/10 flex justify-between items-center">
                     <span className="text-muted-foreground">Produits en stock bas</span>
@@ -481,7 +496,7 @@ export default function Reports() {
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
                     <span className="text-muted-foreground">Revenu récurrent</span>
-                    <span className="font-bold">{formatPrimary(subscriptionRevenue)}</span>
+                    <span className="font-bold">{formatDisplay(subscriptionRevenue)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10 flex justify-between">
                     <span className="text-muted-foreground">Échéances à venir (7j)</span>
@@ -514,14 +529,14 @@ export default function Reports() {
                   <div className="p-5 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des entrées</p>
                     <p className="text-3xl font-bold text-primary">
-                      {formatPrimary(totalRevenue + totalDebtPaid)}
+                      {formatDisplay(totalRevenue + totalDebtPaid)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Ventes payées + Dettes récupérées</p>
                   </div>
                   <div className="p-5 rounded-xl bg-destructive/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des sorties / impayés</p>
                     <p className="text-3xl font-bold text-destructive">
-                      {formatPrimary(totalUnpaid + totalDebtRemaining)}
+                      {formatDisplay(totalUnpaid + totalDebtRemaining)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Factures impayées + Dettes restantes</p>
                   </div>

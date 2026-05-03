@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
@@ -25,7 +26,7 @@ export default function Expenses() {
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
-  const [displayCurrency, setDisplayCurrency] = useState<'native' | string>('primary');
+  const [displayCurrency, setDisplayCurrency] = useState<'primary' | string>('primary');
 
   const [form, setForm] = useState<Partial<Expense>>({
     invoiceId: '', description: '', category: 'Achat',
@@ -84,6 +85,22 @@ export default function Expenses() {
     const totalExpenses = expenses.reduce((s, e) => s + convert(e.amount, e.currency as any, target as any), 0);
     return { totalRevenue, totalExpenses, profit: totalRevenue - totalExpenses, currency: target };
   }, [invoices, expenses, convert, displayCurrency, primaryCurrency]);
+
+  // Live profit preview for the selected invoice in the dialog
+  const profitPreview = useMemo(() => {
+    if (!form.invoiceId) return null;
+    const inv = invoices.find(i => i.id === form.invoiceId);
+    if (!inv) return null;
+    // Sum existing expenses on this invoice (excluding the one being edited)
+    const others = expenses.filter(e => e.invoiceId === inv.id && e.id !== editing?.id);
+    const otherExpensesInInvoiceCcy = others.reduce(
+      (s, e) => s + convert(e.amount, e.currency as any, inv.currency as any), 0
+    );
+    const currentInInvoiceCcy = convert(Number(form.amount) || 0, (form.currency || 'USD') as any, inv.currency as any);
+    const totalExpenses = otherExpensesInInvoiceCcy + currentInInvoiceCcy;
+    const profit = inv.total - totalExpenses;
+    return { inv, otherExpensesInInvoiceCcy, currentInInvoiceCcy, totalExpenses, profit };
+  }, [form.invoiceId, form.amount, form.currency, invoices, expenses, editing, convert]);
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
 
@@ -260,6 +277,28 @@ export default function Expenses() {
               <Label>Notes</Label>
               <Textarea value={form.notes || ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
+
+            {profitPreview && (
+              <Alert className={profitPreview.profit >= 0 ? 'border-green-500/40 bg-green-500/5' : 'border-destructive/40 bg-destructive/5'}>
+                {profitPreview.profit >= 0 ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <AlertTriangle className="w-4 h-4 text-destructive" />}
+                <AlertDescription className="space-y-1 text-xs">
+                  <div className="font-semibold">Validation bénéfice — {profitPreview.inv.invoiceNumber} ({profitPreview.inv.currency})</div>
+                  <div className="flex justify-between"><span>Total facturé</span><span>{formatCurrency(profitPreview.inv.total, profitPreview.inv.currency as any)}</span></div>
+                  <div className="flex justify-between"><span>Autres dépenses (converties)</span><span>− {formatCurrency(profitPreview.otherExpensesInInvoiceCcy, profitPreview.inv.currency as any)}</span></div>
+                  <div className="flex justify-between"><span>Cette dépense (convertie)</span><span>− {formatCurrency(profitPreview.currentInInvoiceCcy, profitPreview.inv.currency as any)}</span></div>
+                  <div className="flex justify-between font-bold pt-1 border-t">
+                    <span>Bénéfice estimé</span>
+                    <span className={profitPreview.profit >= 0 ? 'text-green-600' : 'text-destructive'}>
+                      {formatCurrency(profitPreview.profit, profitPreview.inv.currency as any)}
+                    </span>
+                  </div>
+                  {profitPreview.profit < 0 && (
+                    <p className="text-destructive">⚠ Les dépenses dépassent le total facturé.</p>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowDialog(false)}>Annuler</Button>
               <Button className="flex-1" onClick={handleSubmit} disabled={!form.invoiceId || !form.description}>
