@@ -333,6 +333,45 @@ export default function Expenses() {
                   {profitPreview.profit < 0 && (
                     <p className="text-destructive">⚠ Les dépenses dépassent le total facturé.</p>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => setShowProfitDetails(s => !s)}
+                    className="flex items-center gap-1 text-primary hover:underline pt-1"
+                  >
+                    {showProfitDetails ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    {showProfitDetails ? 'Masquer le détail des dépenses' : `Voir le détail (${profitPreview.others.length} dépense${profitPreview.others.length > 1 ? 's' : ''} liée${profitPreview.others.length > 1 ? 's' : ''})`}
+                  </button>
+                  {showProfitDetails && (
+                    <div className="mt-2 space-y-1 bg-muted/40 rounded-lg p-2">
+                      {profitPreview.others.length === 0 ? (
+                        <p className="text-muted-foreground italic">Aucune dépense existante sur cette facture.</p>
+                      ) : profitPreview.others.map(e => {
+                        const conv = convert(e.amount, e.currency as any, profitPreview.inv.currency as any);
+                        return (
+                          <div key={e.id} className="flex justify-between gap-2">
+                            <span className="truncate flex-1">• {e.description} <span className="text-muted-foreground">({e.category || '—'})</span></span>
+                            <span className="whitespace-nowrap">
+                              {formatCurrency(e.amount, e.currency as any)}
+                              {e.currency !== profitPreview.inv.currency && (
+                                <span className="text-muted-foreground"> → {formatCurrency(conv, profitPreview.inv.currency as any)}</span>
+                              )}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      {form.amount && Number(form.amount) > 0 && (
+                        <div className="flex justify-between gap-2 pt-1 border-t border-border/50 font-semibold">
+                          <span>+ Cette dépense ({form.currency})</span>
+                          <span>
+                            {formatCurrency(Number(form.amount), (form.currency || 'USD') as any)}
+                            {form.currency !== profitPreview.inv.currency && (
+                              <span className="text-muted-foreground"> → {formatCurrency(profitPreview.currentInInvoiceCcy, profitPreview.inv.currency as any)}</span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </AlertDescription>
               </Alert>
             )}
