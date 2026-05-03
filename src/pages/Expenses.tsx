@@ -277,6 +277,28 @@ export default function Expenses() {
               <Label>Notes</Label>
               <Textarea value={form.notes || ''} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} />
             </div>
+
+            {profitPreview && (
+              <Alert className={profitPreview.profit >= 0 ? 'border-green-500/40 bg-green-500/5' : 'border-destructive/40 bg-destructive/5'}>
+                {profitPreview.profit >= 0 ? <CheckCircle2 className="w-4 h-4 text-green-600" /> : <AlertTriangle className="w-4 h-4 text-destructive" />}
+                <AlertDescription className="space-y-1 text-xs">
+                  <div className="font-semibold">Validation bénéfice — {profitPreview.inv.invoiceNumber} ({profitPreview.inv.currency})</div>
+                  <div className="flex justify-between"><span>Total facturé</span><span>{formatCurrency(profitPreview.inv.total, profitPreview.inv.currency as any)}</span></div>
+                  <div className="flex justify-between"><span>Autres dépenses (converties)</span><span>− {formatCurrency(profitPreview.otherExpensesInInvoiceCcy, profitPreview.inv.currency as any)}</span></div>
+                  <div className="flex justify-between"><span>Cette dépense (convertie)</span><span>− {formatCurrency(profitPreview.currentInInvoiceCcy, profitPreview.inv.currency as any)}</span></div>
+                  <div className="flex justify-between font-bold pt-1 border-t">
+                    <span>Bénéfice estimé</span>
+                    <span className={profitPreview.profit >= 0 ? 'text-green-600' : 'text-destructive'}>
+                      {formatCurrency(profitPreview.profit, profitPreview.inv.currency as any)}
+                    </span>
+                  </div>
+                  {profitPreview.profit < 0 && (
+                    <p className="text-destructive">⚠ Les dépenses dépassent le total facturé.</p>
+                  )}
+                </AlertDescription>
+              </Alert>
+            )}
+
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowDialog(false)}>Annuler</Button>
               <Button className="flex-1" onClick={handleSubmit} disabled={!form.invoiceId || !form.description}>
