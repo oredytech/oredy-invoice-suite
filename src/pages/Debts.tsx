@@ -7,6 +7,8 @@ import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
 import { useProducts } from '@/hooks/useProducts';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { ExtendedCurrency, CURRENCY_CONFIG } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,6 +25,15 @@ export default function Debts() {
   const { clients } = useClients();
   const { products } = useProducts();
   const { primaryCurrency, convertToPrimary, formatPrimary, formatWithLocal } = useGlobalCurrency();
+  const { convert, formatCurrency } = useCurrencyConverter();
+  const [displayCurrency, setDisplayCurrency] = useState<ExtendedCurrency>(primaryCurrency);
+  const formatDisplay = (amount: number, srcCurrency: string) =>
+    formatCurrency(convert(amount, srcCurrency as ExtendedCurrency, displayCurrency), displayCurrency);
+  const formatDisplayWithLocal = (amount: number, srcCurrency: string) => {
+    const main = formatDisplay(amount, srcCurrency);
+    if (srcCurrency === displayCurrency) return main;
+    return `${main} (Soit : ${formatCurrency(amount, srcCurrency as ExtendedCurrency)})`;
+  };
   const [search, setSearch] = useState('');
   const [showCreate, setShowCreate] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -42,9 +53,9 @@ export default function Debts() {
 
   const overdueDebts = getOverdueDebts();
   // Total owed converted to primary currency
-  const totalOwedPrimary = debts
+  const totalOwedDisplay = debts
     .filter(d => d.status !== 'paid')
-    .reduce((s, d) => s + convertToPrimary(d.remainingAmount, d.currency), 0);
+    .reduce((s, d) => s + convert(d.remainingAmount, d.currency as ExtendedCurrency, displayCurrency), 0);
 
   const filteredDebts = debts.filter(d => {
     const today = new Date().toISOString().split('T')[0];
@@ -137,9 +148,19 @@ export default function Debts() {
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Gestion des dettes</h1>
           <p className="text-muted-foreground mt-1 text-sm">Suivez les créances et paiements de vos clients</p>
         </div>
-        <Button onClick={() => setShowCreate(true)} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
-          <Plus className="w-4 h-4" /> Nouvelle dette
-        </Button>
+        <div className="flex gap-2">
+          <Select value={displayCurrency} onValueChange={(v) => setDisplayCurrency(v as ExtendedCurrency)}>
+            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(Object.keys(CURRENCY_CONFIG) as ExtendedCurrency[]).map(c => (
+                <SelectItem key={c} value={c}>Affichage : {c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button onClick={() => setShowCreate(true)} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
+            <Plus className="w-4 h-4" /> Nouvelle dette
+          </Button>
+        </div>
       </div>
 
       {/* Stats */}
@@ -168,7 +189,7 @@ export default function Debts() {
               <DollarSign className="w-4 h-4 text-amber-600" />
               <p className="text-xs text-muted-foreground">Total dû</p>
             </div>
-              <p className="text-2xl font-bold">{formatPrimary(totalOwedPrimary)}</p>
+              <p className="text-2xl font-bold">{formatCurrency(totalOwedDisplay, displayCurrency)}</p>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-0 shadow-md">
@@ -251,15 +272,15 @@ export default function Debts() {
                 <CardContent className="space-y-3">
                   <div className="flex justify-between text-sm gap-2">
                     <span className="text-muted-foreground shrink-0">Total:</span>
-                    <span className="font-bold text-right text-xs">{formatWithLocal(debt.totalAmount, debt.currency)}</span>
+                    <span className="font-bold text-right text-xs">{formatDisplayWithLocal(debt.totalAmount, debt.currency)}</span>
                   </div>
                   <div className="flex justify-between text-sm gap-2">
                     <span className="text-muted-foreground shrink-0">Payé:</span>
-                    <span className="text-green-600 font-medium text-right text-xs">{formatWithLocal(debt.paidAmount, debt.currency)}</span>
+                    <span className="text-green-600 font-medium text-right text-xs">{formatDisplayWithLocal(debt.paidAmount, debt.currency)}</span>
                   </div>
                   <div className="flex justify-between text-sm gap-2">
                     <span className="text-muted-foreground shrink-0">Reste:</span>
-                    <span className="text-red-600 font-bold text-right text-xs">{formatWithLocal(debt.remainingAmount, debt.currency)}</span>
+                    <span className="text-red-600 font-bold text-right text-xs">{formatDisplayWithLocal(debt.remainingAmount, debt.currency)}</span>
                   </div>
                   <Progress value={progress} className="h-2" />
                   <p className="text-xs text-muted-foreground text-right">{Math.round(progress)}% payé</p>
