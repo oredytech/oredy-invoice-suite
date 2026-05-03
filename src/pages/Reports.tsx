@@ -5,6 +5,8 @@ import { useDebts } from '@/hooks/useDebts';
 import { useProducts } from '@/hooks/useProducts';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { ExtendedCurrency, CURRENCY_CONFIG } from '@/types/invoice';
 import { useExpenses } from '@/hooks/useExpenses';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,6 +57,10 @@ export default function Reports() {
   const { subscriptions } = useSubscriptions();
   const { expenses } = useExpenses();
   const { primaryCurrency, convertToPrimary, formatPrimary, rates, lastUpdated } = useGlobalCurrency();
+  const { convert, formatCurrency, manualMode } = useCurrencyConverter();
+  const [displayCurrency, setDisplayCurrency] = useState<ExtendedCurrency>(primaryCurrency);
+  const formatDisplay = (amountInPrimary: number) =>
+    formatCurrency(convert(amountInPrimary, primaryCurrency, displayCurrency), displayCurrency);
 
   const startDate = useMemo(() => getStartDate(period), [period]);
 
@@ -177,6 +183,14 @@ export default function Reports() {
           <p className="text-muted-foreground mt-1 text-sm">Inventaire et rapport périodique de votre activité</p>
         </div>
         <div className="flex gap-3">
+          <Select value={displayCurrency} onValueChange={(v) => setDisplayCurrency(v as ExtendedCurrency)}>
+            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {(Object.keys(CURRENCY_CONFIG) as ExtendedCurrency[]).map(c => (
+                <SelectItem key={c} value={c}>Affichage : {c}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
             <SelectTrigger className="w-[180px]">
               <Calendar className="w-4 h-4 mr-2" />
