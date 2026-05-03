@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
@@ -25,7 +26,7 @@ export default function Expenses() {
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
-  const [displayCurrency, setDisplayCurrency] = useState<'native' | string>('primary');
+  const [displayCurrency, setDisplayCurrency] = useState<'primary' | string>('primary');
 
   const [form, setForm] = useState<Partial<Expense>>({
     invoiceId: '', description: '', category: 'Achat',
@@ -84,6 +85,22 @@ export default function Expenses() {
     const totalExpenses = expenses.reduce((s, e) => s + convert(e.amount, e.currency as any, target as any), 0);
     return { totalRevenue, totalExpenses, profit: totalRevenue - totalExpenses, currency: target };
   }, [invoices, expenses, convert, displayCurrency, primaryCurrency]);
+
+  // Live profit preview for the selected invoice in the dialog
+  const profitPreview = useMemo(() => {
+    if (!form.invoiceId) return null;
+    const inv = invoices.find(i => i.id === form.invoiceId);
+    if (!inv) return null;
+    // Sum existing expenses on this invoice (excluding the one being edited)
+    const others = expenses.filter(e => e.invoiceId === inv.id && e.id !== editing?.id);
+    const otherExpensesInInvoiceCcy = others.reduce(
+      (s, e) => s + convert(e.amount, e.currency as any, inv.currency as any), 0
+    );
+    const currentInInvoiceCcy = convert(Number(form.amount) || 0, (form.currency || 'USD') as any, inv.currency as any);
+    const totalExpenses = otherExpensesInInvoiceCcy + currentInInvoiceCcy;
+    const profit = inv.total - totalExpenses;
+    return { inv, otherExpensesInInvoiceCcy, currentInInvoiceCcy, totalExpenses, profit };
+  }, [form.invoiceId, form.amount, form.currency, invoices, expenses, editing, convert]);
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
 
