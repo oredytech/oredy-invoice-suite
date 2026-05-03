@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { BarChart3, TrendingUp, TrendingDown, DollarSign, Calendar, Download, FileText, AlertCircle, CheckCircle2, Package } from 'lucide-react';
+import { BarChart3, TrendingUp, TrendingDown, DollarSign, Calendar, Download, FileText, AlertCircle, CheckCircle2, Package, FileDown } from 'lucide-react';
+import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useDebts } from '@/hooks/useDebts';
 import { useProducts } from '@/hooks/useProducts';
@@ -175,6 +176,53 @@ export default function Reports() {
     URL.revokeObjectURL(url);
   };
 
+  const handleExportPDF = () => {
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
+    const fmt = (n: number) => `${convert(n, primaryCurrency, displayCurrency).toFixed(2)} ${displayCurrency}`;
+    let y = 15;
+    pdf.setFontSize(18); pdf.text('Rapport d\'activité', 105, y, { align: 'center' }); y += 7;
+    pdf.setFontSize(11); pdf.text(`Période : ${PERIOD_LABELS[period]}`, 105, y, { align: 'center' }); y += 5;
+    pdf.setFontSize(9); pdf.text(`Généré le ${new Date().toLocaleString('fr-FR')} — Devise : ${displayCurrency}`, 105, y, { align: 'center' }); y += 8;
+
+    const section = (title: string, rows: [string, string][]) => {
+      pdf.setFontSize(13); pdf.setFont(undefined, 'bold'); pdf.text(title, 15, y); y += 6;
+      pdf.setFontSize(10); pdf.setFont(undefined, 'normal');
+      rows.forEach(([k, v]) => {
+        if (y > 280) { pdf.addPage(); y = 15; }
+        pdf.text(k, 18, y); pdf.text(v, 195, y, { align: 'right' }); y += 5;
+      });
+      y += 4;
+    };
+
+    section('Ventes', [
+      ['Documents créés', String(periodInvoices.length)],
+      ['Total facturé', fmt(totalInvoiced)],
+      ['Payé (entrées)', fmt(totalRevenue)],
+      ['Impayé', fmt(totalUnpaid)],
+    ]);
+    section('Dépenses & Bénéfices', [
+      ['Total dépenses', fmt(totalExpenses)],
+      ['Bénéfice net', fmt(netProfit)],
+    ]);
+    section('Dettes', [
+      ['Total dettes', fmt(totalDebtAmount)],
+      ['Payé', fmt(totalDebtPaid)],
+      ['Restant', fmt(totalDebtRemaining)],
+      ['Nombre', String(periodDebts.length)],
+    ]);
+    section('Stock', [
+      ['Total produits', String(products.length)],
+      ['Valeur du stock', fmt(totalStockValue)],
+      ['Produits en stock bas', String(lowStockProducts.length)],
+    ]);
+    section('Abonnements', [
+      ['Actifs', String(activeSubscriptions.length)],
+      ['Revenu récurrent', fmt(subscriptionRevenue)],
+    ]);
+
+    pdf.save(`rapport-${period}-${new Date().toISOString().split('T')[0]}.pdf`);
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -203,7 +251,10 @@ export default function Reports() {
             </SelectContent>
           </Select>
           <Button variant="outline" onClick={handleExport} className="gap-2">
-            <Download className="w-4 h-4" /> Exporter
+            <Download className="w-4 h-4" /> JSON
+          </Button>
+          <Button onClick={handleExportPDF} className="gap-2">
+            <FileDown className="w-4 h-4" /> PDF
           </Button>
         </div>
       </div>
