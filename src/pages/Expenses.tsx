@@ -139,6 +139,28 @@ export default function Expenses() {
         </div>
       </div>
 
+      {/* Top recap : entrées (factures + stock) */}
+      <Card className="border-0 shadow-md bg-gradient-to-r from-primary/5 to-secondary/5">
+        <CardContent className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div>
+            <p className="text-xs text-muted-foreground flex items-center gap-1"><FileText className="w-3 h-3" /> Factures ({topRecap.count})</p>
+            <p className="text-lg font-bold">{formatCurrency(topRecap.invoicesIn, topRecap.currency)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Factures payées</p>
+            <p className="text-lg font-bold text-primary">{formatCurrency(topRecap.paidIn, topRecap.currency)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground flex items-center gap-1"><Package className="w-3 h-3" /> Stock ({topRecap.productsCount})</p>
+            <p className="text-lg font-bold">{formatCurrency(topRecap.stockValue, topRecap.currency)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">Total entrées</p>
+            <p className="text-lg font-bold text-secondary">{formatCurrency(topRecap.invoicesIn + topRecap.stockValue, topRecap.currency)}</p>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Global stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card><CardContent className="p-4">
