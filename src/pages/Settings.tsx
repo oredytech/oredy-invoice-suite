@@ -13,7 +13,7 @@ import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
 import { SECTORS } from '@/config/sectors';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { CURRENCY_CONFIG, ExtendedCurrency } from '@/types/invoice';
+import { CURRENCY_CONFIG, ExtendedCurrency, ExchangeRates } from '@/types/invoice';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 
 export default function Settings() {
@@ -31,7 +31,10 @@ export default function Settings() {
   const [sector, setSector] = useState('');
   const [primaryCurrency, setPrimaryCurrency] = useState<ExtendedCurrency>('USD');
   const [saving, setSaving] = useState(false);
-  const { rates, lastUpdated } = useCurrencyConverter();
+  const { rates, lastUpdated, manualMode, setManualRates, disableManualMode, refreshRates } = useCurrencyConverter();
+  const [manualDraft, setManualDraft] = useState<ExchangeRates>(rates);
+
+  useEffect(() => { setManualDraft(rates); }, [rates]);
 
   useEffect(() => {
     if (profile) {
@@ -250,6 +253,38 @@ export default function Settings() {
                     Taux en cache : 1 USD = {rates.EUR?.toFixed(2)} EUR · {rates.CDF?.toFixed(0)} CDF · {rates.XAF?.toFixed(0)} XAF · mis à jour {new Date(lastUpdated).toLocaleString('fr-FR')}
                   </p>
                 )}
+
+                {/* Manual rates */}
+                <div className="mt-4 p-3 rounded-lg border bg-muted/30 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-sm">Taux manuel {manualMode && <span className="text-xs text-green-600">(actif)</span>}</p>
+                      <p className="text-[11px] text-muted-foreground">Figez vos taux pour rapports/dépenses/dettes, même hors ligne.</p>
+                    </div>
+                    {manualMode ? (
+                      <Button variant="outline" size="sm" onClick={async () => { await disableManualMode(); toast.success('Taux automatiques rétablis'); }}>
+                        Désactiver
+                      </Button>
+                    ) : (
+                      <Button variant="outline" size="sm" onClick={() => refreshRates()}>Actualiser API</Button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {(['EUR','GBP','CDF','XAF','XOF'] as ExtendedCurrency[]).map(c => (
+                      <div key={c} className="space-y-1">
+                        <Label className="text-[11px]">1 USD = ? {c}</Label>
+                        <Input
+                          type="number" step="0.0001"
+                          value={manualDraft[c] ?? 0}
+                          onChange={(e) => setManualDraft(d => ({ ...d, [c]: Number(e.target.value) }))}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <Button size="sm" onClick={async () => { await setManualRates(manualDraft); toast.success('Taux manuels enregistrés'); }}>
+                    {manualMode ? 'Mettre à jour les taux manuels' : 'Activer les taux manuels'}
+                  </Button>
+                </div>
               </div>
 
               <Button onClick={handleSaveProfile} className="btn-facelect w-full sm:w-auto" disabled={saving}>
