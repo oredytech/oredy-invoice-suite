@@ -217,7 +217,7 @@ export default function Reports() {
               <span className="text-xs text-muted-foreground">Entrées (payé)</span>
             </div>
             <p className="text-2xl font-bold text-foreground">{formatDisplay(totalRevenue)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500/10 to-amber-500/5">
@@ -227,7 +227,7 @@ export default function Reports() {
               <span className="text-xs text-muted-foreground">Impayés</span>
             </div>
             <p className="text-2xl font-bold text-foreground">{formatDisplay(totalUnpaid)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-destructive/10 to-destructive/5">
@@ -237,7 +237,7 @@ export default function Reports() {
               <span className="text-xs text-muted-foreground">Dettes restantes</span>
             </div>
             <p className="text-2xl font-bold text-foreground">{formatDisplay(totalDebtRemaining)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-secondary/10 to-secondary/5">
@@ -247,7 +247,7 @@ export default function Reports() {
               <span className="text-xs text-muted-foreground">Valeur du stock</span>
             </div>
             <p className="text-2xl font-bold text-foreground">{formatDisplay(totalStockValue)}</p>
-            <p className="text-xs text-muted-foreground">Devise principale</p>
+            <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
       </div>
