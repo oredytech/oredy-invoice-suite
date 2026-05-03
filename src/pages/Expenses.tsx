@@ -1,8 +1,9 @@
 import { useState, useMemo } from 'react';
-import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
+import { useProducts } from '@/hooks/useProducts';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { Button } from '@/components/ui/button';
@@ -21,12 +22,14 @@ const CATEGORIES = ['Achat', 'Sous-traitance', 'Hébergement', 'Domaine', 'Marke
 export default function Expenses() {
   const { expenses, loading, createExpense, updateExpense, deleteExpense } = useExpenses();
   const { invoices } = useInvoices();
+  const { products } = useProducts();
   const { convert, formatCurrency } = useCurrencyConverter();
   const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'primary' | string>('primary');
+  const [showProfitDetails, setShowProfitDetails] = useState(false);
 
   const [form, setForm] = useState<Partial<Expense>>({
     invoiceId: '', description: '', category: 'Achat',
@@ -99,8 +102,21 @@ export default function Expenses() {
     const currentInInvoiceCcy = convert(Number(form.amount) || 0, (form.currency || 'USD') as any, inv.currency as any);
     const totalExpenses = otherExpensesInInvoiceCcy + currentInInvoiceCcy;
     const profit = inv.total - totalExpenses;
-    return { inv, otherExpensesInInvoiceCcy, currentInInvoiceCcy, totalExpenses, profit };
+    return { inv, others, otherExpensesInInvoiceCcy, currentInInvoiceCcy, totalExpenses, profit };
   }, [form.invoiceId, form.amount, form.currency, invoices, expenses, editing, convert]);
+
+  // Top recap (entrées : factures + stock)
+  const topRecap = useMemo(() => {
+    const target = (displayCurrency === 'primary' ? primaryCurrency : displayCurrency) as any;
+    const invoicesIn = invoices.reduce((s, i) => s + convert(i.total, i.currency as any, target), 0);
+    const paidIn = invoices.filter(i => i.paymentStatus === 'paid')
+      .reduce((s, i) => s + convert(i.total, i.currency as any, target), 0);
+    const stockValue = products.reduce(
+      (s, p) => s + convert((p.price || 0) * (p.quantityInStock || 0), ((p as any).currency || 'USD') as any, target),
+      0
+    );
+    return { invoicesIn, paidIn, stockValue, currency: target, count: invoices.length, productsCount: products.length };
+  }, [invoices, products, convert, displayCurrency, primaryCurrency]);
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
 
