@@ -4,12 +4,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { OfflineAuthProvider } from "@/contexts/OfflineAuthContext";
+import { useOfflineAuth } from "@/contexts/OfflineAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import FeatureGuard from "@/components/auth/FeatureGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
+import Landing from "@/pages/Landing";
 import CreateInvoice from "@/pages/CreateInvoice";
 import EditInvoice from "@/pages/EditInvoice";
 import History from "@/pages/History";
@@ -65,6 +67,24 @@ function ProtectedPage({ children, feature }: { children: React.ReactNode; featu
   );
 }
 
+function HomeRoute() {
+  // Show landing page for non-authenticated visitors, dashboard for users
+  const { user, loading } = useOfflineAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+  if (!user) return <Landing />;
+  return (
+    <AppLayout>
+      <Dashboard />
+    </AppLayout>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -74,13 +94,15 @@ function App() {
           <Sonner />
           <BrowserRouter>
             <Routes>
+              <Route path="/welcome" element={<Landing />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
 
-              <Route path="/" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
+              <Route path="/" element={<HomeRoute />} />
+              <Route path="/dashboard" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
               <Route path="/create" element={<ProtectedPage feature="invoices"><CreateInvoice /></ProtectedPage>} />
               <Route path="/edit/:id" element={<ProtectedPage feature="invoices"><EditInvoice /></ProtectedPage>} />
               <Route path="/history" element={<ProtectedPage feature="invoices"><History /></ProtectedPage>} />
