@@ -354,7 +354,7 @@ export default function Expenses() {
                       ) : profitPreview.others.map(e => {
                         const conv = convert(e.amount, e.currency as any, profitPreview.inv.currency as any);
                         return (
-                          <div key={e.id} className="flex justify-between gap-2">
+                          <div key={e.id} className="flex justify-between gap-2 items-center">
                             <span className="truncate flex-1">• {e.description} <span className="text-muted-foreground">({e.category || '—'})</span></span>
                             <span className="whitespace-nowrap">
                               {formatCurrency(e.amount, e.currency as any)}
@@ -362,6 +362,14 @@ export default function Expenses() {
                                 <span className="text-muted-foreground"> → {formatCurrency(conv, profitPreview.inv.currency as any)}</span>
                               )}
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => { setShowDialog(false); navigate(`/edit/${e.invoiceId}`); }}
+                              className="text-primary hover:underline inline-flex items-center"
+                              title="Ouvrir la facture liée"
+                            >
+                              <ExternalLink className="w-3 h-3" />
+                            </button>
                           </div>
                         );
                       })}
