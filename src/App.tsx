@@ -66,6 +66,24 @@ function ProtectedPage({ children, feature }: { children: React.ReactNode; featu
   );
 }
 
+function HomeRoute() {
+  // Show landing page for non-authenticated visitors, dashboard for users
+  const { user, loading } = useOfflineAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+  if (!user) return <Landing />;
+  return (
+    <AppLayout>
+      <Dashboard />
+    </AppLayout>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
