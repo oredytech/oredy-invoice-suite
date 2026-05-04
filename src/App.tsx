@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { OfflineAuthProvider } from "@/contexts/OfflineAuthContext";
+import { useOfflineAuth } from "@/contexts/OfflineAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import FeatureGuard from "@/components/auth/FeatureGuard";
 import AppLayout from "@/components/layout/AppLayout";
