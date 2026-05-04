@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText, ExternalLink } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
@@ -25,6 +26,7 @@ export default function Expenses() {
   const { products } = useProducts();
   const { convert, formatCurrency } = useCurrencyConverter();
   const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
+  const navigate = useNavigate();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -221,6 +223,7 @@ export default function Expenses() {
                     <div className="text-right mr-2">
                       <p className="text-sm font-bold">{formatCurrency(e.amount, e.currency as any)}</p>
                     </div>
+                    <Button variant="ghost" size="sm" title="Ouvrir la facture" onClick={() => navigate(`/edit/${e.invoiceId}`)}><ExternalLink className="w-3 h-3" /></Button>
                     <Button variant="ghost" size="sm" onClick={() => openEdit(e)}><Edit className="w-3 h-3" /></Button>
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-3 h-3" /></Button>
                   </div>
@@ -247,6 +250,9 @@ export default function Expenses() {
                         </p>
                       </div>
                       <p className="font-bold mr-2">{formatCurrency(e.amount, e.currency as any)}</p>
+                      {e.invoiceId && (
+                        <Button variant="ghost" size="sm" title="Ouvrir la facture" onClick={() => navigate(`/edit/${e.invoiceId}`)}><ExternalLink className="w-4 h-4" /></Button>
+                      )}
                       <Button variant="ghost" size="sm" onClick={() => openEdit(e)}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-4 h-4" /></Button>
                     </CardContent>
