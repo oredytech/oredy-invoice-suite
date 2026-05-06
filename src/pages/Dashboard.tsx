@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
-import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe, Users, ArrowUpRight } from 'lucide-react';
+import { DollarSign, AlertCircle, TrendingUp, TrendingDown, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe, Users, ArrowUpRight, Receipt } from 'lucide-react';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useClients } from '@/hooks/useClients';
+import { useExpenses } from '@/hooks/useExpenses';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +22,15 @@ export default function Dashboard() {
   const { isOnline, isSyncing, syncData } = useOfflineAuth();
   const { invoices, loading, getStats } = useOfflineInvoices();
   const { clients } = useClients();
+  const { expenses } = useExpenses();
+  const { convert } = useCurrencyConverter();
+  const { primaryCurrency } = useGlobalCurrency();
   const stats = getStats();
+  const totalExpenses = expenses.reduce(
+    (s, e) => s + convert(e.amount, e.currency as any, primaryCurrency as any),
+    0
+  );
+  const netProfit = stats.totalInvoiced - totalExpenses;
   const recentInvoices = [...invoices]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 5);
@@ -121,9 +132,11 @@ export default function Dashboard() {
       {/* Stats Cards with hover effects */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
         {[
-          { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: 'USD', icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
-          { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: 'USD', icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
-          { title: 'Revenus Mensuels', value: `${stats.monthlyRevenue.toLocaleString()}`, suffix: 'USD', icon: TrendingUp, gradient: 'from-secondary/20 to-secondary/5', iconBg: 'bg-secondary/20', iconColor: 'text-secondary' },
+          { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: primaryCurrency, icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
+          { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: primaryCurrency, icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
+          { title: 'Revenus Mensuels', value: `${stats.monthlyRevenue.toLocaleString()}`, suffix: primaryCurrency, icon: TrendingUp, gradient: 'from-secondary/20 to-secondary/5', iconBg: 'bg-secondary/20', iconColor: 'text-secondary' },
+          { title: 'Dépenses', value: `${Math.round(totalExpenses).toLocaleString()}`, suffix: primaryCurrency, icon: TrendingDown, gradient: 'from-rose-500/20 to-rose-500/5', iconBg: 'bg-rose-500/20', iconColor: 'text-rose-600' },
+          { title: 'Bénéfice net', value: `${Math.round(netProfit).toLocaleString()}`, suffix: primaryCurrency, icon: Receipt, gradient: netProfit >= 0 ? 'from-emerald-500/20 to-emerald-500/5' : 'from-destructive/20 to-destructive/5', iconBg: netProfit >= 0 ? 'bg-emerald-500/20' : 'bg-destructive/20', iconColor: netProfit >= 0 ? 'text-emerald-600' : 'text-destructive' },
           { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText, gradient: 'from-purple-500/20 to-purple-500/5', iconBg: 'bg-purple-500/20', iconColor: 'text-purple-600' },
           { title: 'Clients', value: clients.length.toString(), icon: Users, gradient: 'from-pink-500/20 to-pink-500/5', iconBg: 'bg-pink-500/20', iconColor: 'text-pink-600' },
         ].map(stat => (

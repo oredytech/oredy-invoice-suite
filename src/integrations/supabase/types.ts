@@ -605,8 +605,9 @@ export type Database = {
           currency: string
           description: string
           expense_date: string
+          expense_type: string
           id: string
-          invoice_id: string
+          invoice_id: string | null
           notes: string | null
           payment_method: string | null
           receipt_url: string | null
@@ -622,8 +623,9 @@ export type Database = {
           currency?: string
           description: string
           expense_date?: string
+          expense_type?: string
           id?: string
-          invoice_id: string
+          invoice_id?: string | null
           notes?: string | null
           payment_method?: string | null
           receipt_url?: string | null
@@ -639,8 +641,9 @@ export type Database = {
           currency?: string
           description?: string
           expense_date?: string
+          expense_type?: string
           id?: string
-          invoice_id?: string
+          invoice_id?: string | null
           notes?: string | null
           payment_method?: string | null
           receipt_url?: string | null

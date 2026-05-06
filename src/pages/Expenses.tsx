@@ -1,12 +1,14 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText, ExternalLink } from 'lucide-react';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText, ExternalLink, Share2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useProducts } from '@/hooks/useProducts';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import ShareDialog from '@/components/invoice/ShareDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +21,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const CURRENCIES = ['USD', 'EUR', 'CDF', 'XAF', 'XOF', 'GBP'];
 const CATEGORIES = ['Achat', 'Sous-traitance', 'Hébergement', 'Domaine', 'Marketing', 'Logiciel', 'Matériel', 'Transport', 'Autre'];
+const EXPENSE_TYPES: { value: Expense['expenseType']; label: string }[] = [
+  { value: 'invoice', label: 'Liée à une facture' },
+  { value: 'business', label: 'Entreprise (générale)' },
+  { value: 'stock', label: 'Stock / Approvisionnement' },
+  { value: 'personal', label: 'Personnelle' },
+  { value: 'other', label: 'Autre' },
+];
 
 export default function Expenses() {
   const { expenses, loading, createExpense, updateExpense, deleteExpense } = useExpenses();
@@ -26,15 +35,17 @@ export default function Expenses() {
   const { products } = useProducts();
   const { convert, formatCurrency } = useCurrencyConverter();
   const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
+  const { templates, getDefaultTemplate } = useOfflineTemplates();
   const navigate = useNavigate();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'primary' | string>('primary');
   const [showProfitDetails, setShowProfitDetails] = useState(false);
+  const [shareInvoiceId, setShareInvoiceId] = useState<string | null>(null);
 
   const [form, setForm] = useState<Partial<Expense>>({
-    invoiceId: '', description: '', category: 'Achat',
+    invoiceId: '', expenseType: 'invoice', description: '', category: 'Achat',
     amount: 0, currency: primaryCurrency,
     expenseDate: new Date().toISOString().slice(0, 10),
     supplier: '', paymentMethod: '', notes: '',
@@ -43,7 +54,7 @@ export default function Expenses() {
   const openCreate = () => {
     setEditing(null);
     setForm({
-      invoiceId: '', description: '', category: 'Achat',
+      invoiceId: '', expenseType: 'invoice', description: '', category: 'Achat',
       amount: 0, currency: primaryCurrency,
       expenseDate: new Date().toISOString().slice(0, 10),
       supplier: '', paymentMethod: '', notes: '',
@@ -58,7 +69,8 @@ export default function Expenses() {
   };
 
   const handleSubmit = async () => {
-    if (!form.invoiceId) return;
+    if (form.expenseType === 'invoice' && !form.invoiceId) return;
+    if (!form.description) return;
     if (editing) {
       await updateExpense(editing.id, form);
     } else {
@@ -67,10 +79,23 @@ export default function Expenses() {
     setShowDialog(false);
   };
 
+  const shareInvoice = useMemo(
+    () => invoices.find(i => i.id === shareInvoiceId) || null,
+    [shareInvoiceId, invoices]
+  );
+  const shareTemplate = useMemo(() => {
+    if (!shareInvoice) return null;
+    if (shareInvoice.templateId) {
+      const t = templates.find(t => t.id === shareInvoice.templateId);
+      if (t) return t;
+    }
+    return getDefaultTemplate(shareInvoice.documentType) || templates[0] || null;
+  }, [shareInvoice, templates, getDefaultTemplate]);
+
   // Group expenses by invoice + compute profit
   const profitByInvoice = useMemo(() => {
     return invoices.map(inv => {
-      const related = expenses.filter(e => e.invoiceId === inv.id);
+      const related = expenses.filter(e => e.invoiceId === inv.id && e.expenseType === 'invoice');
       const totalExpensesNative = related.reduce((sum, e) => {
         // convert to invoice currency
         return sum + convert(e.amount, e.currency as any, inv.currency as any);
@@ -228,6 +253,11 @@ export default function Expenses() {
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-3 h-3" /></Button>
                   </div>
                 ))}
+                <div className="flex justify-end pt-1">
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => setShareInvoiceId(row.invoice.id)}>
+                    <Share2 className="w-3 h-3" /> Partager la facture
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -253,6 +283,9 @@ export default function Expenses() {
                       {e.invoiceId && (
                         <Button variant="ghost" size="sm" title="Ouvrir la facture" onClick={() => navigate(`/edit/${e.invoiceId}`)}><ExternalLink className="w-4 h-4" /></Button>
                       )}
+                      {e.invoiceId && (
+                        <Button variant="ghost" size="sm" title="Partager la facture" onClick={() => setShareInvoiceId(e.invoiceId!)}><Share2 className="w-4 h-4" /></Button>
+                      )}
                       <Button variant="ghost" size="sm" onClick={() => openEdit(e)}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-4 h-4" /></Button>
                     </CardContent>
@@ -270,19 +303,33 @@ export default function Expenses() {
           <DialogHeader><DialogTitle>{editing ? 'Modifier la dépense' : 'Nouvelle dépense'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label>Facture liée *</Label>
-              <Select value={form.invoiceId || ''} onValueChange={v => setForm(f => ({ ...f, invoiceId: v }))}>
-                <SelectTrigger><SelectValue placeholder="Choisissez une facture" /></SelectTrigger>
+              <Label>Type de dépense *</Label>
+              <Select
+                value={form.expenseType || 'invoice'}
+                onValueChange={v => setForm(f => ({ ...f, expenseType: v as Expense['expenseType'], invoiceId: v === 'invoice' ? f.invoiceId : '' }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {invoices.map(i => (
-                    <SelectItem key={i.id} value={i.id}>
-                      {i.invoiceNumber} — {i.clientName} ({formatCurrency(i.total, i.currency as any)})
-                    </SelectItem>
-                  ))}
+                  {EXPENSE_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {invoices.length === 0 && <p className="text-xs text-muted-foreground">Créez d'abord une facture pour pouvoir y lier une dépense.</p>}
             </div>
+            {form.expenseType === 'invoice' && (
+              <div className="space-y-2">
+                <Label>Facture liée *</Label>
+                <Select value={form.invoiceId || ''} onValueChange={v => setForm(f => ({ ...f, invoiceId: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Choisissez une facture" /></SelectTrigger>
+                  <SelectContent>
+                    {invoices.map(i => (
+                      <SelectItem key={i.id} value={i.id}>
+                        {i.invoiceNumber} — {i.clientName} ({formatCurrency(i.total, i.currency as any)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {invoices.length === 0 && <p className="text-xs text-muted-foreground">Créez d'abord une facture pour pouvoir y lier une dépense.</p>}
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Description *</Label>
               <Input value={form.description || ''} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Ex: Achat nom de domaine + hébergement" />
@@ -392,13 +439,21 @@ export default function Expenses() {
 
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowDialog(false)}>Annuler</Button>
-              <Button className="flex-1" onClick={handleSubmit} disabled={!form.invoiceId || !form.description}>
+              <Button className="flex-1" onClick={handleSubmit} disabled={(form.expenseType === 'invoice' && !form.invoiceId) || !form.description}>
                 {editing ? 'Mettre à jour' : 'Enregistrer'}
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Share invoice dialog */}
+      <ShareDialog
+        open={!!shareInvoice}
+        onOpenChange={(open) => !open && setShareInvoiceId(null)}
+        invoice={shareInvoice || {}}
+        template={shareTemplate}
+      />
     </div>
   );
 }
