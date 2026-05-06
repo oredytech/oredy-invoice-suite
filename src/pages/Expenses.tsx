@@ -1,12 +1,14 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText, ExternalLink } from 'lucide-react';
+import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText, ExternalLink, Share2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useExpenses, Expense } from '@/hooks/useExpenses';
 import { useInvoices } from '@/hooks/useInvoices';
 import { useProducts } from '@/hooks/useProducts';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import ShareDialog from '@/components/invoice/ShareDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +21,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const CURRENCIES = ['USD', 'EUR', 'CDF', 'XAF', 'XOF', 'GBP'];
 const CATEGORIES = ['Achat', 'Sous-traitance', 'Hébergement', 'Domaine', 'Marketing', 'Logiciel', 'Matériel', 'Transport', 'Autre'];
+const EXPENSE_TYPES: { value: Expense['expenseType']; label: string }[] = [
+  { value: 'invoice', label: 'Liée à une facture' },
+  { value: 'business', label: 'Entreprise (générale)' },
+  { value: 'stock', label: 'Stock / Approvisionnement' },
+  { value: 'personal', label: 'Personnelle' },
+  { value: 'other', label: 'Autre' },
+];
 
 export default function Expenses() {
   const { expenses, loading, createExpense, updateExpense, deleteExpense } = useExpenses();
@@ -26,15 +35,17 @@ export default function Expenses() {
   const { products } = useProducts();
   const { convert, formatCurrency } = useCurrencyConverter();
   const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
+  const { templates, getDefaultTemplate } = useOfflineTemplates();
   const navigate = useNavigate();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [displayCurrency, setDisplayCurrency] = useState<'primary' | string>('primary');
   const [showProfitDetails, setShowProfitDetails] = useState(false);
+  const [shareInvoiceId, setShareInvoiceId] = useState<string | null>(null);
 
   const [form, setForm] = useState<Partial<Expense>>({
-    invoiceId: '', description: '', category: 'Achat',
+    invoiceId: '', expenseType: 'invoice', description: '', category: 'Achat',
     amount: 0, currency: primaryCurrency,
     expenseDate: new Date().toISOString().slice(0, 10),
     supplier: '', paymentMethod: '', notes: '',
@@ -43,7 +54,7 @@ export default function Expenses() {
   const openCreate = () => {
     setEditing(null);
     setForm({
-      invoiceId: '', description: '', category: 'Achat',
+      invoiceId: '', expenseType: 'invoice', description: '', category: 'Achat',
       amount: 0, currency: primaryCurrency,
       expenseDate: new Date().toISOString().slice(0, 10),
       supplier: '', paymentMethod: '', notes: '',
@@ -58,7 +69,8 @@ export default function Expenses() {
   };
 
   const handleSubmit = async () => {
-    if (!form.invoiceId) return;
+    if (form.expenseType === 'invoice' && !form.invoiceId) return;
+    if (!form.description) return;
     if (editing) {
       await updateExpense(editing.id, form);
     } else {
@@ -66,6 +78,19 @@ export default function Expenses() {
     }
     setShowDialog(false);
   };
+
+  const shareInvoice = useMemo(
+    () => invoices.find(i => i.id === shareInvoiceId) || null,
+    [shareInvoiceId, invoices]
+  );
+  const shareTemplate = useMemo(() => {
+    if (!shareInvoice) return null;
+    if (shareInvoice.templateId) {
+      const t = templates.find(t => t.id === shareInvoice.templateId);
+      if (t) return t;
+    }
+    return getDefaultTemplate(shareInvoice.documentType) || templates[0] || null;
+  }, [shareInvoice, templates, getDefaultTemplate]);
 
   // Group expenses by invoice + compute profit
   const profitByInvoice = useMemo(() => {
