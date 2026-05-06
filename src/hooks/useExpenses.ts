@@ -124,6 +124,7 @@ export function useExpenses() {
       if (data.notes !== undefined) upd.notes = data.notes;
       if (data.invoiceId !== undefined) upd.invoice_id = data.invoiceId;
       if (data.clientId !== undefined) upd.client_id = data.clientId;
+      if (data.expenseType !== undefined) upd.expense_type = data.expenseType;
       const { error } = await supabase.from('expenses' as any).update(upd).eq('id', id);
       if (error) throw error;
       setExpenses(prev => prev.map(e => e.id === id ? { ...e, ...data } as Expense : e));
