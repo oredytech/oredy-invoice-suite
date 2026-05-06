@@ -303,19 +303,33 @@ export default function Expenses() {
           <DialogHeader><DialogTitle>{editing ? 'Modifier la dépense' : 'Nouvelle dépense'}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div className="space-y-2">
-              <Label>Facture liée *</Label>
-              <Select value={form.invoiceId || ''} onValueChange={v => setForm(f => ({ ...f, invoiceId: v }))}>
-                <SelectTrigger><SelectValue placeholder="Choisissez une facture" /></SelectTrigger>
+              <Label>Type de dépense *</Label>
+              <Select
+                value={form.expenseType || 'invoice'}
+                onValueChange={v => setForm(f => ({ ...f, expenseType: v as Expense['expenseType'], invoiceId: v === 'invoice' ? f.invoiceId : '' }))}
+              >
+                <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {invoices.map(i => (
-                    <SelectItem key={i.id} value={i.id}>
-                      {i.invoiceNumber} — {i.clientName} ({formatCurrency(i.total, i.currency as any)})
-                    </SelectItem>
-                  ))}
+                  {EXPENSE_TYPES.map(t => <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>)}
                 </SelectContent>
               </Select>
-              {invoices.length === 0 && <p className="text-xs text-muted-foreground">Créez d'abord une facture pour pouvoir y lier une dépense.</p>}
             </div>
+            {form.expenseType === 'invoice' && (
+              <div className="space-y-2">
+                <Label>Facture liée *</Label>
+                <Select value={form.invoiceId || ''} onValueChange={v => setForm(f => ({ ...f, invoiceId: v }))}>
+                  <SelectTrigger><SelectValue placeholder="Choisissez une facture" /></SelectTrigger>
+                  <SelectContent>
+                    {invoices.map(i => (
+                      <SelectItem key={i.id} value={i.id}>
+                        {i.invoiceNumber} — {i.clientName} ({formatCurrency(i.total, i.currency as any)})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {invoices.length === 0 && <p className="text-xs text-muted-foreground">Créez d'abord une facture pour pouvoir y lier une dépense.</p>}
+              </div>
+            )}
             <div className="space-y-2">
               <Label>Description *</Label>
               <Input value={form.description || ''} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Ex: Achat nom de domaine + hébergement" />
@@ -425,13 +439,21 @@ export default function Expenses() {
 
             <div className="flex gap-2 pt-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowDialog(false)}>Annuler</Button>
-              <Button className="flex-1" onClick={handleSubmit} disabled={!form.invoiceId || !form.description}>
+              <Button className="flex-1" onClick={handleSubmit} disabled={(form.expenseType === 'invoice' && !form.invoiceId) || !form.description}>
                 {editing ? 'Mettre à jour' : 'Enregistrer'}
               </Button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Share invoice dialog */}
+      <ShareDialog
+        open={!!shareInvoice}
+        onOpenChange={(open) => !open && setShareInvoiceId(null)}
+        invoice={shareInvoice || {}}
+        template={shareTemplate}
+      />
     </div>
   );
 }
