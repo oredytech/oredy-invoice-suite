@@ -6,7 +6,8 @@ import { toast } from 'sonner';
 export interface Expense {
   id: string;
   userId: string;
-  invoiceId: string;
+  invoiceId: string | null;
+  expenseType: 'invoice' | 'personal' | 'business' | 'stock' | 'other';
   clientId?: string | null;
   description: string;
   category?: string | null;
@@ -26,6 +27,7 @@ function mapExpense(row: any): Expense {
     id: row.id,
     userId: row.user_id,
     invoiceId: row.invoice_id,
+    expenseType: (row.expense_type as Expense['expenseType']) || (row.invoice_id ? 'invoice' : 'other'),
     clientId: row.client_id,
     description: row.description,
     category: row.category,
@@ -72,8 +74,9 @@ export function useExpenses() {
 
   const createExpense = async (data: Partial<Expense>): Promise<string | null> => {
     if (!user) return null;
-    if (!data.invoiceId) {
-      toast.error('La facture est obligatoire');
+    const type = data.expenseType || (data.invoiceId ? 'invoice' : 'other');
+    if (type === 'invoice' && !data.invoiceId) {
+      toast.error('La facture est obligatoire pour ce type de dépense');
       return null;
     }
     try {
@@ -81,7 +84,8 @@ export function useExpenses() {
         .from('expenses' as any)
         .insert({
           user_id: user.id,
-          invoice_id: data.invoiceId,
+          invoice_id: type === 'invoice' ? data.invoiceId : null,
+          expense_type: type,
           client_id: data.clientId || null,
           description: data.description || '',
           category: data.category || null,
