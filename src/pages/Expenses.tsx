@@ -253,6 +253,11 @@ export default function Expenses() {
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-3 h-3" /></Button>
                   </div>
                 ))}
+                <div className="flex justify-end pt-1">
+                  <Button variant="outline" size="sm" className="gap-1" onClick={() => setShareInvoiceId(row.invoice.id)}>
+                    <Share2 className="w-3 h-3" /> Partager la facture
+                  </Button>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -277,6 +282,9 @@ export default function Expenses() {
                       <p className="font-bold mr-2">{formatCurrency(e.amount, e.currency as any)}</p>
                       {e.invoiceId && (
                         <Button variant="ghost" size="sm" title="Ouvrir la facture" onClick={() => navigate(`/edit/${e.invoiceId}`)}><ExternalLink className="w-4 h-4" /></Button>
+                      )}
+                      {e.invoiceId && (
+                        <Button variant="ghost" size="sm" title="Partager la facture" onClick={() => setShareInvoiceId(e.invoiceId!)}><Share2 className="w-4 h-4" /></Button>
                       )}
                       <Button variant="ghost" size="sm" onClick={() => openEdit(e)}><Edit className="w-4 h-4" /></Button>
                       <Button variant="ghost" size="sm" className="text-destructive" onClick={() => deleteExpense(e.id)}><Trash2 className="w-4 h-4" /></Button>
