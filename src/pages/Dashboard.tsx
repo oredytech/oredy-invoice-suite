@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
-import { DollarSign, AlertCircle, TrendingUp, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe, Users, ArrowUpRight } from 'lucide-react';
+import { DollarSign, AlertCircle, TrendingUp, TrendingDown, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe, Users, ArrowUpRight, Receipt } from 'lucide-react';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useClients } from '@/hooks/useClients';
+import { useExpenses } from '@/hooks/useExpenses';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +22,15 @@ export default function Dashboard() {
   const { isOnline, isSyncing, syncData } = useOfflineAuth();
   const { invoices, loading, getStats } = useOfflineInvoices();
   const { clients } = useClients();
+  const { expenses } = useExpenses();
+  const { convert } = useCurrencyConverter();
+  const { primaryCurrency } = useGlobalCurrency();
   const stats = getStats();
+  const totalExpenses = expenses.reduce(
+    (s, e) => s + convert(e.amount, e.currency as any, primaryCurrency as any),
+    0
+  );
+  const netProfit = stats.totalInvoiced - totalExpenses;
   const recentInvoices = [...invoices]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 5);
