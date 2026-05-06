@@ -95,7 +95,7 @@ export default function Expenses() {
   // Group expenses by invoice + compute profit
   const profitByInvoice = useMemo(() => {
     return invoices.map(inv => {
-      const related = expenses.filter(e => e.invoiceId === inv.id);
+      const related = expenses.filter(e => e.invoiceId === inv.id && e.expenseType === 'invoice');
       const totalExpensesNative = related.reduce((sum, e) => {
         // convert to invoice currency
         return sum + convert(e.amount, e.currency as any, inv.currency as any);
