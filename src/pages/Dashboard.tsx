@@ -57,10 +57,26 @@ export default function Dashboard() {
       const invDate = new Date(inv.date);
       return invDate.getMonth() === date.getMonth() && invDate.getFullYear() === year;
     });
+    const monthExpenses = expenses.filter((e: any) => {
+      const d = new Date(e.expenseDate || e.createdAt);
+      return d.getMonth() === date.getMonth() && d.getFullYear() === year;
+    });
+    const revenus = monthInvoices
+      .filter(i => i.paymentStatus === 'paid')
+      .reduce((sum, i) => sum + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+    const impayes = monthInvoices
+      .filter(i => i.paymentStatus === 'unpaid')
+      .reduce((sum, i) => sum + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+    const depenses = monthExpenses.reduce(
+      (s, e: any) => s + convert(e.amount, e.currency as any, primaryCurrency as any),
+      0
+    );
     return {
       name: month,
-      revenus: monthInvoices.filter(i => i.paymentStatus === 'paid').reduce((sum, i) => sum + i.total, 0),
-      impayés: monthInvoices.filter(i => i.paymentStatus === 'unpaid').reduce((sum, i) => sum + i.total, 0),
+      revenus: Math.round(revenus),
+      impayés: Math.round(impayes),
+      dépenses: Math.round(depenses),
+      bénéfice: Math.round(revenus - depenses),
     };
   });
 
@@ -150,8 +166,8 @@ export default function Dashboard() {
               </div>
               <p className="text-xs font-medium text-muted-foreground mb-1">{stat.title}</p>
               <div className="flex items-baseline gap-1">
-                <span className="text-xl md:text-2xl font-bold text-foreground">{stat.value}</span>
-                {stat.suffix && <span className="text-sm text-muted-foreground">{stat.suffix}</span>}
+                <span className="text-base sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
+                {stat.suffix && <span className="text-[10px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
               </div>
             </CardContent>
           </Card>
@@ -181,7 +197,7 @@ export default function Dashboard() {
                     boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
                     background: 'white'
                   }} 
-                  formatter={(value: number) => [`${value.toLocaleString()} USD`, '']}
+                  formatter={(value: number) => [`${value.toLocaleString()} ${primaryCurrency}`, '']}
                 />
                 <Legend />
                 <Bar dataKey="revenus" fill="hsl(160, 84%, 39%)" name="Revenus" radius={[6, 6, 0, 0]} />
@@ -237,6 +253,32 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Expenses & Net Profit per month */}
+      <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <CardHeader className="bg-gradient-to-r from-rose-500/5 to-emerald-500/5 pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Receipt className="w-5 h-5 text-rose-600" />
+            Dépenses & Bénéfice net mensuels
+          </CardTitle>
+          <CardDescription>6 derniers mois — en {primaryCurrency} (factures + dépenses hors facture)</CardDescription>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={monthlyData} barGap={4}>
+              <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis fontSize={11} tickLine={false} axisLine={false} width={50} tickFormatter={(v) => Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${v}`} />
+              <Tooltip
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)', background: 'white' }}
+                formatter={(value: number, name: string) => [`${value.toLocaleString()} ${primaryCurrency}`, name]}
+              />
+              <Legend />
+              <Bar dataKey="dépenses" fill="hsl(0, 72%, 51%)" name="Dépenses" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="bénéfice" fill="hsl(160, 84%, 39%)" name="Bénéfice net" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
 
       {/* Tabbed Section with enhanced styling */}
       <Tabs defaultValue="recent">

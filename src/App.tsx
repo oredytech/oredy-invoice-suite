@@ -31,6 +31,7 @@ import Reports from "@/pages/Reports";
 import Team from "@/pages/Team";
 import AcceptInvitation from "@/pages/AcceptInvitation";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
+import { SyncPromptDialog } from "@/components/sync/SyncPromptDialog";
 
 // School pages
 import SchoolDashboard from "@/pages/school/SchoolDashboard";
@@ -133,6 +134,7 @@ function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
             <InstallPrompt />
+            <SyncPromptDialog />
           </BrowserRouter>
         </TooltipProvider>
       </OfflineAuthProvider>

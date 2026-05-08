@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useStockMovements } from '@/hooks/useStockMovements';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,6 +25,8 @@ import { toast } from 'sonner';
 export default function Stock() {
   const { products, loading, createProduct, updateProduct, deleteProduct, adjustStock, getLowStockProducts } = useProducts();
   const { movements, loading: movementsLoading, logMovement, refetch: refetchMovements } = useStockMovements();
+  const { primaryCurrency } = useGlobalCurrency();
+  const { convert } = useCurrencyConverter();
   const [searchQuery, setSearchQuery] = useState('');
   const [showDialog, setShowDialog] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -50,7 +54,10 @@ export default function Stock() {
   );
 
   const lowStockProducts = getLowStockProducts();
-  const totalValue = products.reduce((sum, p) => sum + p.price * p.quantityInStock, 0);
+  const totalValue = products.reduce(
+    (sum, p) => sum + convert(p.price * p.quantityInStock, p.currency as any, primaryCurrency as any),
+    0
+  );
 
   const resetForm = () => {
     setName(''); setDescription(''); setSku(''); setPrice(0);
@@ -158,7 +165,9 @@ export default function Stock() {
               <BarChart3 className="w-4 h-4 text-secondary" />
               <p className="text-xs text-muted-foreground">Valeur totale</p>
             </div>
-            <p className="text-2xl font-bold">{totalValue.toLocaleString()} $</p>
+            <p className="text-base sm:text-lg md:text-2xl font-bold break-all leading-tight">
+              {Math.round(totalValue).toLocaleString()} <span className="text-xs sm:text-sm text-muted-foreground">{primaryCurrency}</span>
+            </p>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-amber-500/10 to-amber-500/5 border-0 shadow-md">
