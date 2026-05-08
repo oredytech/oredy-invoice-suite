@@ -57,10 +57,26 @@ export default function Dashboard() {
       const invDate = new Date(inv.date);
       return invDate.getMonth() === date.getMonth() && invDate.getFullYear() === year;
     });
+    const monthExpenses = expenses.filter((e: any) => {
+      const d = new Date(e.expenseDate || e.createdAt);
+      return d.getMonth() === date.getMonth() && d.getFullYear() === year;
+    });
+    const revenus = monthInvoices
+      .filter(i => i.paymentStatus === 'paid')
+      .reduce((sum, i) => sum + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+    const impayes = monthInvoices
+      .filter(i => i.paymentStatus === 'unpaid')
+      .reduce((sum, i) => sum + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+    const depenses = monthExpenses.reduce(
+      (s, e: any) => s + convert(e.amount, e.currency as any, primaryCurrency as any),
+      0
+    );
     return {
       name: month,
-      revenus: monthInvoices.filter(i => i.paymentStatus === 'paid').reduce((sum, i) => sum + i.total, 0),
-      impayés: monthInvoices.filter(i => i.paymentStatus === 'unpaid').reduce((sum, i) => sum + i.total, 0),
+      revenus: Math.round(revenus),
+      impayés: Math.round(impayes),
+      dépenses: Math.round(depenses),
+      bénéfice: Math.round(revenus - depenses),
     };
   });
 
@@ -150,8 +166,8 @@ export default function Dashboard() {
               </div>
               <p className="text-xs font-medium text-muted-foreground mb-1">{stat.title}</p>
               <div className="flex items-baseline gap-1">
-                <span className="text-xl md:text-2xl font-bold text-foreground">{stat.value}</span>
-                {stat.suffix && <span className="text-sm text-muted-foreground">{stat.suffix}</span>}
+                <span className="text-base sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
+                {stat.suffix && <span className="text-[10px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
               </div>
             </CardContent>
           </Card>
