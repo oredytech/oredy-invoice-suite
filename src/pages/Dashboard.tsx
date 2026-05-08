@@ -197,7 +197,7 @@ export default function Dashboard() {
                     boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
                     background: 'white'
                   }} 
-                  formatter={(value: number) => [`${value.toLocaleString()} USD`, '']}
+                  formatter={(value: number) => [`${value.toLocaleString()} ${primaryCurrency}`, '']}
                 />
                 <Legend />
                 <Bar dataKey="revenus" fill="hsl(160, 84%, 39%)" name="Revenus" radius={[6, 6, 0, 0]} />
@@ -253,6 +253,32 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Expenses & Net Profit per month */}
+      <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <CardHeader className="bg-gradient-to-r from-rose-500/5 to-emerald-500/5 pb-4">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Receipt className="w-5 h-5 text-rose-600" />
+            Dépenses & Bénéfice net mensuels
+          </CardTitle>
+          <CardDescription>6 derniers mois — en {primaryCurrency} (factures + dépenses hors facture)</CardDescription>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={monthlyData} barGap={4}>
+              <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis fontSize={11} tickLine={false} axisLine={false} width={50} tickFormatter={(v) => Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${v}`} />
+              <Tooltip
+                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)', background: 'white' }}
+                formatter={(value: number, name: string) => [`${value.toLocaleString()} ${primaryCurrency}`, name]}
+              />
+              <Legend />
+              <Bar dataKey="dépenses" fill="hsl(0, 72%, 51%)" name="Dépenses" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="bénéfice" fill="hsl(160, 84%, 39%)" name="Bénéfice net" radius={[6, 6, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </CardContent>
+      </Card>
 
       {/* Tabbed Section with enhanced styling */}
       <Tabs defaultValue="recent">
