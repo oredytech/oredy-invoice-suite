@@ -22,6 +22,7 @@ import { savePDFLocally, getLocalFSSettings } from '@/lib/localFileSystem';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import InvoicePreview from './InvoicePreview';
+import { enqueueShare, ShareChannel } from '@/lib/shareQueue';
 
 interface ShareDialogProps {
   open: boolean;
@@ -42,13 +43,25 @@ export default function ShareDialog({
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+
+  useEffect(() => {
+    const on = () => setIsOnline(true);
+    const off = () => setIsOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
 
   // Generate PDF and upload when dialog opens
   useEffect(() => {
-    if (open && !pdfUrl && user) {
+    if (open && !pdfUrl && user && isOnline) {
       generateAndUpload();
     }
-  }, [open, user]);
+  }, [open, user, isOnline]);
 
   const generateAndUpload = async () => {
     if (!previewRef.current || !user) return;
@@ -85,10 +98,29 @@ export default function ShareDialog({
   const shareMessage = createShareMessage(invoice, pdfUrl || undefined, companyName);
   const emailSubject = createEmailSubject(invoice);
 
-  const shareWhatsApp = () =>
+  const queueIfOffline = (channel: ShareChannel): boolean => {
+    if (isOnline) return false;
+    enqueueShare({
+      invoiceId: invoice.id,
+      invoiceNumber: invoice.invoiceNumber,
+      documentType: invoice.documentType,
+      clientName: invoice.clientName,
+      channel,
+      message: shareMessage,
+      emailSubject,
+    });
+    toast.success('Partage ajouté à la file — il sera envoyé à la reconnexion');
+    onOpenChange(false);
+    return true;
+  };
+
+  const shareWhatsApp = () => {
+    if (queueIfOffline('whatsapp')) return;
     window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank');
+  };
 
   const shareEmail = () => {
+    if (queueIfOffline('email')) return;
     const body = pdfUrl 
       ? `${shareMessage}\n\n📎 Téléchargez le document: ${pdfUrl}`
       : shareMessage;
@@ -98,11 +130,15 @@ export default function ShareDialog({
     );
   };
 
-  const shareTelegram = () =>
+  const shareTelegram = () => {
+    if (queueIfOffline('telegram')) return;
     window.open(`https://t.me/share/url?url=${encodeURIComponent(pdfUrl || '')}&text=${encodeURIComponent(shareMessage)}`, '_blank');
+  };
 
-  const shareSMS = () =>
+  const shareSMS = () => {
+    if (queueIfOffline('sms')) return;
     window.open(`sms:?body=${encodeURIComponent(shareMessage)}`, '_blank');
+  };
 
   const copyLink = async () => {
     if (!pdfUrl) return;
@@ -133,7 +169,27 @@ export default function ShareDialog({
         </DialogHeader>
 
         <div className="space-y-4">
-          {generating ? (
+          {!isOnline ? (
+            <>
+              <div className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 p-3 text-sm text-amber-800 dark:text-amber-200">
+                Vous êtes hors ligne. Le partage sera ajouté à une file d'attente et envoyé automatiquement à la reconnexion.
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Button variant="outline" onClick={shareWhatsApp} className="gap-2 py-5 border-green-500/30 text-green-600 hover:bg-green-50">
+                  <MessageCircle className="w-4 h-4" /> WhatsApp
+                </Button>
+                <Button variant="outline" onClick={shareEmail} className="gap-2 py-5 border-blue-500/30 text-blue-600 hover:bg-blue-50">
+                  <Mail className="w-4 h-4" /> Email
+                </Button>
+                <Button variant="outline" onClick={shareTelegram} className="gap-2 py-5 border-sky-500/30 text-sky-600 hover:bg-sky-50">
+                  <Send className="w-4 h-4" /> Telegram
+                </Button>
+                <Button variant="outline" onClick={shareSMS} className="gap-2 py-5 border-purple-500/30 text-purple-600 hover:bg-purple-50">
+                  <Phone className="w-4 h-4" /> SMS
+                </Button>
+              </div>
+            </>
+          ) : generating ? (
             <div className="flex items-center justify-center py-8 gap-3">
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
               <span className="text-muted-foreground">Génération du PDF...</span>

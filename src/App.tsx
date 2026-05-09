@@ -32,6 +32,7 @@ import Team from "@/pages/Team";
 import AcceptInvitation from "@/pages/AcceptInvitation";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { SyncPromptDialog } from "@/components/sync/SyncPromptDialog";
+import { PendingSharesDialog } from "@/components/sync/PendingSharesDialog";
 
 // School pages
 import SchoolDashboard from "@/pages/school/SchoolDashboard";
@@ -135,6 +136,7 @@ function App() {
             </Routes>
             <InstallPrompt />
             <SyncPromptDialog />
+            <PendingSharesDialog />
           </BrowserRouter>
         </TooltipProvider>
       </OfflineAuthProvider>
