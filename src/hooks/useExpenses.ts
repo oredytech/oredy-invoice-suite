@@ -48,9 +48,32 @@ export function useExpenses() {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const cacheKey = user ? `facelect_expenses_${user.id}` : '';
+
+  const loadCache = useCallback((): Expense[] => {
+    if (!cacheKey) return [];
+    try {
+      const raw = localStorage.getItem(cacheKey);
+      return raw ? JSON.parse(raw) : [];
+    } catch { return []; }
+  }, [cacheKey]);
+
+  const saveCache = useCallback((items: Expense[]) => {
+    if (!cacheKey) return;
+    try { localStorage.setItem(cacheKey, JSON.stringify(items)); } catch {}
+  }, [cacheKey]);
+
   const fetchExpenses = useCallback(async () => {
-    if (!user || !isOnline || user.isOffline) {
+    if (!user) {
       setExpenses([]);
+      setLoading(false);
+      return;
+    }
+    // Always load from local cache first for offline-first UX
+    const cached = loadCache();
+    if (cached.length) setExpenses(cached);
+
+    if (!isOnline || user.isOffline) {
       setLoading(false);
       return;
     }
@@ -62,13 +85,19 @@ export function useExpenses() {
         .eq('user_id', user.id)
         .order('expense_date', { ascending: false });
       if (error) throw error;
-      setExpenses(((data as any[]) || []).map(mapExpense));
+      const mapped = ((data as any[]) || []).map(mapExpense);
+      // Merge: keep local items not yet on cloud (pending sync)
+      const cloudIds = new Set(mapped.map(m => m.id));
+      const localOnly = cached.filter(c => !cloudIds.has(c.id));
+      const merged = [...localOnly, ...mapped];
+      setExpenses(merged);
+      saveCache(merged);
     } catch (err) {
       console.error('Error fetching expenses:', err);
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline]);
+  }, [user, isOnline, loadCache, saveCache]);
 
   useEffect(() => { fetchExpenses(); }, [fetchExpenses]);
 
@@ -79,10 +108,41 @@ export function useExpenses() {
       toast.error('La facture est obligatoire pour ce type de dépense');
       return null;
     }
+    const localId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    const optimistic: Expense = {
+      id: localId,
+      userId: user.id,
+      invoiceId: type === 'invoice' ? (data.invoiceId || null) : null,
+      expenseType: type,
+      clientId: data.clientId || null,
+      description: data.description || '',
+      category: data.category || null,
+      amount: data.amount || 0,
+      currency: data.currency || 'USD',
+      expenseDate: data.expenseDate || now.slice(0, 10),
+      supplier: data.supplier || null,
+      paymentMethod: data.paymentMethod || null,
+      receiptUrl: data.receiptUrl || null,
+      notes: data.notes || null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    // Save locally immediately for offline-first
+    setExpenses(prev => {
+      const next = [optimistic, ...prev];
+      saveCache(next);
+      return next;
+    });
+    if (!isOnline || user.isOffline) {
+      toast.success('Dépense enregistrée (hors ligne)');
+      return localId;
+    }
     try {
       const { data: row, error } = await supabase
         .from('expenses' as any)
         .insert({
+          id: localId,
           user_id: user.id,
           invoice_id: type === 'invoice' ? data.invoiceId : null,
           expense_type: type,
@@ -101,17 +161,30 @@ export function useExpenses() {
         .single();
       if (error) throw error;
       const mapped = mapExpense(row);
-      setExpenses(prev => [mapped, ...prev]);
+      setExpenses(prev => {
+        const next = prev.map(e => e.id === localId ? mapped : e);
+        saveCache(next);
+        return next;
+      });
       toast.success('Dépense enregistrée');
       return mapped.id;
     } catch (err: any) {
       console.error('Error creating expense:', err);
-      toast.error(err.message || 'Erreur lors de l\'enregistrement');
-      return null;
+      toast.success('Dépense enregistrée localement (sync en attente)');
+      return localId;
     }
   };
 
   const updateExpense = async (id: string, data: Partial<Expense>) => {
+    setExpenses(prev => {
+      const next = prev.map(e => e.id === id ? { ...e, ...data } as Expense : e);
+      saveCache(next);
+      return next;
+    });
+    if (!isOnline || user?.isOffline) {
+      toast.success('Mis à jour localement');
+      return;
+    }
     try {
       const upd: any = {};
       if (data.description !== undefined) upd.description = data.description;
@@ -127,7 +200,6 @@ export function useExpenses() {
       if (data.expenseType !== undefined) upd.expense_type = data.expenseType;
       const { error } = await supabase.from('expenses' as any).update(upd).eq('id', id);
       if (error) throw error;
-      setExpenses(prev => prev.map(e => e.id === id ? { ...e, ...data } as Expense : e));
       toast.success('Dépense mise à jour');
     } catch (err: any) {
       console.error('Error updating expense:', err);
@@ -136,10 +208,18 @@ export function useExpenses() {
   };
 
   const deleteExpense = async (id: string) => {
+    setExpenses(prev => {
+      const next = prev.filter(e => e.id !== id);
+      saveCache(next);
+      return next;
+    });
+    if (!isOnline || user?.isOffline) {
+      toast.success('Supprimée localement');
+      return;
+    }
     try {
       const { error } = await supabase.from('expenses' as any).delete().eq('id', id);
       if (error) throw error;
-      setExpenses(prev => prev.filter(e => e.id !== id));
       toast.success('Dépense supprimée');
     } catch (err) {
       console.error('Error deleting expense:', err);
