@@ -27,6 +27,8 @@ export interface Debt {
   clientWhatsapp?: string;
   clientEmail?: string;
   productService?: string;
+  direction?: 'receivable' | 'payable';
+  creditorName?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -49,6 +51,8 @@ function mapDebt(row: any): Debt {
     clientWhatsapp: row.client_whatsapp || row.clientWhatsapp,
     clientEmail: row.client_email || row.clientEmail,
     productService: row.product_service || row.productService,
+    direction: (row.direction === 'payable' ? 'payable' : 'receivable'),
+    creditorName: row.creditor_name || row.creditorName,
     createdAt: row.created_at || row.createdAt,
     updatedAt: row.updated_at || row.updatedAt,
   };
@@ -123,6 +127,8 @@ export function useDebts() {
             client_whatsapp: data.clientWhatsapp || null,
             client_email: data.clientEmail || null,
             product_service: data.productService || null,
+            direction: data.direction || 'receivable',
+            creditor_name: data.creditorName || null,
           });
         } catch (e) { await addToSyncQueue('debt', 'create', newDebt); }
       } else {

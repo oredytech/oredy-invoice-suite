@@ -322,8 +322,10 @@ export type Database = {
           client_name: string
           client_whatsapp: string | null
           created_at: string
+          creditor_name: string | null
           currency: string
           deleted_at: string | null
+          direction: string
           due_date: string
           id: string
           invoice_id: string | null
@@ -343,8 +345,10 @@ export type Database = {
           client_name: string
           client_whatsapp?: string | null
           created_at?: string
+          creditor_name?: string | null
           currency?: string
           deleted_at?: string | null
+          direction?: string
           due_date: string
           id?: string
           invoice_id?: string | null
@@ -364,8 +368,10 @@ export type Database = {
           client_name?: string
           client_whatsapp?: string | null
           created_at?: string
+          creditor_name?: string | null
           currency?: string
           deleted_at?: string | null
+          direction?: string
           due_date?: string
           id?: string
           invoice_id?: string | null

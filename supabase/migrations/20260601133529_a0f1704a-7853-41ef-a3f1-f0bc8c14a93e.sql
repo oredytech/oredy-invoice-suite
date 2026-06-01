@@ -1,0 +1,2 @@
+ALTER TABLE public.debts ADD COLUMN IF NOT EXISTS direction TEXT NOT NULL DEFAULT 'receivable' CHECK (direction IN ('receivable','payable'));
+ALTER TABLE public.debts ADD COLUMN IF NOT EXISTS creditor_name TEXT;

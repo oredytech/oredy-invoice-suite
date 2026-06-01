@@ -8,7 +8,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import facelectLogo from '@/assets/facelect-logo.png';
-import heroImg from '@/assets/landing-hero.jpg';
+import heroImg from '@/assets/landing-hero.png';
 
 const features = [
   { icon: FileText, title: '8 types de documents', desc: 'Factures, proformas, devis, reçus, bons, avoirs — avec numérotation automatique.' },
@@ -75,18 +75,18 @@ export default function Landing() {
           >
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium mb-4">
               <Sparkles className="w-3 h-3" />
-              Facturation électronique nouvelle génération
+              Facturation électronique
             </div>
             <h1 className="text-4xl md:text-6xl font-bold leading-tight tracking-tight">
-              Gérez vos <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">factures, dépenses</span> et clients — même hors ligne.
+              Facturez. <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">Hors ligne.</span> Partout.
             </h1>
             <p className="mt-5 text-lg text-muted-foreground">
-              FACELECT est l'outil tout-en-un pour facturer, suivre vos bénéfices, gérer votre stock, vos contrats et vos abonnements. Conçu pour l'Afrique, multi-devises, multi-secteurs.
+              L'outil tout-en-un pour vos factures, dépenses et clients.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/signup">
                 <Button size="lg" className="facelect-gradient text-white gap-2">
-                  Créer un compte gratuit <ArrowRight className="w-4 h-4" />
+                  Commencer gratuitement <ArrowRight className="w-4 h-4" />
                 </Button>
               </Link>
               <Link to="/login">
@@ -94,7 +94,7 @@ export default function Landing() {
               </Link>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              ✓ Sans carte bancaire · ✓ Hors ligne · ✓ Données privées
+              ✓ Sans carte · ✓ Hors ligne · ✓ Multi-devises
             </p>
           </motion.div>
           <motion.div
@@ -224,15 +224,37 @@ export default function Landing() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t mt-10">
-        <div className="container mx-auto px-4 py-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
-            <img src={facelectLogo} alt="FACELECT" className="w-6 h-6" />
-            <span>© {new Date().getFullYear()} FACELECT — Facture Électronique</span>
+      <footer className="border-t mt-10 bg-muted/30">
+        <div className="container mx-auto px-4 py-12">
+          <div className="grid md:grid-cols-4 gap-8 mb-8">
+            <div className="md:col-span-2">
+              <div className="flex items-center gap-2 mb-3">
+                <img src={facelectLogo} alt="FACELECT" className="w-8 h-8" />
+                <span className="font-bold text-lg">FACELECT</span>
+              </div>
+              <p className="text-sm text-muted-foreground max-w-md">
+                Facturation électronique tout-en-un, conçue pour l'Afrique. Multi-devises, multi-secteurs, 100% hors ligne.
+              </p>
+            </div>
+            <div>
+              <h4 className="font-semibold text-sm mb-3">Produit</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><a href="#features" className="hover:text-primary">Fonctionnalités</a></li>
+                <li><a href="#secteurs" className="hover:text-primary">Secteurs</a></li>
+                <li><a href="#avantages" className="hover:text-primary">Avantages</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-semibold text-sm mb-3">Compte</h4>
+              <ul className="space-y-2 text-sm text-muted-foreground">
+                <li><Link to="/login" className="hover:text-primary">Connexion</Link></li>
+                <li><Link to="/signup" className="hover:text-primary">Inscription</Link></li>
+              </ul>
+            </div>
           </div>
-          <div className="flex gap-4">
-            <Link to="/login" className="hover:text-primary">Connexion</Link>
-            <Link to="/signup" className="hover:text-primary">Inscription</Link>
+          <div className="border-t pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>© {new Date().getFullYear()} FACELECT — Facture Électronique. Tous droits réservés.</span>
+            <span>Conçu avec ❤️ pour les entrepreneurs africains.</span>
           </div>
         </div>
       </footer>
