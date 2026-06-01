@@ -19,6 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function Debts() {
   const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts, getTotalOwed } = useDebts();
@@ -40,9 +41,11 @@ export default function Debts() {
   const [selectedDebt, setSelectedDebt] = useState<Debt | null>(null);
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [filter, setFilter] = useState<string>('all');
+  const [directionTab, setDirectionTab] = useState<'receivable' | 'payable'>('receivable');
 
   // Form
   const [clientName, setClientName] = useState('');
+  const [creditorName, setCreditorName] = useState('');
   const [totalAmount, setTotalAmount] = useState(0);
   const [currency, setCurrency] = useState('USD');
   const [dueDate, setDueDate] = useState('');
@@ -51,30 +54,38 @@ export default function Debts() {
   const [clientEmail, setClientEmail] = useState('');
   const [productService, setProductService] = useState('');
 
-  const overdueDebts = getOverdueDebts();
+  const currentDirection = directionTab;
+  const debtsInDirection = debts.filter(d => (d.direction || 'receivable') === currentDirection);
+  const overdueDebts = getOverdueDebts().filter(d => (d.direction || 'receivable') === currentDirection);
   // Total owed converted to primary currency
-  const totalOwedDisplay = debts
+  const totalOwedDisplay = debtsInDirection
     .filter(d => d.status !== 'paid')
     .reduce((s, d) => s + convert(d.remainingAmount, d.currency as ExtendedCurrency, displayCurrency), 0);
 
-  const filteredDebts = debts.filter(d => {
+  const filteredDebts = debtsInDirection.filter(d => {
     const today = new Date().toISOString().split('T')[0];
     const isOverdue = d.status !== 'paid' && d.dueDate < today;
     const effectiveStatus = isOverdue ? 'overdue' : d.status;
     if (filter !== 'all' && effectiveStatus !== filter) return false;
-    if (search && !d.clientName.toLowerCase().includes(search.toLowerCase())) return false;
+    const name = currentDirection === 'payable' ? (d.creditorName || d.clientName) : d.clientName;
+    if (search && !name.toLowerCase().includes(search.toLowerCase())) return false;
     return true;
   });
 
   const handleCreate = async () => {
-    if (!clientName || !totalAmount || !dueDate) {
+    const partyName = currentDirection === 'payable' ? creditorName : clientName;
+    if (!partyName || !totalAmount || !dueDate) {
       toast.error('Remplissez tous les champs obligatoires');
       return;
     }
-    const client = clients.find(c => c.name.toLowerCase() === clientName.toLowerCase());
+    const client = currentDirection === 'receivable'
+      ? clients.find(c => c.name.toLowerCase() === clientName.toLowerCase())
+      : undefined;
     await createDebt({
       clientId: client?.id,
-      clientName,
+      clientName: partyName,
+      creditorName: currentDirection === 'payable' ? creditorName : undefined,
+      direction: currentDirection,
       totalAmount,
       paidAmount: 0,
       remainingAmount: totalAmount,
@@ -92,7 +103,7 @@ export default function Debts() {
   };
 
   const resetForm = () => {
-    setClientName(''); setTotalAmount(0); setNotes(''); setDueDate('');
+    setClientName(''); setCreditorName(''); setTotalAmount(0); setNotes(''); setDueDate('');
     setClientWhatsapp(''); setClientEmail(''); setProductService('');
   };
 
@@ -146,7 +157,7 @@ export default function Debts() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Gestion des dettes</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Suivez les créances et paiements de vos clients</p>
+          <p className="text-muted-foreground mt-1 text-sm">Suivez les créances de vos clients et vos propres dettes</p>
         </div>
         <div className="flex gap-2">
           <Select value={displayCurrency} onValueChange={(v) => setDisplayCurrency(v as ExtendedCurrency)}>
@@ -158,10 +169,18 @@ export default function Debts() {
             </SelectContent>
           </Select>
           <Button onClick={() => setShowCreate(true)} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
-            <Plus className="w-4 h-4" /> Nouvelle dette
+            <Plus className="w-4 h-4" /> {currentDirection === 'payable' ? 'Dette à payer' : 'Créance client'}
           </Button>
         </div>
       </div>
+
+      {/* Direction tabs */}
+      <Tabs value={directionTab} onValueChange={(v) => setDirectionTab(v as 'receivable' | 'payable')}>
+        <TabsList className="grid w-full max-w-md grid-cols-2">
+          <TabsTrigger value="receivable">💰 On me doit</TabsTrigger>
+          <TabsTrigger value="payable">📤 Je dois</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
