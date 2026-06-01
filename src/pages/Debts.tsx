@@ -361,17 +361,24 @@ export default function Debts() {
         <DialogContent className="max-w-md max-h-[90vh] overflow-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-primary" /> Nouvelle dette
+              <CreditCard className="w-5 h-5 text-primary" /> {currentDirection === 'payable' ? 'Nouvelle dette à payer' : 'Nouvelle créance client'}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="space-y-2">
-              <Label>Client *</Label>
-              <Input value={clientName} onChange={e => setClientName(e.target.value)} placeholder="Nom du client" list="debt-clients" />
-              <datalist id="debt-clients">
-                {clients.map(c => <option key={c.id} value={c.name} />)}
-              </datalist>
-            </div>
+            {currentDirection === 'receivable' ? (
+              <div className="space-y-2">
+                <Label>Client *</Label>
+                <Input value={clientName} onChange={e => setClientName(e.target.value)} placeholder="Nom du client" list="debt-clients" />
+                <datalist id="debt-clients">
+                  {clients.map(c => <option key={c.id} value={c.name} />)}
+                </datalist>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label>Créancier (à qui vous devez) *</Label>
+                <Input value={creditorName} onChange={e => setCreditorName(e.target.value)} placeholder="Nom du fournisseur / personne" />
+              </div>
+            )}
             
             <div className="space-y-2">
               <Label>Produit / Service en crédit</Label>
