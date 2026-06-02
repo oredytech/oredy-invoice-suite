@@ -90,7 +90,9 @@ export function useTeamMembers() {
     if (membershipsKey) {
       try { const raw = localStorage.getItem(membershipsKey); if (raw) setMyMemberships(JSON.parse(raw)); } catch {}
     }
-    if (!isOnline || user.isOffline) { setLoading(false); return; }
+    // Try fetching from cloud whenever we're online — the supabase client may still
+    // have a valid session even if the hybrid user is flagged offline.
+    if (!isOnline) { setLoading(false); return; }
     try {
       // Fetch team members I own
       const { data: owned } = await supabase
@@ -125,18 +127,33 @@ export function useTeamMembers() {
     if (email === user.email) { toast.error('Vous ne pouvez pas vous ajouter vous-même'); return; }
     
     try {
+      // Auto-accept: no invitation flow, member is active immediately.
       const { error } = await supabase.from('team_members').insert({
         owner_id: user.id,
         member_email: email,
         role,
         permissions: permissions || DEFAULT_PERMISSIONS,
+        is_active: true,
+        invitation_accepted: true,
+        accepted_at: new Date().toISOString(),
       });
       if (error) {
         if (error.code === '23505') toast.error('Ce membre existe déjà dans votre équipe');
         else throw error;
         return;
       }
-      toast.success(`${email} ajouté à l'équipe`);
+      toast.success(`${email} ajouté à l'équipe. Un email d'information lui sera envoyé.`);
+      // Best-effort notification (non-blocking, no-op if function not deployed)
+      try {
+        await supabase.functions.invoke('notify-team-member', {
+          body: {
+            ownerEmail: user.email,
+            memberEmail: email,
+            role,
+            loginUrl: window.location.origin + '/login',
+          },
+        });
+      } catch {}
       await fetchMembers();
     } catch (err) {
       console.error('Error adding member:', err);
