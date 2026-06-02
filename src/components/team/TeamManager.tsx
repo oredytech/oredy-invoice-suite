@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { UserPlus, Users, Shield, Trash2, Edit, Mail, CheckCircle2, Copy, LinkIcon } from 'lucide-react';
+import { UserPlus, Users, Shield, Trash2, Edit, Mail, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 export default function TeamManager() {
@@ -28,17 +28,6 @@ export default function TeamManager() {
     setRole('viewer');
     setPermissions(Object.fromEntries(FEATURES.map(f => [f.key, 'read'])));
     setShowAdd(false);
-  };
-
-  const copyInvitationLink = (member: TeamMember) => {
-    const token = (member as any).invitationToken || '';
-    if (!token) {
-      toast.error('Pas de lien d\'invitation disponible');
-      return;
-    }
-    const link = `${window.location.origin}/accept-invitation?token=${token}`;
-    navigator.clipboard.writeText(link);
-    toast.success('Lien d\'invitation copié !');
   };
 
   const handleUpdatePermissions = async () => {
@@ -137,20 +126,11 @@ export default function TeamManager() {
                       <p className="font-medium">{member.memberEmail}</p>
                       <div className="flex items-center gap-2 mt-1">
                         {roleBadge(member.role)}
-                        {member.invitationAccepted ? (
-                          <Badge className="bg-primary/20 text-primary border-0 text-xs">Accepté</Badge>
-                        ) : (
-                          <Badge className="bg-amber-500/20 text-amber-700 border-0 text-xs">En attente</Badge>
-                        )}
+                        <Badge className="bg-primary/20 text-primary border-0 text-xs">Actif</Badge>
                       </div>
                     </div>
                   </div>
                   <div className="flex gap-1">
-                    {!member.invitationAccepted && (
-                      <Button variant="ghost" size="sm" title="Copier le lien d'invitation" onClick={() => copyInvitationLink(member)}>
-                        <LinkIcon className="w-4 h-4" />
-                      </Button>
-                    )}
                     <Button variant="ghost" size="sm" onClick={() => setEditMember({ ...member })}>
                       <Edit className="w-4 h-4" />
                     </Button>

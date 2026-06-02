@@ -1,15 +1,16 @@
-import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement } from '@/types/invoice';
+import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement, Language, INVOICE_TRANSLATIONS } from '@/types/invoice';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
-const getDocumentTypeLabel = (docType: DocumentType): string => {
-  return DOCUMENT_TYPE_LABELS[docType]?.fr.toUpperCase() || docType.toUpperCase();
+const getDocumentTypeLabel = (docType: DocumentType, lang: Language = 'fr'): string => {
+  return DOCUMENT_TYPE_LABELS[docType]?.[lang]?.toUpperCase() || docType.toUpperCase();
 };
 
 interface InvoicePreviewProps {
   invoice: Partial<Invoice>;
   template?: DocumentTemplate | null;
   onDownload?: () => void;
+  language?: Language;
   companyProfile?: {
     companyName?: string | null;
     companyAddress?: string | null;
@@ -22,13 +23,19 @@ interface InvoicePreviewProps {
   } | null;
 }
 
-export default function InvoicePreview({ invoice, template, onDownload, companyProfile }: InvoicePreviewProps) {
+export default function InvoicePreview({ invoice, template, onDownload, companyProfile, language = 'fr' }: InvoicePreviewProps) {
   const items = invoice.items || [];
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
+  const t = INVOICE_TRANSLATIONS[language] || INVOICE_TRANSLATIONS.fr;
 
-  const formattedDate = invoice.date
-    ? new Date(invoice.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase()
-    : new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
+  // Auto-shrink scale: when there are many line items, reduce titles/headers/footer
+  // font sizes so the designations fit comfortably.
+  const itemCount = items.length;
+  const shrink = itemCount > 25 ? 0.6 : itemCount > 18 ? 0.7 : itemCount > 12 ? 0.8 : itemCount > 8 ? 0.9 : 1;
+  const dateLocale = language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR';
+
+  const formattedDate = (invoice.date ? new Date(invoice.date) : new Date())
+    .toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
 
   // Use template values or defaults
   const primaryColor = template?.primaryColor || '#10B981';
@@ -78,8 +85,8 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const widthPx = paper.width * mmToPx;
   const heightPx = paper.height * mmToPx;
   const baseFontSize = isThermal ? 10 : isReceipt ? 12 : 14;
-  const titleFontSize = isThermal ? 14 : isReceipt ? 18 : 48;
-  const headerTitleSize = isThermal ? 12 : isReceipt ? 16 : 30;
+  const titleFontSize = (isThermal ? 14 : isReceipt ? 18 : 48) * shrink;
+  const headerTitleSize = (isThermal ? 12 : isReceipt ? 16 : 30) * shrink;
 
   // Company info lines for footer/header
   const companyAddress = companyProfile?.companyAddress || '';
@@ -231,21 +238,21 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         {/* Document Info */}
         <div className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
           <div>
-            <h2 className="font-black tracking-tight" style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}>
-              {getDocumentTypeLabel(invoice.documentType || 'facture')}
+              <h2 className="font-black tracking-tight" style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}>
+                {getDocumentTypeLabel(invoice.documentType || 'facture', language)}
             </h2>
             <p className="text-gray-500" style={{ fontSize: `${baseFontSize}px` }}>
               No. {invoice.invoiceNumber || '000001'}
             </p>
             {invoice.isCreditSale && (
               <p className="mt-1 font-semibold" style={{ color: '#dc2626', fontSize: `${baseFontSize * 0.9}px` }}>
-                💳 VENTE À CRÉDIT
+                  💳 {t.creditSale.toUpperCase()}
               </p>
             )}
           </div>
           {!isThermal && (
             <div className="text-right">
-              <p className="text-gray-500" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Date:</p>
+                <p className="text-gray-500" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{t.date}:</p>
               <p className="font-semibold" style={{ fontSize: `${baseFontSize}px` }}>{formattedDate}</p>
             </div>
           )}
@@ -257,7 +264,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <div>
               {companyProfile?.companyName && (
                 <div className="mb-3">
-                  <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Émetteur:</p>
+                  <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{language === 'en' ? 'From' : language === 'es' ? 'Emisor' : 'Émetteur'}:</p>
                   <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{companyProfile.companyName}</p>
                   {companyProfile.companyAddress && <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{companyProfile.companyAddress}</p>}
                   {(companyProfile.companyCity || companyProfile.companyCountry) && (
@@ -267,18 +274,18 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                   )}
                 </div>
               )}
-              <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Client facturé:</p>
+              <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{t.client}:</p>
               <p className="font-bold text-gray-900" style={{ fontSize: `${baseFontSize * 1.1}px` }}>{invoice.clientName || '-'}</p>
               {invoice.clientWebsite && <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.clientWebsite}</p>}
-              <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>No TVA : {invoice.clientTVA || '-'}</p>
+              <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{language === 'en' ? 'Tax ID' : language === 'es' ? 'NIF' : 'No TVA'} : {invoice.clientTVA || '-'}</p>
             </div>
             <div>
-              <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>Détails du paiement :</p>
+              <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{language === 'en' ? 'Payment details' : language === 'es' ? 'Detalles de pago' : 'Détails du paiement'} :</p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
-                Statut : {invoice.isCreditSale ? '💳 Crédit' : invoice.paymentStatus === 'paid' ? 'Payé' : 'À Payer'}
+                {language === 'en' ? 'Status' : language === 'es' ? 'Estado' : 'Statut'} : {invoice.isCreditSale ? `💳 ${t.creditSale}` : invoice.paymentStatus === 'paid' ? t.paid : t.unpaid}
               </p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
-                Montant : {total} {invoice.currency || 'USD'}
+                {language === 'en' ? 'Amount' : language === 'es' ? 'Monto' : 'Montant'} : {total} {invoice.currency || 'USD'}
               </p>
             </div>
           </div>
@@ -299,13 +306,13 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <thead>
               <tr style={{ backgroundColor: secondaryColor }}>
                 <th className="text-left font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', borderTopLeftRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
-                  Désignation
+                  {t.description}
                 </th>
                 {!isThermal && (
-                  <th className="text-center font-semibold" style={{ padding: '12px 16px', width: '60px', color: tableHeaderTextColor }}>Qté</th>
+                  <th className="text-center font-semibold" style={{ padding: '12px 16px', width: '60px', color: tableHeaderTextColor }}>{t.quantity.slice(0, 4)}.</th>
                 )}
                 <th className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', width: isThermal ? '60px' : '100px', borderTopRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
-                  {isThermal ? 'Prix' : 'Prix HT'}
+                  {isThermal ? (language === 'en' ? 'Price' : language === 'es' ? 'Precio' : 'Prix') : t.unitPrice}
                 </th>
               </tr>
             </thead>
@@ -313,15 +320,15 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               {items.length > 0 ? (
                 items.map((item, idx) => (
                   <tr key={item.id || idx} className="border-b border-gray-200">
-                    <td style={{ padding: isThermal ? '4px' : '16px' }}>
+                    <td style={{ padding: isThermal ? '4px' : `${16 * shrink}px` }}>
                       <p className="text-gray-900 font-medium">{item.designation}</p>
                       {item.description && !isThermal && (
                         <p className="text-gray-500 mt-1" style={{ fontSize: '8px', lineHeight: '1.3' }}>{item.description}</p>
                       )}
                       {isThermal && <span className="text-gray-500"> x{item.quantity || 1}</span>}
                     </td>
-                    {!isThermal && <td className="text-center" style={{ padding: '16px' }}>{item.quantity || 1}</td>}
-                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : '16px' }}>
+                    {!isThermal && <td className="text-center" style={{ padding: `${16 * shrink}px` }}>{item.quantity || 1}</td>}
+                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : `${16 * shrink}px` }}>
                       {(item.priceHT * (item.quantity || 1)).toLocaleString()}
                     </td>
                   </tr>
@@ -329,7 +336,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               ) : (
                 <tr className="border-b border-gray-200">
                   <td className="text-gray-400 italic" colSpan={isThermal ? 2 : 3} style={{ padding: isThermal ? '4px' : '16px' }}>
-                    Aucune désignation
+                    {language === 'en' ? 'No items' : language === 'es' ? 'Sin artículos' : 'Aucune désignation'}
                   </td>
                 </tr>
               )}
@@ -337,7 +344,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <tfoot>
               <tr style={{ backgroundColor: secondaryColor }}>
                 <td colSpan={isThermal ? 1 : 2} className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomLeftRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
-                  Total
+                  {t.total}
                 </td>
                 <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
                   {total.toLocaleString()} {invoice.currency || 'USD'}
@@ -351,11 +358,11 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         {!isThermal && (
           <div style={{ marginBottom: '24px' }}>
             <p className="font-semibold" style={{ fontSize: `${baseFontSize}px` }}>
-              Méthode de paiement: <span className="font-normal">{invoice.paymentMethod || '-'}</span>
+              {t.paymentMethod}: <span className="font-normal">{invoice.paymentMethod || '-'}</span>
             </p>
             {invoice.note && (
               <div className="mt-4">
-                <p className="font-semibold">Note:</p>
+                <p className="font-semibold">{t.notes}:</p>
                 <p className="text-gray-600 mt-1" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.note}</p>
               </div>
             )}
@@ -454,7 +461,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
       {/* Thermal: Tear line */}
       {isThermal && (
         <div className="border-t border-dashed border-gray-400 mt-2 pt-1 text-center">
-          <p className="text-gray-400" style={{ fontSize: '8px' }}>Merci de votre visite!</p>
+          <p className="text-gray-400" style={{ fontSize: '8px' }}>{t.thankYou}</p>
         </div>
       )}
     </div>
