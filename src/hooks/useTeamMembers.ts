@@ -65,12 +65,32 @@ function mapMember(row: any): TeamMember {
 
 export function useTeamMembers() {
   const { user, isOnline } = useOfflineAuth();
-  const [members, setMembers] = useState<TeamMember[]>([]);
-  const [myMemberships, setMyMemberships] = useState<TeamMember[]>([]);
+  const cacheKey = user ? `facelect_team_members_${user.id}` : null;
+  const membershipsKey = user ? `facelect_team_memberships_${user.id}` : null;
+
+  const loadCachedMembers = (): TeamMember[] => {
+    if (!cacheKey) return [];
+    try { const raw = localStorage.getItem(cacheKey); return raw ? JSON.parse(raw) : []; } catch { return []; }
+  };
+  const loadCachedMemberships = (): TeamMember[] => {
+    if (!membershipsKey) return [];
+    try { const raw = localStorage.getItem(membershipsKey); return raw ? JSON.parse(raw) : []; } catch { return []; }
+  };
+
+  const [members, setMembers] = useState<TeamMember[]>(loadCachedMembers);
+  const [myMemberships, setMyMemberships] = useState<TeamMember[]>(loadCachedMemberships);
   const [loading, setLoading] = useState(true);
 
   const fetchMembers = useCallback(async () => {
-    if (!user || !isOnline || user.isOffline) { setLoading(false); return; }
+    if (!user) { setLoading(false); return; }
+    // Always hydrate from cache first so old members show immediately
+    if (cacheKey) {
+      try { const raw = localStorage.getItem(cacheKey); if (raw) setMembers(JSON.parse(raw)); } catch {}
+    }
+    if (membershipsKey) {
+      try { const raw = localStorage.getItem(membershipsKey); if (raw) setMyMemberships(JSON.parse(raw)); } catch {}
+    }
+    if (!isOnline || user.isOffline) { setLoading(false); return; }
     try {
       // Fetch team members I own
       const { data: owned } = await supabase
@@ -78,7 +98,9 @@ export function useTeamMembers() {
         .select('*')
         .eq('owner_id', user.id)
         .order('created_at', { ascending: false });
-      setMembers((owned || []).map(mapMember));
+      const ownedMapped = (owned || []).map(mapMember);
+      setMembers(ownedMapped);
+      if (cacheKey) { try { localStorage.setItem(cacheKey, JSON.stringify(ownedMapped)); } catch {} }
 
       // Fetch teams I belong to
       const { data: memberships } = await supabase
@@ -86,13 +108,15 @@ export function useTeamMembers() {
         .select('*')
         .eq('member_email', user.email || '')
         .eq('is_active', true);
-      setMyMemberships((memberships || []).map(mapMember));
+      const membershipsMapped = (memberships || []).map(mapMember);
+      setMyMemberships(membershipsMapped);
+      if (membershipsKey) { try { localStorage.setItem(membershipsKey, JSON.stringify(membershipsMapped)); } catch {} }
     } catch (err) {
       console.error('Error fetching team:', err);
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline]);
+  }, [user, isOnline, cacheKey, membershipsKey]);
 
   useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
