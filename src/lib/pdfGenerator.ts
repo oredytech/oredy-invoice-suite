@@ -37,6 +37,9 @@ export async function generateOptimizedPDF(
   clone.style.width = `${Math.round(PAGE_WIDTH_MM * 3.78)}px`;
   clone.style.transform = 'none';
   clone.style.overflow = 'visible';
+  clone.querySelectorAll('*').forEach((node) => {
+    (node as HTMLElement).style.boxShadow = 'none';
+  });
   document.body.appendChild(clone);
 
   try {
@@ -74,7 +77,8 @@ export async function generateOptimizedPDF(
     
     // Single page: slightly compress short documents instead of creating a
     // second page for shadows/rounding/sub-pixel overflow.
-    if (totalHeightMM <= PAGE_HEIGHT_MM * SINGLE_PAGE_TOLERANCE || itemCount <= 8) {
+    const shortDocumentOverflow = itemCount <= 8 && totalHeightMM <= PAGE_HEIGHT_MM * 1.35;
+    if (totalHeightMM <= PAGE_HEIGHT_MM * SINGLE_PAGE_TOLERANCE || shortDocumentOverflow) {
       pdf.addImage(
         imageData,
         settings.imageType,
