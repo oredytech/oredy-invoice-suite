@@ -81,6 +81,14 @@ export function useTeamMembers() {
   const [myMemberships, setMyMemberships] = useState<TeamMember[]>(loadCachedMemberships);
   const [loading, setLoading] = useState(true);
 
+  const getCloudIdentity = useCallback(async () => {
+    const { data } = await supabase.auth.getUser();
+    return {
+      id: data.user?.id || user?.id,
+      email: data.user?.email || user?.email || '',
+    };
+  }, [user]);
+
   const fetchMembers = useCallback(async () => {
     if (!user) { setLoading(false); return; }
     // Always hydrate from cache first so old members show immediately
@@ -94,22 +102,26 @@ export function useTeamMembers() {
     // have a valid session even if the hybrid user is flagged offline.
     if (!isOnline) { setLoading(false); return; }
     try {
+      const cloudIdentity = await getCloudIdentity();
+      if (!cloudIdentity.id) { setLoading(false); return; }
       // Fetch team members I own
-      const { data: owned } = await supabase
+      const { data: owned, error: ownedError } = await supabase
         .from('team_members')
         .select('*')
-        .eq('owner_id', user.id)
+        .eq('owner_id', cloudIdentity.id)
         .order('created_at', { ascending: false });
+      if (ownedError) throw ownedError;
       const ownedMapped = (owned || []).map(mapMember);
       setMembers(ownedMapped);
       if (cacheKey) { try { localStorage.setItem(cacheKey, JSON.stringify(ownedMapped)); } catch {} }
 
       // Fetch teams I belong to
-      const { data: memberships } = await supabase
+      const { data: memberships, error: membershipsError } = await supabase
         .from('team_members')
         .select('*')
-        .eq('member_email', user.email || '')
+        .eq('member_email', cloudIdentity.email)
         .eq('is_active', true);
+      if (membershipsError) throw membershipsError;
       const membershipsMapped = (memberships || []).map(mapMember);
       setMyMemberships(membershipsMapped);
       if (membershipsKey) { try { localStorage.setItem(membershipsKey, JSON.stringify(membershipsMapped)); } catch {} }
@@ -118,7 +130,7 @@ export function useTeamMembers() {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, cacheKey, membershipsKey]);
+  }, [user, isOnline, cacheKey, membershipsKey, getCloudIdentity]);
 
   useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
@@ -127,9 +139,11 @@ export function useTeamMembers() {
     if (email === user.email) { toast.error('Vous ne pouvez pas vous ajouter vous-même'); return; }
     
     try {
+      const cloudIdentity = await getCloudIdentity();
+      if (!cloudIdentity.id) { toast.error('Veuillez vous reconnecter'); return; }
       // Auto-accept: no invitation flow, member is active immediately.
       const { error } = await supabase.from('team_members').insert({
-        owner_id: user.id,
+        owner_id: cloudIdentity.id,
         member_email: email,
         role,
         permissions: permissions || DEFAULT_PERMISSIONS,
@@ -147,7 +161,7 @@ export function useTeamMembers() {
       try {
         await supabase.functions.invoke('notify-team-member', {
           body: {
-            ownerEmail: user.email,
+            ownerEmail: cloudIdentity.email,
             memberEmail: email,
             role,
             loginUrl: window.location.origin + '/login',
@@ -158,6 +172,27 @@ export function useTeamMembers() {
     } catch (err) {
       console.error('Error adding member:', err);
       toast.error("Erreur lors de l'ajout du membre");
+    }
+  };
+
+  const resendConnectionEmail = async (member: TeamMember) => {
+    if (!user || !isOnline) { toast.error('Connexion requise'); return; }
+    try {
+      const cloudIdentity = await getCloudIdentity();
+      const { error } = await supabase.functions.invoke('notify-team-member', {
+        body: {
+          memberId: member.id,
+          ownerEmail: cloudIdentity.email,
+          memberEmail: member.memberEmail,
+          role: member.role,
+          loginUrl: window.location.origin + '/login',
+        },
+      });
+      if (error) throw error;
+      toast.success(`Email de connexion renvoyé à ${member.memberEmail}`);
+    } catch (err) {
+      console.error('Error resending team email:', err);
+      toast.error("Impossible d'envoyer l'email pour le moment");
     }
   };
 
@@ -207,5 +242,5 @@ export function useTeamMembers() {
     return true; // Default: owner of their own data
   };
 
-  return { members, myMemberships, loading, addMember, updateMember, removeMember, hasPermission, refetch: fetchMembers };
+  return { members, myMemberships, loading, addMember, updateMember, removeMember, resendConnectionEmail, hasPermission, refetch: fetchMembers };
 }

@@ -14,7 +14,7 @@ const QUALITY_SETTINGS = {
   high: { scale: 2, imageQuality: 0.85, imageType: 'JPEG' as const },
 };
 
-const MARGIN_MM = 10;
+const SINGLE_PAGE_TOLERANCE = 1.08;
 
 export async function generateOptimizedPDF(
   element: HTMLElement,
@@ -28,7 +28,6 @@ export async function generateOptimizedPDF(
   const paper = paperFormat ? PAPER_FORMATS[paperFormat] : null;
   const PAGE_WIDTH_MM = paper?.width || 210;
   const PAGE_HEIGHT_MM = paper?.height || 297;
-  const CONTENT_HEIGHT_MM = PAGE_HEIGHT_MM - (MARGIN_MM * 2);
   
   // Clone element to avoid modifying the original
   const clone = element.cloneNode(true) as HTMLElement;
@@ -38,6 +37,10 @@ export async function generateOptimizedPDF(
   clone.style.width = `${Math.round(PAGE_WIDTH_MM * 3.78)}px`;
   clone.style.transform = 'none';
   clone.style.overflow = 'visible';
+  clone.style.boxShadow = 'none';
+  clone.querySelectorAll('*').forEach((node) => {
+    (node as HTMLElement).style.boxShadow = 'none';
+  });
   document.body.appendChild(clone);
 
   try {
@@ -64,64 +67,29 @@ export async function generateOptimizedPDF(
       compress: true,
     });
 
-    // Calculate dimensions
-    const pdfWidth = PAGE_WIDTH_MM - (MARGIN_MM * 2);
+    // Calculate dimensions. InvoicePreview is already sized like the selected
+    // paper, so render edge-to-edge and only paginate when content truly exceeds
+    // the page.
+    const pdfWidth = PAGE_WIDTH_MM;
     const canvasAspectRatio = canvas.height / canvas.width;
     const totalHeightMM = pdfWidth * canvasAspectRatio;
+    const itemCount = invoice.items?.length || 0;
+    const imageData = canvas.toDataURL(`image/${settings.imageType}`, settings.imageQuality);
     
-    // Handle multi-page documents
-    const totalPages = Math.ceil(totalHeightMM / CONTENT_HEIGHT_MM);
-    
-    if (totalPages === 1) {
-      // Single page - fit content
-      const imageData = canvas.toDataURL(`image/${settings.imageType}`, settings.imageQuality);
+    // Single page: slightly compress short documents instead of creating a
+    // second page for shadows/rounding/sub-pixel overflow.
+    const shortDocumentOverflow = itemCount <= 8 && totalHeightMM <= PAGE_HEIGHT_MM * 1.35;
+    if (totalHeightMM <= PAGE_HEIGHT_MM * SINGLE_PAGE_TOLERANCE || shortDocumentOverflow) {
       pdf.addImage(
         imageData,
         settings.imageType,
-        MARGIN_MM,
-        MARGIN_MM,
+        0,
+        0,
         pdfWidth,
-        totalHeightMM
+        Math.min(totalHeightMM, PAGE_HEIGHT_MM)
       );
     } else {
-      // Multi-page document - split canvas
-      const sourceHeight = canvas.height / totalPages;
-      
-      for (let page = 0; page < totalPages; page++) {
-        if (page > 0) {
-          pdf.addPage();
-        }
-
-        // Create page canvas
-        const pageCanvas = document.createElement('canvas');
-        pageCanvas.width = canvas.width;
-        pageCanvas.height = Math.min(sourceHeight, canvas.height - (page * sourceHeight));
-        
-        const ctx = pageCanvas.getContext('2d');
-        if (ctx) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-          ctx.drawImage(
-            canvas,
-            0, page * sourceHeight,
-            canvas.width, pageCanvas.height,
-            0, 0,
-            pageCanvas.width, pageCanvas.height
-          );
-        }
-
-        const pageImageData = pageCanvas.toDataURL(`image/${settings.imageType}`, settings.imageQuality);
-        const pageHeightMM = (pageCanvas.height / canvas.width) * pdfWidth;
-        
-        pdf.addImage(
-          pageImageData,
-          settings.imageType,
-          MARGIN_MM,
-          MARGIN_MM,
-          pdfWidth,
-          pageHeightMM
-        );
-      }
+      addCanvasByPageHeight(pdf, canvas, settings, PAGE_WIDTH_MM, PAGE_HEIGHT_MM, clone);
     }
 
     return pdf.output('blob');
@@ -129,6 +97,60 @@ export async function generateOptimizedPDF(
     // Cleanup
     document.body.removeChild(clone);
   }
+}
+
+function addCanvasByPageHeight(
+  pdf: jsPDF,
+  canvas: HTMLCanvasElement,
+  settings: typeof QUALITY_SETTINGS[keyof typeof QUALITY_SETTINGS],
+  pageWidthMM: number,
+  pageHeightMM: number,
+  sourceElement?: HTMLElement
+) {
+  const pageHeightPx = Math.floor((pageHeightMM / pageWidthMM) * canvas.width);
+  const avoidRanges = getAvoidRanges(sourceElement, canvas.width);
+
+  for (let page = 0, sourceY = 0; sourceY < canvas.height; page++) {
+    if (page > 0) pdf.addPage();
+    let sliceHeight = Math.min(pageHeightPx, canvas.height - sourceY);
+    const naturalBreak = sourceY + sliceHeight;
+    const blockingRange = avoidRanges.find(({ top, bottom }) => naturalBreak > top && naturalBreak < bottom);
+    if (blockingRange && blockingRange.top - sourceY > pageHeightPx * 0.35) {
+      sliceHeight = Math.max(1, Math.floor(blockingRange.top - sourceY - 2));
+    }
+    const pageCanvas = document.createElement('canvas');
+    pageCanvas.width = canvas.width;
+    pageCanvas.height = sliceHeight;
+
+    const ctx = pageCanvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+      ctx.drawImage(canvas, 0, sourceY, canvas.width, sliceHeight, 0, 0, pageCanvas.width, sliceHeight);
+    }
+
+    const pageHeight = (sliceHeight / canvas.width) * pageWidthMM;
+    const pageImage = pageCanvas.toDataURL(`image/${settings.imageType}`, settings.imageQuality);
+    pdf.addImage(pageImage, settings.imageType, 0, 0, pageWidthMM, pageHeight);
+    sourceY += sliceHeight;
+  }
+}
+
+function getAvoidRanges(element: HTMLElement | undefined, canvasWidth: number) {
+  if (!element) return [];
+  const rootRect = element.getBoundingClientRect();
+  const scale = canvasWidth / Math.max(1, element.scrollWidth || rootRect.width);
+  const avoidNodes = Array.from(element.querySelectorAll('tr, thead, tfoot, [data-pdf-avoid]')) as HTMLElement[];
+  return avoidNodes
+    .map((node) => {
+      const rect = node.getBoundingClientRect();
+      return {
+        top: Math.max(0, Math.floor((rect.top - rootRect.top) * scale)),
+        bottom: Math.max(0, Math.ceil((rect.bottom - rootRect.top) * scale)),
+      };
+    })
+    .filter(({ bottom, top }) => bottom > top + 8)
+    .sort((a, b) => a.top - b.top);
 }
 
 async function waitForImages(element: HTMLElement): Promise<void> {

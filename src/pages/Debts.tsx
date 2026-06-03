@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
-  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Send, Phone,
+  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone,
 } from 'lucide-react';
 import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
@@ -22,10 +22,10 @@ import { toast } from 'sonner';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 export default function Debts() {
-  const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts, getTotalOwed } = useDebts();
+  const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
   const { clients } = useClients();
   const { products } = useProducts();
-  const { primaryCurrency, convertToPrimary, formatPrimary, formatWithLocal } = useGlobalCurrency();
+  const { primaryCurrency } = useGlobalCurrency();
   const { convert, formatCurrency } = useCurrencyConverter();
   const [displayCurrency, setDisplayCurrency] = useState<ExtendedCurrency>(primaryCurrency);
   const formatDisplay = (amount: number, srcCurrency: string) =>
@@ -117,7 +117,10 @@ export default function Debts() {
   // Message functions for debt collection
   const sendDebtWhatsApp = (debt: Debt) => {
     const phone = debt.clientWhatsapp || '';
-    const msg = `Bonjour ${debt.clientName},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
+    const party = currentDirection === 'payable' ? (debt.creditorName || debt.clientName) : debt.clientName;
+    const msg = currentDirection === 'payable'
+      ? `Bonjour ${party},\n\nJe vous confirme que je vous dois ${debt.remainingAmount.toLocaleString()} ${debt.currency}, échéance prévue le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de me communiquer les modalités de paiement si nécessaire.\n\nCordialement`
+      : `Bonjour ${party},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
     if (phone) {
       window.open(`https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
     } else {
@@ -127,13 +130,18 @@ export default function Debts() {
 
   const sendDebtEmail = (debt: Debt) => {
     const email = debt.clientEmail || '';
-    const subject = `Rappel de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}`;
-    const body = `Bonjour ${debt.clientName},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
+    const party = currentDirection === 'payable' ? (debt.creditorName || debt.clientName) : debt.clientName;
+    const subject = currentDirection === 'payable' ? `Suivi de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}` : `Rappel de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}`;
+    const body = currentDirection === 'payable'
+      ? `Bonjour ${party},\n\nJe vous confirme que je vous dois ${debt.remainingAmount.toLocaleString()} ${debt.currency}, échéance prévue le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de me communiquer les modalités de paiement si nécessaire.\n\nCordialement`
+      : `Bonjour ${party},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
     window.open(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
   };
 
   const sendDebtSMS = (debt: Debt) => {
-    const msg = `Rappel: Votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} (${debt.productService || 'crédit'}) est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}. Merci de régulariser.`;
+    const msg = currentDirection === 'payable'
+      ? `Bonjour, je confirme ma dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} (${debt.productService || 'crédit'}), échéance ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.`
+      : `Rappel: Votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} (${debt.productService || 'crédit'}) est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}. Merci de régulariser.`;
     window.open(`sms:${debt.clientWhatsapp || ''}?body=${encodeURIComponent(msg)}`, '_blank');
   };
 
@@ -188,9 +196,9 @@ export default function Debts() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <CreditCard className="w-4 h-4 text-primary" />
-              <p className="text-xs text-muted-foreground">Total dettes</p>
+              <p className="text-xs text-muted-foreground">{currentDirection === 'payable' ? 'Dettes à payer' : 'Créances'}</p>
             </div>
-            <p className="text-2xl font-bold">{debts.length}</p>
+            <p className="text-2xl font-bold">{debtsInDirection.length}</p>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-red-500/10 to-red-500/5 border-0 shadow-md">
@@ -206,7 +214,7 @@ export default function Debts() {
           <CardContent className="p-4">
             <div className="flex items-center gap-2 mb-2">
               <DollarSign className="w-4 h-4 text-amber-600" />
-              <p className="text-xs text-muted-foreground">Total dû</p>
+              <p className="text-xs text-muted-foreground">{currentDirection === 'payable' ? 'À payer' : 'À recevoir'}</p>
             </div>
               <p className="text-2xl font-bold">{formatCurrency(totalOwedDisplay, displayCurrency)}</p>
           </CardContent>
@@ -217,7 +225,7 @@ export default function Debts() {
               <CheckCircle2 className="w-4 h-4 text-green-600" />
               <p className="text-xs text-muted-foreground">Réglées</p>
             </div>
-            <p className="text-2xl font-bold">{debts.filter(d => d.status === 'paid').length}</p>
+            <p className="text-2xl font-bold">{debtsInDirection.filter(d => d.status === 'paid').length}</p>
           </CardContent>
         </Card>
       </div>
@@ -233,7 +241,7 @@ export default function Debts() {
             <div className="flex flex-wrap gap-2">
               {overdueDebts.map(d => (
                 <Badge key={d.id} variant="outline" className="border-red-500 text-red-700 dark:text-red-400">
-                  {d.clientName}: {d.remainingAmount.toLocaleString()} {d.currency}
+                  {(currentDirection === 'payable' ? (d.creditorName || d.clientName) : d.clientName)}: {d.remainingAmount.toLocaleString()} {d.currency}
                 </Badge>
               ))}
             </div>
@@ -245,7 +253,7 @@ export default function Debts() {
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input placeholder="Rechercher un client..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
+          <Input placeholder={currentDirection === 'payable' ? 'Rechercher un créancier...' : 'Rechercher un client...'} value={search} onChange={(e) => setSearch(e.target.value)} className="pl-10" />
         </div>
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
@@ -351,7 +359,7 @@ export default function Debts() {
         <Card className="text-center py-12 border-0 shadow-md">
           <CardContent>
             <CreditCard className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-            <p className="text-muted-foreground">Aucune dette enregistrée</p>
+            <p className="text-muted-foreground">{currentDirection === 'payable' ? 'Aucune dette à payer enregistrée' : 'Aucune créance enregistrée'}</p>
           </CardContent>
         </Card>
       )}
@@ -411,7 +419,7 @@ export default function Debts() {
             
             {/* Contact info (optional) */}
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
-              <p className="text-sm font-medium text-muted-foreground">📞 Contact du client (facultatif)</p>
+              <p className="text-sm font-medium text-muted-foreground">📞 {currentDirection === 'payable' ? 'Contact du créancier' : 'Contact du client'} (facultatif)</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">WhatsApp</Label>
