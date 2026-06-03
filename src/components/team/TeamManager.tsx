@@ -12,9 +12,10 @@ import { UserPlus, Users, Shield, Trash2, Edit, Mail, CheckCircle2 } from 'lucid
 import { toast } from 'sonner';
 
 export default function TeamManager() {
-  const { members, loading, addMember, updateMember, removeMember } = useTeamMembers();
+  const { members, loading, addMember, updateMember, removeMember, resendConnectionEmail, refetch } = useTeamMembers();
   const [showAdd, setShowAdd] = useState(false);
   const [editMember, setEditMember] = useState<TeamMember | null>(null);
+  const [resendingId, setResendingId] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('viewer');
   const [permissions, setPermissions] = useState<Record<string, string>>(
@@ -32,8 +33,14 @@ export default function TeamManager() {
 
   const handleUpdatePermissions = async () => {
     if (!editMember) return;
-    await updateMember(editMember.id, { role: editMember.role, permissions: editMember.permissions });
+    await updateMember(editMember.id, { role: editMember.role, permissions: editMember.permissions, isActive: editMember.isActive });
     setEditMember(null);
+  };
+
+  const handleResendEmail = async (member: TeamMember) => {
+    setResendingId(member.id);
+    await resendConnectionEmail(member);
+    setResendingId(null);
   };
 
   const applyRolePreset = (r: string) => {
@@ -92,9 +99,14 @@ export default function TeamManager() {
             <p className="text-sm text-muted-foreground">Ajoutez des membres et gérez leurs droits d'accès</p>
           </div>
         </div>
-        <Button onClick={() => setShowAdd(true)} className="gap-2">
-          <UserPlus className="w-4 h-4" /> Ajouter un membre
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={refetch} className="gap-2">
+            <Users className="w-4 h-4" /> Actualiser
+          </Button>
+          <Button onClick={() => setShowAdd(true)} className="gap-2">
+            <UserPlus className="w-4 h-4" /> Ajouter un membre
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -131,6 +143,16 @@ export default function TeamManager() {
                     </div>
                   </div>
                   <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="gap-2"
+                      disabled={resendingId === member.id}
+                      onClick={() => handleResendEmail(member)}
+                    >
+                      <Mail className="w-4 h-4" />
+                      <span className="hidden sm:inline">Renvoyer email</span>
+                    </Button>
                     <Button variant="ghost" size="sm" onClick={() => setEditMember({ ...member })}>
                       <Edit className="w-4 h-4" />
                     </Button>

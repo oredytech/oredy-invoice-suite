@@ -13,12 +13,10 @@ import {
   Save,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, PAPER_FORMATS } from '@/types/invoice';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +29,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
+import { generateOptimizedPDF } from '@/lib/pdfGenerator';
 
 export default function EditInvoice() {
   const navigate = useNavigate();
@@ -178,51 +177,16 @@ export default function EditInvoice() {
     if (!invoiceRef.current) return;
     toast.loading('Génération du PDF...');
     try {
-      const paperFormat = selectedTemplate?.paperFormat || 'A4';
-      const paper = PAPER_FORMATS[paperFormat];
-      const mmToPx = 3.78;
-      const renderWidth = Math.round(paper.width * mmToPx);
-      
-      const el = invoiceRef.current;
-      el.style.width = `${renderWidth}px`;
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        width: renderWidth,
-        windowWidth: renderWidth,
+      const pdfBlob = await generateOptimizedPDF(invoiceRef.current, invoiceData, {
+        quality: 'high',
+        paperFormat: selectedTemplate?.paperFormat || 'A4',
       });
-      const pdf = new jsPDF({
-        orientation: paper.height >= paper.width ? 'portrait' : 'landscape',
-        unit: 'mm',
-        format: [paper.width, paper.height],
-      });
-      const pdfWidth = paper.width;
-      const pdfHeight = paper.height;
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-      
-      if (imgHeight <= pdfHeight) {
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
-      } else {
-        const totalPages = Math.ceil(imgHeight / pdfHeight);
-        const sliceHeight = Math.floor(canvas.height / totalPages);
-        for (let i = 0; i < totalPages; i++) {
-          if (i > 0) pdf.addPage();
-          const pageCanvas = document.createElement('canvas');
-          pageCanvas.width = canvas.width;
-          pageCanvas.height = Math.min(sliceHeight, canvas.height - i * sliceHeight);
-          const ctx = pageCanvas.getContext('2d');
-          if (ctx) {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-            ctx.drawImage(canvas, 0, i * sliceHeight, canvas.width, pageCanvas.height, 0, 0, pageCanvas.width, pageCanvas.height);
-          }
-          const pageImgHeight = (pageCanvas.height * pdfWidth) / pageCanvas.width;
-          pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, pageImgHeight);
-        }
-      }
-      
-      pdf.save(`${documentType}_${invoiceNumber}_${clientName || 'client'}.pdf`);
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${documentType}_${invoiceNumber}_${clientName || 'client'}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
       toast.dismiss();
       toast.success('PDF téléchargé!');
     } catch (e) {
@@ -549,11 +513,17 @@ export default function EditInvoice() {
           {showPreview && (
             <div className="bg-card rounded-xl border shadow-sm p-4 sm:p-6 overflow-hidden">
               <h3 className="font-semibold text-lg mb-4">Aperçu</h3>
-              <div className="transform scale-[0.35] sm:scale-[0.45] origin-top-left w-[285%] sm:w-[222%]" ref={invoiceRef}>
+              <div className="transform scale-[0.35] sm:scale-[0.45] origin-top-left w-[285%] sm:w-[222%]">
                 <InvoicePreview invoice={invoiceData} template={selectedTemplate} companyProfile={companyProfile} />
               </div>
             </div>
           )}
+        </div>
+      </div>
+
+      <div className="fixed left-[-9999px] top-0">
+        <div ref={invoiceRef}>
+          <InvoicePreview invoice={invoiceData} template={selectedTemplate} companyProfile={companyProfile} />
         </div>
       </div>
     </div>

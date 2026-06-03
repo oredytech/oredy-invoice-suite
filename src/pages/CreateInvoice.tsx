@@ -12,8 +12,6 @@ import {
   User,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
@@ -22,7 +20,7 @@ import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useStockMovements } from '@/hooks/useStockMovements';
 import { useDebts } from '@/hooks/useDebts';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency, PAPER_FORMATS } from '@/types/invoice';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,6 +38,7 @@ import { ClientSelector } from '@/components/invoice/ClientSelector';
 import { SubscriptionOptions } from '@/components/invoice/SubscriptionOptions';
 import { PreviewDialog } from '@/components/invoice/PreviewDialog';
 import { ProductSelector } from '@/components/invoice/ProductSelector';
+import { generateOptimizedPDF } from '@/lib/pdfGenerator';
 
 const defaultNote =
   "Si le paiement n'est pas effectué dans un mois suivant la date d'échéance, des pénalités pourront être appliquées ou le site web pourra être supprimé.";
@@ -316,52 +315,16 @@ export default function CreateInvoice() {
     if (!invoiceRef.current) return;
     toast.loading('Génération du PDF...');
     try {
-      const el = invoiceRef.current;
-      const paperFormat = selectedTemplate?.paperFormat || 'A4';
-      const paper = PAPER_FORMATS[paperFormat];
-      const mmToPx = 3.78;
-      const renderWidth = Math.round(paper.width * mmToPx);
-      
-      el.style.width = `${renderWidth}px`;
-      const canvas = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-        width: renderWidth,
-        windowWidth: renderWidth,
+      const pdfBlob = await generateOptimizedPDF(invoiceRef.current, invoiceData, {
+        quality: 'high',
+        paperFormat: selectedTemplate?.paperFormat || 'A4',
       });
-      const pdf = new jsPDF({
-        orientation: paper.height >= paper.width ? 'portrait' : 'landscape',
-        unit: 'mm',
-        format: [paper.width, paper.height],
-      });
-      const pdfWidth = paper.width;
-      const pdfHeight = paper.height;
-      const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-      
-      if (imgHeight <= pdfHeight) {
-        pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
-      } else {
-        const totalPages = Math.ceil(imgHeight / pdfHeight);
-        const sliceHeight = Math.floor(canvas.height / totalPages);
-        
-        for (let i = 0; i < totalPages; i++) {
-          if (i > 0) pdf.addPage();
-          const pageCanvas = document.createElement('canvas');
-          pageCanvas.width = canvas.width;
-          pageCanvas.height = Math.min(sliceHeight, canvas.height - i * sliceHeight);
-          const ctx = pageCanvas.getContext('2d');
-          if (ctx) {
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-            ctx.drawImage(canvas, 0, i * sliceHeight, canvas.width, pageCanvas.height, 0, 0, pageCanvas.width, pageCanvas.height);
-          }
-          const pageImgHeight = (pageCanvas.height * pdfWidth) / pageCanvas.width;
-          pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, pageImgHeight);
-        }
-      }
-      
-      pdf.save(`${documentType}_${invoiceNumber}_${clientName || 'client'}.pdf`);
+      const url = URL.createObjectURL(pdfBlob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${documentType}_${invoiceNumber}_${clientName || 'client'}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
       toast.dismiss();
       toast.success('PDF téléchargé!');
     } catch (e) {
