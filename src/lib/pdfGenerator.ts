@@ -37,6 +37,7 @@ export async function generateOptimizedPDF(
   clone.style.width = `${Math.round(PAGE_WIDTH_MM * 3.78)}px`;
   clone.style.transform = 'none';
   clone.style.overflow = 'visible';
+  clone.style.boxShadow = 'none';
   clone.querySelectorAll('*').forEach((node) => {
     (node as HTMLElement).style.boxShadow = 'none';
   });
