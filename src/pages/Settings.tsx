@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
@@ -31,6 +31,10 @@ export default function Settings() {
   const [sector, setSector] = useState('');
   const [primaryCurrency, setPrimaryCurrency] = useState<ExtendedCurrency>('USD');
   const [saving, setSaving] = useState(false);
+  const [shwaryMerchantId, setShwaryMerchantId] = useState('');
+  const [shwaryMerchantKey, setShwaryMerchantKey] = useState('');
+  const [shwaryCountry, setShwaryCountry] = useState('DRC');
+  const [savingShwary, setSavingShwary] = useState(false);
   const { rates, lastUpdated, manualMode, setManualRates, disableManualMode, refreshRates } = useCurrencyConverter();
   const [manualDraft, setManualDraft] = useState<ExchangeRates>(rates);
 
@@ -48,6 +52,9 @@ export default function Settings() {
       setCompanyPostalCode(profile.companyPostalCode || '');
       setSector(profile.sector || 'entreprise');
       setPrimaryCurrency(((profile as any).primaryCurrency || 'USD') as ExtendedCurrency);
+      setShwaryMerchantId((profile as any).shwaryMerchantId || '');
+      setShwaryMerchantKey((profile as any).shwaryMerchantKey || '');
+      setShwaryCountry((profile as any).shwaryCountry || 'DRC');
     }
   }, [profile]);
 
@@ -66,6 +73,16 @@ export default function Settings() {
       primaryCurrency,
     } as any);
     setSaving(false);
+  };
+
+  const handleSaveShwary = async () => {
+    setSavingShwary(true);
+    await updateProfile({
+      shwaryMerchantId,
+      shwaryMerchantKey,
+      shwaryCountry,
+    } as any);
+    setSavingShwary(false);
   };
 
   if (loading) {
@@ -105,10 +122,14 @@ export default function Settings() {
 
       <Tabs defaultValue="company" className="space-y-4 sm:space-y-6">
         <ScrollArea className="w-full">
-          <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-2xl sm:grid-cols-5 h-auto p-1">
+          <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-3xl sm:grid-cols-6 h-auto p-1">
             <TabsTrigger value="company" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <Building2 className="w-4 h-4 shrink-0" />
               <span>{sector === 'ecole' ? 'Établissement' : 'Entreprise'}</span>
+            </TabsTrigger>
+            <TabsTrigger value="payments" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <Smartphone className="w-4 h-4 shrink-0" />
+              <span>Paiements</span>
             </TabsTrigger>
             <TabsTrigger value="storage" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <HardDrive className="w-4 h-4 shrink-0" />
