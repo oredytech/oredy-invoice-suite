@@ -1,7 +1,1 @@
 project_id = "rgfbwlelhspefhnwhnio"
-
-[functions.shwary-initiate]
-verify_jwt = false
-
-[functions.shwary-callback]
-verify_jwt = false
