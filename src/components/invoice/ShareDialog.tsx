@@ -23,6 +23,7 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import InvoicePreview from './InvoicePreview';
 import { enqueueShare, ShareChannel } from '@/lib/shareQueue';
+import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 
 interface ShareDialogProps {
   open: boolean;
@@ -41,6 +42,7 @@ export default function ShareDialog({
   const { profile } = useOfflineProfile();
   const previewRef = useRef<HTMLDivElement>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [payUrl, setPayUrl] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
@@ -86,6 +88,27 @@ export default function ShareDialog({
         setPdfUrl(result.url);
         toast.success('PDF prêt à partager');
       }
+
+      // Create Shwary payment link if merchant configured & balance > 0
+      try {
+        const merchantId = (profile as any)?.shwaryMerchantId;
+        const amountDue = Number((invoice as any).total || 0);
+        if (merchantId && amountDue > 0 && (invoice as any).status !== 'paid') {
+          const pr = await createPaymentRequest({
+            userId: user.id,
+            amount: amountDue,
+            currency: (invoice.currency as string) || 'CDF',
+            countryCode: (profile as any)?.shwaryCountry || 'DRC',
+            invoiceId: invoice.id,
+            reference: invoice.invoiceNumber,
+            description: `${invoice.documentType || 'Document'} ${invoice.invoiceNumber}`,
+            recipientName: invoice.clientName,
+          });
+          if (pr) setPayUrl(buildPaymentUrl(pr.public_token));
+        }
+      } catch (e) {
+        console.warn('Shwary payment link not created', e);
+      }
     } catch (error) {
       console.error('Error generating PDF:', error);
       toast.error('Erreur lors de la génération');
@@ -95,7 +118,10 @@ export default function ShareDialog({
   };
 
   const companyName = profile?.companyName || 'FACELECT';
-  const shareMessage = createShareMessage(invoice, pdfUrl || undefined, companyName);
+  const baseMessage = createShareMessage(invoice, pdfUrl || undefined, companyName);
+  const shareMessage = payUrl
+    ? `${baseMessage}\n\n💳 Payez en ligne via Mobile Money :\n${payUrl}`
+    : baseMessage;
   const emailSubject = createEmailSubject(invoice);
 
   const queueIfOffline = (channel: ShareChannel): boolean => {
@@ -209,6 +235,18 @@ export default function ShareDialog({
                   </Button>
                 </div>
               </div>
+
+              {payUrl && (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-1">💳 Lien de paiement Mobile Money</label>
+                  <div className="flex gap-2">
+                    <Input value={payUrl} readOnly className="text-xs" />
+                    <Button variant="outline" size="icon" onClick={async () => { await navigator.clipboard.writeText(payUrl); toast.success('Lien copié!'); }}>
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-3">
                 <Button

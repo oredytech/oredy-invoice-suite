@@ -20,11 +20,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { toast } from 'sonner';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 
 export default function Debts() {
   const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
   const { clients } = useClients();
   const { products } = useProducts();
+  const { user } = useOfflineAuth();
+  const { profile } = useOfflineProfile();
   const { primaryCurrency } = useGlobalCurrency();
   const { convert, formatCurrency } = useCurrencyConverter();
   const [displayCurrency, setDisplayCurrency] = useState<ExtendedCurrency>(primaryCurrency);
@@ -116,33 +121,52 @@ export default function Debts() {
 
   // Message functions for debt collection
   const sendDebtWhatsApp = (debt: Debt) => {
+    void sendDebtMessage(debt, 'whatsapp');
+  };
+  const sendDebtEmail = (debt: Debt) => {
+    void sendDebtMessage(debt, 'email');
+  };
+  const sendDebtSMS = (debt: Debt) => {
+    void sendDebtMessage(debt, 'sms');
+  };
+
+  const buildPayLink = async (debt: Debt): Promise<string | null> => {
+    const merchantId = (profile as any)?.shwaryMerchantId;
+    if (!user || !merchantId || currentDirection !== 'receivable' || debt.remainingAmount <= 0) return null;
+    const pr = await createPaymentRequest({
+      userId: user.id,
+      amount: debt.remainingAmount,
+      currency: debt.currency,
+      countryCode: (profile as any)?.shwaryCountry || 'DRC',
+      debtId: debt.id,
+      reference: debt.productService || 'Dette',
+      description: `Règlement dette ${debt.clientName}`,
+      recipientName: debt.clientName,
+    });
+    return pr ? buildPaymentUrl(pr.public_token) : null;
+  };
+
+  const sendDebtMessage = async (debt: Debt, channel: 'whatsapp' | 'email' | 'sms') => {
+    const payUrl = await buildPayLink(debt);
+    const payLine = payUrl ? `\n\n💳 Payez en ligne via Mobile Money :\n${payUrl}` : '';
     const phone = debt.clientWhatsapp || '';
     const party = currentDirection === 'payable' ? (debt.creditorName || debt.clientName) : debt.clientName;
-    const msg = currentDirection === 'payable'
+    const baseMsg = currentDirection === 'payable'
       ? `Bonjour ${party},\n\nJe vous confirme que je vous dois ${debt.remainingAmount.toLocaleString()} ${debt.currency}, échéance prévue le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de me communiquer les modalités de paiement si nécessaire.\n\nCordialement`
       : `Bonjour ${party},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
-    if (phone) {
-      window.open(`https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`, '_blank');
+    const msg = baseMsg + payLine;
+    if (channel === 'whatsapp') {
+      const url = phone
+        ? `https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
+    } else if (channel === 'email') {
+      const email = debt.clientEmail || '';
+      const subject = currentDirection === 'payable' ? `Suivi de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}` : `Rappel de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}`;
+      window.open(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`, '_blank');
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      window.open(`sms:${debt.clientWhatsapp || ''}?body=${encodeURIComponent(msg)}`, '_blank');
     }
-  };
-
-  const sendDebtEmail = (debt: Debt) => {
-    const email = debt.clientEmail || '';
-    const party = currentDirection === 'payable' ? (debt.creditorName || debt.clientName) : debt.clientName;
-    const subject = currentDirection === 'payable' ? `Suivi de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}` : `Rappel de paiement - ${debt.remainingAmount.toLocaleString()} ${debt.currency}`;
-    const body = currentDirection === 'payable'
-      ? `Bonjour ${party},\n\nJe vous confirme que je vous dois ${debt.remainingAmount.toLocaleString()} ${debt.currency}, échéance prévue le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de me communiquer les modalités de paiement si nécessaire.\n\nCordialement`
-      : `Bonjour ${party},\n\nNous vous rappelons que votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.\n${debt.productService ? `Concerne: ${debt.productService}\n` : ''}\nMerci de régulariser votre situation.\n\nCordialement`;
-    window.open(`mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`, '_blank');
-  };
-
-  const sendDebtSMS = (debt: Debt) => {
-    const msg = currentDirection === 'payable'
-      ? `Bonjour, je confirme ma dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} (${debt.productService || 'crédit'}), échéance ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}.`
-      : `Rappel: Votre dette de ${debt.remainingAmount.toLocaleString()} ${debt.currency} (${debt.productService || 'crédit'}) est due le ${new Date(debt.dueDate).toLocaleDateString('fr-FR')}. Merci de régulariser.`;
-    window.open(`sms:${debt.clientWhatsapp || ''}?body=${encodeURIComponent(msg)}`, '_blank');
   };
 
   const statusConfig: Record<string, { label: string; color: string; icon: any }> = {

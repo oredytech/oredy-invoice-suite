@@ -7,7 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase, Smartphone } from 'lucide-react';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
@@ -31,6 +31,10 @@ export default function Settings() {
   const [sector, setSector] = useState('');
   const [primaryCurrency, setPrimaryCurrency] = useState<ExtendedCurrency>('USD');
   const [saving, setSaving] = useState(false);
+  const [shwaryMerchantId, setShwaryMerchantId] = useState('');
+  const [shwaryMerchantKey, setShwaryMerchantKey] = useState('');
+  const [shwaryCountry, setShwaryCountry] = useState('DRC');
+  const [savingShwary, setSavingShwary] = useState(false);
   const { rates, lastUpdated, manualMode, setManualRates, disableManualMode, refreshRates } = useCurrencyConverter();
   const [manualDraft, setManualDraft] = useState<ExchangeRates>(rates);
 
@@ -48,6 +52,9 @@ export default function Settings() {
       setCompanyPostalCode(profile.companyPostalCode || '');
       setSector(profile.sector || 'entreprise');
       setPrimaryCurrency(((profile as any).primaryCurrency || 'USD') as ExtendedCurrency);
+      setShwaryMerchantId((profile as any).shwaryMerchantId || '');
+      setShwaryMerchantKey((profile as any).shwaryMerchantKey || '');
+      setShwaryCountry((profile as any).shwaryCountry || 'DRC');
     }
   }, [profile]);
 
@@ -66,6 +73,16 @@ export default function Settings() {
       primaryCurrency,
     } as any);
     setSaving(false);
+  };
+
+  const handleSaveShwary = async () => {
+    setSavingShwary(true);
+    await updateProfile({
+      shwaryMerchantId,
+      shwaryMerchantKey,
+      shwaryCountry,
+    } as any);
+    setSavingShwary(false);
   };
 
   if (loading) {
@@ -105,10 +122,14 @@ export default function Settings() {
 
       <Tabs defaultValue="company" className="space-y-4 sm:space-y-6">
         <ScrollArea className="w-full">
-          <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-2xl sm:grid-cols-5 h-auto p-1">
+          <TabsList className="inline-flex w-auto min-w-full sm:grid sm:w-full sm:max-w-3xl sm:grid-cols-6 h-auto p-1">
             <TabsTrigger value="company" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <Building2 className="w-4 h-4 shrink-0" />
               <span>{sector === 'ecole' ? 'Établissement' : 'Entreprise'}</span>
+            </TabsTrigger>
+            <TabsTrigger value="payments" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <Smartphone className="w-4 h-4 shrink-0" />
+              <span>Paiements</span>
             </TabsTrigger>
             <TabsTrigger value="storage" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <HardDrive className="w-4 h-4 shrink-0" />
@@ -296,6 +317,50 @@ export default function Settings() {
 
         <TabsContent value="storage" className="space-y-4 sm:space-y-6">
           <LocalStorageSettings />
+        </TabsContent>
+
+        <TabsContent value="payments" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                <Smartphone className="w-5 h-5 text-primary" />
+                Shwary — Mobile Money
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
+                Configurez vos identifiants Shwary pour recevoir les paiements Mobile Money (RDC, Kenya, Ouganda).
+                Créez un compte sur <a href="https://app.shwary.com" target="_blank" rel="noopener" className="text-primary underline">app.shwary.com</a> puis générez une clé marchande.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-sm">Identifiant marchand (Merchant ID)</Label>
+                <Input value={shwaryMerchantId} onChange={(e) => setShwaryMerchantId(e.target.value)} placeholder="ex. f5a9f5db-1b33-4d76-9168-0035a6f71170" className="font-mono text-xs" />
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm">Clé marchande (Merchant Key)</Label>
+                <Input type="password" value={shwaryMerchantKey} onChange={(e) => setShwaryMerchantKey(e.target.value)} placeholder="shwary_live_merchant_secret" className="font-mono text-xs" />
+                <p className="text-[11px] text-muted-foreground">⚠️ La clé n'est affichée qu'une seule fois sur Shwary. Sauvegardez-la ici.</p>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm">Pays</Label>
+                <Select value={shwaryCountry} onValueChange={setShwaryCountry}>
+                  <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="DRC">🇨🇩 RDC (CDF)</SelectItem>
+                    <SelectItem value="KE">🇰🇪 Kenya (KES)</SelectItem>
+                    <SelectItem value="UG">🇺🇬 Ouganda (UGX)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
+                Une fois configuré, un lien de paiement <strong>Mobile Money</strong> sera automatiquement ajouté à vos partages
+                de factures et rappels de dettes. Vos clients pourront payer directement via leur téléphone.
+              </div>
+              <Button onClick={handleSaveShwary} className="btn-facelect" disabled={savingShwary}>
+                {savingShwary ? 'Enregistrement…' : 'Enregistrer Shwary'}
+              </Button>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="sync" className="space-y-4 sm:space-y-6">
