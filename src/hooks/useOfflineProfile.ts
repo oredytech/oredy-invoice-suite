@@ -22,6 +22,9 @@ export interface Profile {
   companyPostalCode: string | null;
   sector: string | null;
   primaryCurrency: string | null;
+  shwaryMerchantId?: string | null;
+  shwaryMerchantKey?: string | null;
+  shwaryCountry?: string | null;
 }
 
 export function useOfflineProfile() {
@@ -57,6 +60,9 @@ export function useOfflineProfile() {
           companyPostalCode: data.company_postal_code,
           sector: (data as any).sector || null,
           primaryCurrency: (data as any).primary_currency || 'USD',
+          shwaryMerchantId: (data as any).shwary_merchant_id || null,
+          shwaryMerchantKey: (data as any).shwary_merchant_key || null,
+          shwaryCountry: (data as any).shwary_country || 'DRC',
         };
 
         await saveProfileOffline({
@@ -177,6 +183,15 @@ export function useOfflineProfile() {
           }
           if ((updates as any).primaryCurrency !== undefined) {
             updateData.primary_currency = (updates as any).primaryCurrency;
+          }
+          if ((updates as any).shwaryMerchantId !== undefined) {
+            updateData.shwary_merchant_id = (updates as any).shwaryMerchantId;
+          }
+          if ((updates as any).shwaryMerchantKey !== undefined) {
+            updateData.shwary_merchant_key = (updates as any).shwaryMerchantKey;
+          }
+          if ((updates as any).shwaryCountry !== undefined) {
+            updateData.shwary_country = (updates as any).shwaryCountry;
           }
 
           const { error } = await supabase
