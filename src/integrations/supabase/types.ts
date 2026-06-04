@@ -896,6 +896,75 @@ export type Database = {
           },
         ]
       }
+      payment_requests: {
+        Row: {
+          amount: number
+          client_phone: string | null
+          completed_at: string | null
+          country_code: string
+          created_at: string
+          currency: string
+          debt_id: string | null
+          description: string | null
+          failure_reason: string | null
+          id: string
+          invoice_id: string | null
+          public_token: string
+          recipient_name: string | null
+          reference: string | null
+          shwary_reference_id: string | null
+          shwary_tx_id: string | null
+          status: string
+          tx_hash: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          client_phone?: string | null
+          completed_at?: string | null
+          country_code?: string
+          created_at?: string
+          currency?: string
+          debt_id?: string | null
+          description?: string | null
+          failure_reason?: string | null
+          id?: string
+          invoice_id?: string | null
+          public_token?: string
+          recipient_name?: string | null
+          reference?: string | null
+          shwary_reference_id?: string | null
+          shwary_tx_id?: string | null
+          status?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          client_phone?: string | null
+          completed_at?: string | null
+          country_code?: string
+          created_at?: string
+          currency?: string
+          debt_id?: string | null
+          description?: string | null
+          failure_reason?: string | null
+          id?: string
+          invoice_id?: string | null
+          public_token?: string
+          recipient_name?: string | null
+          reference?: string | null
+          shwary_reference_id?: string | null
+          shwary_tx_id?: string | null
+          status?: string
+          tx_hash?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           category: string | null
@@ -964,6 +1033,9 @@ export type Database = {
           id: string
           primary_currency: string
           sector: string | null
+          shwary_country: string | null
+          shwary_merchant_id: string | null
+          shwary_merchant_key: string | null
           updated_at: string
           user_id: string
         }
@@ -980,6 +1052,9 @@ export type Database = {
           id?: string
           primary_currency?: string
           sector?: string | null
+          shwary_country?: string | null
+          shwary_merchant_id?: string | null
+          shwary_merchant_key?: string | null
           updated_at?: string
           user_id: string
         }
@@ -996,6 +1071,9 @@ export type Database = {
           id?: string
           primary_currency?: string
           sector?: string | null
+          shwary_country?: string | null
+          shwary_merchant_id?: string | null
+          shwary_merchant_key?: string | null
           updated_at?: string
           user_id?: string
         }
