@@ -132,7 +132,6 @@ export const useAdminTemplates = () => {
           logo_size: template.logoSize,
           is_default: template.isDefault,
           is_admin_template: true,
-          created_by_admin_email: authUser?.email || ADMIN_EMAIL,
         })
         .select()
         .single();
