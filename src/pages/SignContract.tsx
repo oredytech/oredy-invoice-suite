@@ -28,36 +28,21 @@ export default function SignContract() {
       }
 
       try {
-        // Fetch contract
-        const { data: contractData, error: cError } = await supabase
-          .from('contracts')
-          .select('*')
-          .eq('id', contractId)
-          .single();
-        
-        if (cError || !contractData) {
-          setError('Contrat introuvable');
-          setLoading(false);
-          return;
-        }
-        setContract(contractData);
+        const { data, error: rpcError } = await supabase.rpc(
+          'get_contract_for_signing' as any,
+          { p_contract_id: contractId, p_token: token }
+        );
 
-        // Fetch signatory by token
-        const { data: sigData, error: sError } = await supabase
-          .from('contract_signatories')
-          .select('*')
-          .eq('contract_id', contractId)
-          .eq('signing_token', token)
-          .single();
-
-        if (sError || !sigData) {
+        if (rpcError || !data) {
           setError('Lien de signature invalide ou expiré');
           setLoading(false);
           return;
         }
 
-        setSignatory(sigData);
-        if (sigData.status === 'signed') setSigned(true);
+        const payload = data as any;
+        setContract(payload.contract);
+        setSignatory(payload.signatory);
+        if (payload.signatory?.status === 'signed') setSigned(true);
       } catch (err) {
         setError('Erreur de chargement');
       } finally {
@@ -70,17 +55,11 @@ export default function SignContract() {
   const handleSign = async (signatureData: string) => {
     if (!signatory) return;
     try {
-      const { error } = await supabase
-        .from('contract_signatories')
-        .update({
-          signature_data: signatureData,
-          signed_at: new Date().toISOString(),
-          status: 'signed',
-        })
-        .eq('id', signatory.id)
-        .eq('signing_token', token);
-
-      if (error) throw error;
+      const { data, error } = await supabase.rpc(
+        'sign_contract_with_token' as any,
+        { p_token: token, p_signature: signatureData }
+      );
+      if (error || !data) throw error || new Error('Signature refusée');
       setSigned(true);
       toast.success('Contrat signé avec succès !');
     } catch (err) {
