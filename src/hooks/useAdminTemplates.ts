@@ -81,7 +81,7 @@ export const useAdminTemplates = () => {
         headerHeight: 80,
         footerHeight: 60,
         isAdminTemplate: t.is_admin_template ?? false,
-        createdByAdminEmail: t.created_by_admin_email || ADMIN_EMAIL,
+        createdByAdminEmail: ADMIN_EMAIL,
         createdAt: t.created_at,
         updatedAt: t.updated_at,
       }));
