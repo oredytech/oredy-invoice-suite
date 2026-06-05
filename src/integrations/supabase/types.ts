@@ -962,6 +962,66 @@ export type Database = {
         }
         Relationships: []
       }
+      pdf_links: {
+        Row: {
+          amount: number | null
+          created_at: string
+          currency: string | null
+          deleted_at: string | null
+          document_type: string | null
+          downloads: number
+          expires_at: string
+          file_path: string
+          file_url: string
+          id: string
+          invoice_id: string | null
+          invoice_number: string | null
+          last_downloaded_at: string | null
+          recipient_email: string | null
+          recipient_name: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          currency?: string | null
+          deleted_at?: string | null
+          document_type?: string | null
+          downloads?: number
+          expires_at?: string
+          file_path: string
+          file_url: string
+          id?: string
+          invoice_id?: string | null
+          invoice_number?: string | null
+          last_downloaded_at?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          token?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          currency?: string | null
+          deleted_at?: string | null
+          document_type?: string | null
+          downloads?: number
+          expires_at?: string
+          file_path?: string
+          file_url?: string
+          id?: string
+          invoice_id?: string | null
+          invoice_number?: string | null
+          last_downloaded_at?: string | null
+          recipient_email?: string | null
+          recipient_name?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           category: string | null
