@@ -109,7 +109,7 @@ export const useOfflineTemplates = () => {
         signatureStampOffsetX: (t as any).signature_stamp_offset_x ?? 0,
         signatureStampOffsetY: (t as any).signature_stamp_offset_y ?? 0,
         isAdminTemplate: (t as any).is_admin_template ?? false,
-        createdByAdminEmail: (t as any).created_by_admin_email || undefined,
+        createdByAdminEmail: undefined,
         createdAt: t.created_at,
         updatedAt: t.updated_at,
       }));

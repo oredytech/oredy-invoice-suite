@@ -406,7 +406,6 @@ export type Database = {
         Row: {
           accent_color: string | null
           created_at: string
-          created_by_admin_email: string | null
           custom_number_prefix: string | null
           document_type: string
           footer_email: string | null
@@ -440,7 +439,6 @@ export type Database = {
         Insert: {
           accent_color?: string | null
           created_at?: string
-          created_by_admin_email?: string | null
           custom_number_prefix?: string | null
           document_type: string
           footer_email?: string | null
@@ -474,7 +472,6 @@ export type Database = {
         Update: {
           accent_color?: string | null
           created_at?: string
-          created_by_admin_email?: string | null
           custom_number_prefix?: string | null
           document_type?: string
           footer_email?: string | null
@@ -1751,6 +1748,10 @@ export type Database = {
         Args: { p_user_id: string }
         Returns: string
       }
+      get_contract_for_signing: {
+        Args: { p_contract_id: string; p_token: string }
+        Returns: Json
+      }
       get_team_permission: {
         Args: { _feature: string; _owner_id: string; _user_id: string }
         Returns: string
@@ -1766,6 +1767,10 @@ export type Database = {
       }
       is_contract_owner: {
         Args: { _contract_id: string; _user_id: string }
+        Returns: boolean
+      }
+      sign_contract_with_token: {
+        Args: { p_signature: string; p_token: string }
         Returns: boolean
       }
     }
