@@ -38,8 +38,35 @@ export async function uploadPDFToCloud(
       .from('user-assets')
       .getPublicUrl(filePath);
 
+    // Create a short-link entry (7-day expiry, auto-cleanup)
+    let shortUrl = data.publicUrl;
+    try {
+      const { data: link, error: linkErr } = await supabase
+        .from('pdf_links' as any)
+        .insert({
+          user_id: userId,
+          invoice_id: invoice.id || null,
+          file_path: filePath,
+          file_url: data.publicUrl,
+          recipient_email: (invoice as any).clientEmail || null,
+          recipient_name: invoice.clientName || null,
+          invoice_number: invoice.invoiceNumber || null,
+          document_type: invoice.documentType || null,
+          amount: invoice.total || null,
+          currency: invoice.currency || null,
+        })
+        .select('token')
+        .single();
+      if (!linkErr && link) {
+        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+        shortUrl = `${origin}/d/${(link as any).token}`;
+      }
+    } catch (e) {
+      console.warn('Short link not created', e);
+    }
+
     return {
-      url: data.publicUrl,
+      url: shortUrl,
       fileName,
     };
   } catch (error) {
