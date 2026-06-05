@@ -161,6 +161,9 @@ export function useOfflineProfile() {
         companyPostalCode: updates.companyPostalCode ?? profile?.companyPostalCode ?? null,
         sector: (updates as any).sector ?? profile?.sector ?? null,
         primaryCurrency: (updates as any).primaryCurrency ?? profile?.primaryCurrency ?? 'USD',
+        shwaryMerchantId: (updates as any).shwaryMerchantId ?? profile?.shwaryMerchantId ?? null,
+        shwaryMerchantKey: (updates as any).shwaryMerchantKey ?? profile?.shwaryMerchantKey ?? null,
+        shwaryCountry: (updates as any).shwaryCountry ?? profile?.shwaryCountry ?? 'DRC',
       });
 
       if (isOnline && !user.isOffline) {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
-  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone,
+  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone, Send,
 } from 'lucide-react';
 import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
@@ -356,6 +356,16 @@ export default function Debts() {
                         >
                           <Banknote className="w-3 h-3" /> Paiement
                         </Button>
+                        {currentDirection === 'receivable' && (
+                          <Button
+                            variant="default" size="sm"
+                            className="flex-1 gap-1 bg-gradient-to-r from-primary to-secondary text-white"
+                            onClick={() => sendDebtWhatsApp(debt)}
+                            title="Envoyer un lien de paiement par WhatsApp"
+                          >
+                            <Send className="w-3 h-3" /> Demander le paiement
+                          </Button>
+                        )}
                         <Button variant="outline" size="icon" className="h-8 w-8 text-green-600 border-green-500/30" onClick={() => sendDebtWhatsApp(debt)}>
                           <MessageCircle className="w-3 h-3" />
                         </Button>
