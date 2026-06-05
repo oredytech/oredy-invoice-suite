@@ -31,6 +31,7 @@ import Reports from "@/pages/Reports";
 import Team from "@/pages/Team";
 import AcceptInvitation from "@/pages/AcceptInvitation";
 import PayPage from "@/pages/PayPage";
+import DownloadRedirect from "@/pages/DownloadRedirect";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { SyncPromptDialog } from "@/components/sync/SyncPromptDialog";
 import { PendingSharesDialog } from "@/components/sync/PendingSharesDialog";
@@ -104,6 +105,7 @@ function App() {
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
               <Route path="/pay/:token" element={<PayPage />} />
+              <Route path="/d/:token" element={<DownloadRedirect />} />
 
               <Route path="/" element={<HomeRoute />} />
               <Route path="/dashboard" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
