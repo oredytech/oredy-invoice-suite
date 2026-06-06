@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useEffect } from 'react';
 import {
   CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
   Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone, Send,
@@ -23,6 +24,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Debts() {
   const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
@@ -47,6 +49,30 @@ export default function Debts() {
   const [paymentAmount, setPaymentAmount] = useState(0);
   const [filter, setFilter] = useState<string>('all');
   const [directionTab, setDirectionTab] = useState<'receivable' | 'payable'>('receivable');
+  const [shwaryByDebt, setShwaryByDebt] = useState<Record<string, { status: string; failure_reason: string | null; updated_at: string }>>({});
+
+  // Load latest Shwary payment_request per debt and refresh periodically
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    const fetchStatuses = async () => {
+      const { data } = await supabase
+        .from('payment_requests' as any)
+        .select('debt_id,status,failure_reason,updated_at')
+        .eq('user_id', user.id)
+        .not('debt_id', 'is', null)
+        .order('updated_at', { ascending: false });
+      if (cancelled || !data) return;
+      const map: Record<string, any> = {};
+      for (const row of data as any[]) {
+        if (row.debt_id && !map[row.debt_id]) map[row.debt_id] = row;
+      }
+      setShwaryByDebt(map);
+    };
+    fetchStatuses();
+    const t = setInterval(fetchStatuses, 6000);
+    return () => { cancelled = true; clearInterval(t); };
+  }, [user?.id]);
 
   // Form
   const [clientName, setClientName] = useState('');
@@ -174,6 +200,14 @@ export default function Debts() {
     partial: { label: 'Partiel', color: 'bg-blue-500/20 text-blue-700', icon: DollarSign },
     paid: { label: 'Payé', color: 'bg-green-500/20 text-green-700', icon: CheckCircle2 },
     overdue: { label: 'En retard', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
+  };
+
+  const shwaryConfig: Record<string, { label: string; color: string; icon: any }> = {
+    pending: { label: 'Shwary : en attente', color: 'bg-amber-500/20 text-amber-700', icon: Clock },
+    submitted: { label: 'Shwary : en cours', color: 'bg-blue-500/20 text-blue-700', icon: Clock },
+    completed: { label: 'Shwary : payé', color: 'bg-green-500/20 text-green-700', icon: CheckCircle2 },
+    failed: { label: 'Shwary : échoué', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
+    cancelled: { label: 'Shwary : annulé', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
   };
 
   if (loading) {
