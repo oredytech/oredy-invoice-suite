@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
 
     const fromAddress = (typeof senderEmail !== 'undefined' && senderEmail && /@/.test(senderEmail))
       ? `${companyName} <${senderEmail}>`
-      : `${companyName} <onboarding@resend.dev>`;
+      : `${companyName} <no-reply@facelect.com>`;
 
     const res = await fetch(`${GATEWAY_URL}/emails`, {
       method: 'POST',
