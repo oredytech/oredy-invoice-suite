@@ -355,6 +355,17 @@ export default function Debts() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-3">
+                  {shwaryByDebt[debt.id] && shwaryConfig[shwaryByDebt[debt.id].status] && (
+                    <div className="flex flex-col gap-1">
+                      <Badge className={`${shwaryConfig[shwaryByDebt[debt.id].status].color} border-0 gap-1 w-fit`}>
+                        {(() => { const SI = shwaryConfig[shwaryByDebt[debt.id].status].icon; return <SI className="w-3 h-3" />; })()}
+                        {shwaryConfig[shwaryByDebt[debt.id].status].label}
+                      </Badge>
+                      {shwaryByDebt[debt.id].failure_reason && (
+                        <p className="text-[10px] text-red-600">{shwaryByDebt[debt.id].failure_reason}</p>
+                      )}
+                    </div>
+                  )}
                   <div className="flex justify-between text-sm gap-2">
                     <span className="text-muted-foreground shrink-0">Total:</span>
                     <span className="font-bold text-right text-xs">{formatDisplayWithLocal(debt.totalAmount, debt.currency)}</span>
