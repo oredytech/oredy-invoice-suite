@@ -773,6 +773,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          auto_email_on_payment: boolean
           client_id: string | null
           client_name: string
           client_tva: string | null
@@ -793,6 +794,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          auto_email_on_payment?: boolean
           client_id?: string | null
           client_name: string
           client_tva?: string | null
@@ -813,6 +815,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          auto_email_on_payment?: boolean
           client_id?: string | null
           client_name?: string
           client_tva?: string | null

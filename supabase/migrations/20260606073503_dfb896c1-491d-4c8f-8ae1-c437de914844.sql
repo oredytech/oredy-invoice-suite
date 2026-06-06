@@ -1,0 +1,1 @@
+ALTER TABLE public.invoices ADD COLUMN IF NOT EXISTS auto_email_on_payment boolean NOT NULL DEFAULT true;
