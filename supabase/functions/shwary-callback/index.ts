@@ -55,8 +55,16 @@ Deno.serve(async (req) => {
         await admin.from('invoices').update({ status: 'paid' }).eq('id', pr.invoice_id);
       }
 
-      // Fire-and-forget: send invoice email to client via Resend
+      // Fire-and-forget: send invoice email to client via Resend, if enabled
       try {
+        let autoEmail = true;
+        if (pr?.invoice_id) {
+          const { data: inv } = await admin.from('invoices')
+            .select('auto_email_on_payment')
+            .eq('id', pr.invoice_id).maybeSingle();
+          if (inv && (inv as any).auto_email_on_payment === false) autoEmail = false;
+        }
+        if (autoEmail) {
         const fnUrl = `${Deno.env.get('SUPABASE_URL')}/functions/v1/send-invoice-email`;
         fetch(fnUrl, {
           method: 'POST',
@@ -69,6 +77,7 @@ Deno.serve(async (req) => {
             invoiceId: pr?.invoice_id,
           }),
         }).catch((err) => console.warn('send-invoice-email failed', err));
+        }
       } catch (err) {
         console.warn('send-invoice-email dispatch error', err);
       }

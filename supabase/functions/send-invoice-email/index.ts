@@ -66,8 +66,9 @@ Deno.serve(async (req) => {
     }
 
     if (userId) {
-      const { data: prof } = await admin.from('profiles').select('company_name').eq('user_id', userId).maybeSingle();
+      const { data: prof } = await admin.from('profiles').select('company_name, company_email').eq('user_id', userId).maybeSingle();
       if (prof?.company_name) companyName = prof.company_name;
+      var senderEmail = prof?.company_email as string | undefined;
     }
 
     if (!recipient) {
@@ -96,6 +97,10 @@ Deno.serve(async (req) => {
       </div>
     `;
 
+    const fromAddress = (typeof senderEmail !== 'undefined' && senderEmail && /@/.test(senderEmail))
+      ? `${companyName} <${senderEmail}>`
+      : `${companyName} <onboarding@resend.dev>`;
+
     const res = await fetch(`${GATEWAY_URL}/emails`, {
       method: 'POST',
       headers: {
@@ -104,7 +109,7 @@ Deno.serve(async (req) => {
         'X-Connection-Api-Key': RESEND_API_KEY,
       },
       body: JSON.stringify({
-        from: `${companyName} <onboarding@resend.dev>`,
+        from: fromAddress,
         to: [recipient],
         subject,
         html,
