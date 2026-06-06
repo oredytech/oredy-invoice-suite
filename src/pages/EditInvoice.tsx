@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/select';
 import InvoicePreview from '@/components/invoice/InvoicePreview';
 import { generateOptimizedPDF } from '@/lib/pdfGenerator';
+import InvoiceShwaryStatus from '@/components/invoice/InvoiceShwaryStatus';
 
 export default function EditInvoice() {
   const navigate = useNavigate();
@@ -361,6 +362,7 @@ export default function EditInvoice() {
                   <SelectItem value="paid">Payé</SelectItem>
                 </SelectContent>
               </Select>
+              <InvoiceShwaryStatus invoiceId={id} className="mt-1" />
             </div>
             <div className="space-y-2">
               <Label>Méthode de paiement</Label>
