@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useEffect } from 'react';
 import {
   CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
-  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone, Send,
+  Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone, Send, RefreshCw,
 } from 'lucide-react';
 import { useDebts, Debt } from '@/hooks/useDebts';
 import { useClients } from '@/hooks/useClients';
@@ -363,6 +363,24 @@ export default function Debts() {
                       </Badge>
                       {shwaryByDebt[debt.id].failure_reason && (
                         <p className="text-[10px] text-red-600">{shwaryByDebt[debt.id].failure_reason}</p>
+                      )}
+                      {['failed', 'cancelled'].includes(shwaryByDebt[debt.id].status) && debt.status !== 'paid' && currentDirection === 'receivable' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="gap-1 text-amber-700 border-amber-500/40 w-fit"
+                          onClick={async () => {
+                            const url = await buildPayLink(debt);
+                            if (!url) {
+                              toast.error("Impossible de créer un nouveau lien (vérifiez votre configuration Shwary)");
+                              return;
+                            }
+                            toast.success('Nouveau lien de paiement généré');
+                            window.open(url, '_blank');
+                          }}
+                        >
+                          <RefreshCw className="w-3 h-3" /> Relancer le paiement
+                        </Button>
                       )}
                     </div>
                   )}
