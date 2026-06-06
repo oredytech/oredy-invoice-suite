@@ -63,13 +63,15 @@ Deno.serve(async (req) => {
 
     const tx = await resp.json().catch(() => ({}));
     if (!resp.ok) {
+      const reason = tx?.message || tx?.error || `Shwary HTTP ${resp.status}`;
       await admin.from('payment_requests').update({
         status: 'failed',
-        failure_reason: tx?.message || `Shwary HTTP ${resp.status}`,
+        failure_reason: reason,
         client_phone: clientPhoneNumber,
       }).eq('id', pr.id);
-      return new Response(JSON.stringify({ error: tx?.message || 'Shwary error', details: tx }), {
-        status: resp.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      // Return 200 with structured failure so the client can show the real reason
+      return new Response(JSON.stringify({ ok: false, error: reason, status: resp.status, details: tx }), {
+        status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 

@@ -10,6 +10,9 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { toast } from 'sonner';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { supabase } from '@/integrations/supabase/client';
 import { Invoice } from '@/types/invoice';
 import { DocumentTemplate } from '@/types/invoice';
 import {
@@ -46,6 +49,18 @@ export default function ShareDialog({
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [autoEmail, setAutoEmail] = useState<boolean>(((invoice as any).autoEmailOnPayment ?? (invoice as any).auto_email_on_payment ?? true));
+
+  const toggleAutoEmail = async (val: boolean) => {
+    setAutoEmail(val);
+    if (!invoice.id) return;
+    try {
+      await supabase.from('invoices').update({ auto_email_on_payment: val }).eq('id', invoice.id);
+      toast.success(val ? 'Email auto activé' : 'Email auto désactivé');
+    } catch (e) {
+      toast.error('Erreur lors de la mise à jour');
+    }
+  };
 
   useEffect(() => {
     const on = () => setIsOnline(true);
@@ -244,6 +259,13 @@ export default function ShareDialog({
                     <Button variant="outline" size="icon" onClick={async () => { await navigator.clipboard.writeText(payUrl); toast.success('Lien copié!'); }}>
                       <Copy className="w-4 h-4" />
                     </Button>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
+                    <div>
+                      <Label className="text-sm">Email automatique après paiement</Label>
+                      <p className="text-[11px] text-muted-foreground">Envoyer la facture au client dès la confirmation Shwary (Resend)</p>
+                    </div>
+                    <Switch checked={autoEmail} onCheckedChange={toggleAutoEmail} />
                   </div>
                 </div>
               )}

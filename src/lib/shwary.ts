@@ -84,5 +84,8 @@ export async function initiateShwaryPayment(paymentId: string, clientPhoneNumber
     body: { paymentId, clientPhoneNumber, sandbox },
   });
   if (error) throw error;
+  if (data && data.ok === false) {
+    throw new Error(data.error || 'Erreur Shwary');
+  }
   return data;
 }
