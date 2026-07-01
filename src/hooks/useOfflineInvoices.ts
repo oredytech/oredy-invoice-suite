@@ -184,6 +184,7 @@ export const useOfflineInvoices = () => {
       }
 
       toast.success('Facture enregistrée');
+      logActivity({ userId: user.id, action: 'created', entityType: 'invoice', entityId: newInvoice.id, entityLabel: newInvoice.invoiceNumber || newInvoice.clientName });
       return newInvoice;
     } catch (error) {
       console.error('Error adding invoice:', error);
@@ -258,6 +259,7 @@ export const useOfflineInvoices = () => {
       }
 
       toast.success('Facture mise à jour');
+      logActivity({ userId: user.id, action: 'updated', entityType: 'invoice', entityId: id, entityLabel: updatedInvoice.invoiceNumber || updatedInvoice.clientName });
       return updatedInvoice;
     } catch (error) {
       console.error('Error updating invoice:', error);
@@ -305,6 +307,7 @@ export const useOfflineInvoices = () => {
       }
 
       toast.success('Facture supprimée');
+      logActivity({ userId: user?.id, action: 'deleted', entityType: 'invoice', entityId: id });
     } catch (error) {
       console.error('Error deleting invoice:', error);
       toast.error('Erreur lors de la suppression');
