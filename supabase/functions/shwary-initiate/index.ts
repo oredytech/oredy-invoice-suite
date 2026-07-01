@@ -3,6 +3,28 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
 const SHWARY_BASE = 'https://api.shwary.com/api/v1';
 
+// Local currency Shwary uses per country code
+const COUNTRY_CURRENCY: Record<string, string> = {
+  DRC: 'CDF', COD: 'CDF',
+  BEN: 'XOF', BFA: 'XOF', CIV: 'XOF', GNB: 'XOF', MLI: 'XOF', NER: 'XOF', SEN: 'XOF', TGO: 'XOF',
+  CMR: 'XAF', CAF: 'XAF', TCD: 'XAF', COG: 'XAF', GNQ: 'XAF', GAB: 'XAF',
+  KEN: 'KES', TZA: 'TZS', UGA: 'UGX', RWA: 'RWF', BDI: 'BIF', NGA: 'NGN', GHA: 'GHS',
+};
+
+async function convertAmount(amount: number, from: string, to: string): Promise<number> {
+  if (!from || !to || from.toUpperCase() === to.toUpperCase()) return amount;
+  try {
+    const r = await fetch(`https://open.er-api.com/v6/latest/${from.toUpperCase()}`);
+    const j = await r.json();
+    const rate = j?.rates?.[to.toUpperCase()];
+    if (typeof rate === 'number' && rate > 0) return amount * rate;
+  } catch (_) {}
+  // Offline fallback for common USD/CDF pair
+  const fallback: Record<string, number> = { 'USD:CDF': 2800, 'CDF:USD': 1 / 2800 };
+  const key = `${from.toUpperCase()}:${to.toUpperCase()}`;
+  return fallback[key] ? amount * fallback[key] : amount;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -43,6 +65,12 @@ Deno.serve(async (req) => {
     }
 
     const country = (pr.country_code || profile.shwary_country || 'DRC').toUpperCase();
+    const localCurrency = COUNTRY_CURRENCY[country] || pr.currency || 'USD';
+    const sourceCurrency = (pr.currency || localCurrency).toUpperCase();
+    // Shwary charges in the country's local currency — convert before sending
+    const rawAmount = Number(pr.amount);
+    const localAmount = await convertAmount(rawAmount, sourceCurrency, localCurrency);
+    const amountToSend = Math.max(1, Math.round(localAmount));
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const callbackUrl = `${supabaseUrl}/functions/v1/shwary-callback?id=${pr.id}`;
 
@@ -55,7 +83,8 @@ Deno.serve(async (req) => {
         'x-merchant-key': profile.shwary_merchant_key,
       },
       body: JSON.stringify({
-        amount: Math.round(Number(pr.amount)),
+        amount: amountToSend,
+        currency: localCurrency,
         clientPhoneNumber,
         callbackUrl,
       }),
@@ -80,9 +109,18 @@ Deno.serve(async (req) => {
       shwary_tx_id: tx.id,
       shwary_reference_id: tx.referenceId,
       client_phone: clientPhoneNumber,
+      charged_amount: amountToSend,
+      charged_currency: localCurrency,
     }).eq('id', pr.id);
 
-    return new Response(JSON.stringify({ ok: true, transaction: tx }), {
+    return new Response(JSON.stringify({
+      ok: true,
+      transaction: tx,
+      chargedAmount: amountToSend,
+      chargedCurrency: localCurrency,
+      sourceAmount: rawAmount,
+      sourceCurrency,
+    }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
