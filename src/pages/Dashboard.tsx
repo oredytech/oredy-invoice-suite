@@ -256,6 +256,16 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {/* Monthly goal + Activity log */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <MonthlyGoalCard
+          currentRevenue={Math.round(stats.monthlyRevenue)}
+          currentProfit={Math.round(netProfit)}
+          currency={primaryCurrency}
+        />
+        <ActivityLogCard />
+      </div>
+
       {/* Expenses & Net Profit per month */}
       <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
         <CardHeader className="bg-gradient-to-r from-rose-500/5 to-emerald-500/5 pb-4">
