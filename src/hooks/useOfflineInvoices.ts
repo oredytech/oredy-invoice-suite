@@ -274,7 +274,27 @@ export const useOfflineInvoices = () => {
       // If online, delete from cloud
       if (isOnline && !user?.isOffline) {
         try {
+          // Cascade-delete linked records first (some FKs are soft-linked)
+          await Promise.all([
+            supabase.from('expenses').delete().eq('invoice_id', id),
+            supabase.from('debts').delete().eq('invoice_id', id),
+            supabase.from('payment_requests').delete().eq('invoice_id', id),
+            supabase.from('pdf_links').delete().eq('invoice_id', id),
+          ]);
           await supabase.from('invoices').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+          // Clean local caches for related items
+          try {
+            const keys = ['facelect_expenses_cache', 'facelect_debts_cache'];
+            for (const k of keys) {
+              const raw = localStorage.getItem(k);
+              if (!raw) continue;
+              const arr = JSON.parse(raw);
+              if (Array.isArray(arr)) {
+                localStorage.setItem(k, JSON.stringify(arr.filter((x: any) => x.invoice_id !== id && x.invoiceId !== id)));
+              }
+            }
+            window.dispatchEvent(new CustomEvent('invoice-deleted', { detail: { id } }));
+          } catch {}
         } catch (cloudError) {
           console.error('Cloud delete failed, queued for sync:', cloudError);
           await addToSyncQueue('invoice', 'delete', { id });
