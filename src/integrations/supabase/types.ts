@@ -976,6 +976,8 @@ export type Database = {
       payment_requests: {
         Row: {
           amount: number
+          charged_amount: number | null
+          charged_currency: string | null
           client_phone: string | null
           completed_at: string | null
           country_code: string
@@ -998,6 +1000,8 @@ export type Database = {
         }
         Insert: {
           amount: number
+          charged_amount?: number | null
+          charged_currency?: string | null
           client_phone?: string | null
           completed_at?: string | null
           country_code?: string
@@ -1020,6 +1024,8 @@ export type Database = {
         }
         Update: {
           amount?: number
+          charged_amount?: number | null
+          charged_currency?: string | null
           client_phone?: string | null
           completed_at?: string | null
           country_code?: string
