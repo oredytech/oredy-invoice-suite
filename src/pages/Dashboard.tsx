@@ -15,6 +15,8 @@ import RecurringInvoiceManager from '@/components/recurring/RecurringInvoiceMana
 import PaymentReminderPanel from '@/components/reminders/PaymentReminderPanel';
 import CurrencyConverter from '@/components/currency/CurrencyConverter';
 import LanguageSelector from '@/components/language/LanguageSelector';
+import MonthlyGoalCard from '@/components/dashboard/MonthlyGoalCard';
+import ActivityLogCard from '@/components/dashboard/ActivityLogCard';
 
 const CHART_COLORS = ['#10B981', '#0EA5E9', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#6366F1'];
 
@@ -252,6 +254,16 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      {/* Monthly goal + Activity log */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <MonthlyGoalCard
+          currentRevenue={Math.round(stats.monthlyRevenue)}
+          currentProfit={Math.round(netProfit)}
+          currency={primaryCurrency}
+        />
+        <ActivityLogCard />
       </div>
 
       {/* Expenses & Net Profit per month */}

@@ -100,6 +100,11 @@ export default function PayPage() {
               <span className="text-muted-foreground text-sm">Montant à payer</span>
               <span className="text-2xl font-bold text-primary">{Number(pr.amount).toLocaleString()} {pr.currency}</span>
             </div>
+            {(pr as any).charged_amount && (pr as any).charged_currency && (pr as any).charged_currency !== pr.currency && (
+              <p className="text-xs text-muted-foreground text-right">
+                ≈ {Number((pr as any).charged_amount).toLocaleString()} {(pr as any).charged_currency} débité sur Mobile Money
+              </p>
+            )}
           </div>
 
           {isDone ? (
