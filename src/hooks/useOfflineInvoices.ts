@@ -10,6 +10,7 @@ import {
   addToSyncQueue,
   bulkSaveInvoices,
 } from '@/lib/offlineDatabase';
+import { logActivity } from '@/lib/activityLog';
 
 export const useOfflineInvoices = () => {
   const { user, isOnline } = useOfflineAuth();
