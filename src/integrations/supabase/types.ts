@@ -973,6 +973,50 @@ export type Database = {
           },
         ]
       }
+      payment_reminders_log: {
+        Row: {
+          created_at: string
+          days_overdue: number
+          error_message: string | null
+          id: string
+          invoice_id: string
+          recipient_email: string | null
+          sent_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          days_overdue: number
+          error_message?: string | null
+          id?: string
+          invoice_id: string
+          recipient_email?: string | null
+          sent_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          days_overdue?: number
+          error_message?: string | null
+          id?: string
+          invoice_id?: string
+          recipient_email?: string | null
+          sent_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_reminders_log_invoice_id_fkey"
+            columns: ["invoice_id"]
+            isOneToOne: false
+            referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_requests: {
         Row: {
           amount: number
@@ -1180,6 +1224,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          auto_reminders_enabled: boolean
           company_address: string | null
           company_city: string | null
           company_country: string | null
@@ -1191,6 +1236,8 @@ export type Database = {
           created_at: string
           id: string
           primary_currency: string
+          reminder_days_threshold: number
+          reminder_repeat_days: number
           sector: string | null
           shwary_country: string | null
           shwary_merchant_id: string | null
@@ -1199,6 +1246,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          auto_reminders_enabled?: boolean
           company_address?: string | null
           company_city?: string | null
           company_country?: string | null
@@ -1210,6 +1258,8 @@ export type Database = {
           created_at?: string
           id?: string
           primary_currency?: string
+          reminder_days_threshold?: number
+          reminder_repeat_days?: number
           sector?: string | null
           shwary_country?: string | null
           shwary_merchant_id?: string | null
@@ -1218,6 +1268,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          auto_reminders_enabled?: boolean
           company_address?: string | null
           company_city?: string | null
           company_country?: string | null
@@ -1229,6 +1280,8 @@ export type Database = {
           created_at?: string
           id?: string
           primary_currency?: string
+          reminder_days_threshold?: number
+          reminder_repeat_days?: number
           sector?: string | null
           shwary_country?: string | null
           shwary_merchant_id?: string | null
