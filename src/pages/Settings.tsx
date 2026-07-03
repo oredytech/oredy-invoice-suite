@@ -425,6 +425,50 @@ export default function Settings() {
           <DataSyncSettings />
         </TabsContent>
 
+        <TabsContent value="reminders" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                <Bell className="w-5 h-5 text-facelect-blue" />
+                Rappels de paiement automatiques
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
+                Un email est envoyé aux clients dont la facture reste impayée après le délai configuré, puis relancé selon l'intervalle choisi.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <Label className="text-sm font-medium">Activer les rappels automatiques</Label>
+                  <p className="text-xs text-muted-foreground mt-1">Un cron quotidien vérifie les factures impayées et envoie l'email si nécessaire.</p>
+                </div>
+                <Switch checked={autoRemindersEnabled} onCheckedChange={setAutoRemindersEnabled} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-sm">Premier rappel après (jours)</Label>
+                  <Input type="number" min={1} value={reminderDaysThreshold} onChange={(e) => setReminderDaysThreshold(parseInt(e.target.value) || 7)} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm">Relancer tous les (jours)</Label>
+                  <Input type="number" min={1} value={reminderRepeatDays} onChange={(e) => setReminderRepeatDays(parseInt(e.target.value) || 7)} />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button onClick={handleSaveReminders} className="btn-facelect" disabled={savingReminders}>
+                  {savingReminders ? 'Enregistrement…' : 'Enregistrer'}
+                </Button>
+                <Button variant="outline" onClick={handleSendRemindersNow} disabled={sendingNow}>
+                  {sendingNow ? 'Envoi…' : 'Envoyer les rappels maintenant'}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                💡 Les rappels utilisent l'adresse email du client enregistrée sur la facture. Les factures sans email sont ignorées.
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
         <TabsContent value="account" className="space-y-4 sm:space-y-6">
           <Card>
             <CardHeader className="pb-3 sm:pb-6">
