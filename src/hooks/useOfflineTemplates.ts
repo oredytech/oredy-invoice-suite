@@ -162,6 +162,25 @@ export const useOfflineTemplates = () => {
     fetchTemplates();
   }, [fetchTemplates]);
 
+  // Realtime: applique instantanément toute modification/insertion/suppression de template
+  // à toutes les factures ouvertes (aperçu et PDF lisent le modèle actuel).
+  useEffect(() => {
+    if (!user || user.isOffline) return;
+    const channel = supabase
+      .channel(`document_templates:${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'document_templates', filter: `user_id=eq.${user.id}` },
+        () => {
+          fetchTemplates();
+        },
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user, fetchTemplates]);
+
   const createTemplate = async (
     template: Omit<DocumentTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
   ): Promise<DocumentTemplate | null> => {

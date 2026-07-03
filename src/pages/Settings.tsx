@@ -15,6 +15,9 @@ import { SECTORS } from '@/config/sectors';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CURRENCY_CONFIG, ExtendedCurrency, ExchangeRates } from '@/types/invoice';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { Switch } from '@/components/ui/switch';
+import { Bell } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
 
 export default function Settings() {
   const { user, isOnline, isSyncing, syncData } = useOfflineAuth();
@@ -35,6 +38,11 @@ export default function Settings() {
   const [shwaryMerchantKey, setShwaryMerchantKey] = useState('');
   const [shwaryCountry, setShwaryCountry] = useState('DRC');
   const [savingShwary, setSavingShwary] = useState(false);
+  const [autoRemindersEnabled, setAutoRemindersEnabled] = useState(false);
+  const [reminderDaysThreshold, setReminderDaysThreshold] = useState(7);
+  const [reminderRepeatDays, setReminderRepeatDays] = useState(7);
+  const [savingReminders, setSavingReminders] = useState(false);
+  const [sendingNow, setSendingNow] = useState(false);
   const { rates, lastUpdated, manualMode, setManualRates, disableManualMode, refreshRates } = useCurrencyConverter();
   const [manualDraft, setManualDraft] = useState<ExchangeRates>(rates);
 
@@ -57,6 +65,52 @@ export default function Settings() {
       setShwaryCountry((profile as any).shwaryCountry || 'DRC');
     }
   }, [profile]);
+
+  // Charge les préférences de rappels automatiques (colonnes non exposées par useOfflineProfile)
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from('profiles')
+      .select('auto_reminders_enabled, reminder_days_threshold, reminder_repeat_days')
+      .eq('user_id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data) {
+          setAutoRemindersEnabled((data as any).auto_reminders_enabled ?? false);
+          setReminderDaysThreshold((data as any).reminder_days_threshold ?? 7);
+          setReminderRepeatDays((data as any).reminder_repeat_days ?? 7);
+        }
+      });
+  }, [user]);
+
+  const handleSaveReminders = async () => {
+    if (!user) return;
+    setSavingReminders(true);
+    const { error } = await supabase
+      .from('profiles')
+      .update({
+        auto_reminders_enabled: autoRemindersEnabled,
+        reminder_days_threshold: Math.max(1, Number(reminderDaysThreshold) || 7),
+        reminder_repeat_days: Math.max(1, Number(reminderRepeatDays) || 7),
+      } as any)
+      .eq('user_id', user.id);
+    setSavingReminders(false);
+    if (error) toast.error('Erreur : ' + error.message);
+    else toast.success('Préférences de rappels enregistrées');
+  };
+
+  const handleSendRemindersNow = async () => {
+    setSendingNow(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('send-payment-reminders');
+      if (error) throw error;
+      toast.success(`Rappels envoyés : ${data?.sent ?? 0} • ignorés : ${data?.skipped ?? 0} • erreurs : ${data?.errors ?? 0}`);
+    } catch (e: any) {
+      toast.error('Erreur : ' + (e?.message || 'inconnue'));
+    } finally {
+      setSendingNow(false);
+    }
+  };
 
   const handleSaveProfile = async () => {
     setSaving(true);
@@ -130,6 +184,10 @@ export default function Settings() {
             <TabsTrigger value="payments" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <Smartphone className="w-4 h-4 shrink-0" />
               <span>Paiements</span>
+            </TabsTrigger>
+            <TabsTrigger value="reminders" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
+              <Bell className="w-4 h-4 shrink-0" />
+              <span>Rappels</span>
             </TabsTrigger>
             <TabsTrigger value="storage" className="flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm whitespace-nowrap">
               <HardDrive className="w-4 h-4 shrink-0" />
@@ -365,6 +423,50 @@ export default function Settings() {
 
         <TabsContent value="sync" className="space-y-4 sm:space-y-6">
           <DataSyncSettings />
+        </TabsContent>
+
+        <TabsContent value="reminders" className="space-y-4 sm:space-y-6">
+          <Card>
+            <CardHeader className="pb-3 sm:pb-6">
+              <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
+                <Bell className="w-5 h-5 text-facelect-blue" />
+                Rappels de paiement automatiques
+              </CardTitle>
+              <CardDescription className="text-xs sm:text-sm">
+                Un email est envoyé aux clients dont la facture reste impayée après le délai configuré, puis relancé selon l'intervalle choisi.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <Label className="text-sm font-medium">Activer les rappels automatiques</Label>
+                  <p className="text-xs text-muted-foreground mt-1">Un cron quotidien vérifie les factures impayées et envoie l'email si nécessaire.</p>
+                </div>
+                <Switch checked={autoRemindersEnabled} onCheckedChange={setAutoRemindersEnabled} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-sm">Premier rappel après (jours)</Label>
+                  <Input type="number" min={1} value={reminderDaysThreshold} onChange={(e) => setReminderDaysThreshold(parseInt(e.target.value) || 7)} />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm">Relancer tous les (jours)</Label>
+                  <Input type="number" min={1} value={reminderRepeatDays} onChange={(e) => setReminderRepeatDays(parseInt(e.target.value) || 7)} />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2">
+                <Button onClick={handleSaveReminders} className="btn-facelect" disabled={savingReminders}>
+                  {savingReminders ? 'Enregistrement…' : 'Enregistrer'}
+                </Button>
+                <Button variant="outline" onClick={handleSendRemindersNow} disabled={sendingNow}>
+                  {sendingNow ? 'Envoi…' : 'Envoyer les rappels maintenant'}
+                </Button>
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                💡 Les rappels utilisent l'adresse email du client enregistrée sur la facture. Les factures sans email sont ignorées.
+              </p>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="account" className="space-y-4 sm:space-y-6">
