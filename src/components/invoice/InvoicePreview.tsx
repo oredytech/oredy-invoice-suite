@@ -397,6 +397,12 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                 <p className="text-gray-600 mt-1" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.note}</p>
               </div>
             )}
+            {showLegalInfo && companyProfile?.bankDetails && (
+              <div className="mt-3">
+                <p className="font-semibold" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{legalLabels.bank}:</p>
+                <p className="text-gray-600 whitespace-pre-line" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{companyProfile.bankDetails}</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -485,6 +491,16 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.8}px` }}>{footerPhone}</p>
               <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.8}px` }}>{footerEmail}</p>
             </>
+          )}
+          {showLegalInfo && legalParts.length > 0 && (
+            <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.65}px`, marginTop: '2px' }}>
+              {legalParts.join(' • ')}
+            </p>
+          )}
+          {showLegalInfo && companyProfile?.legalMentions && (
+            <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.65}px`, marginTop: '2px' }}>
+              {companyProfile.legalMentions}
+            </p>
           )}
         </div>
       )}
