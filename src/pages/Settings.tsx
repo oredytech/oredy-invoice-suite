@@ -305,11 +305,6 @@ export default function Settings() {
                 </div>
               </div>
 
-              {/* Sector Selection */}
-              <div className="pt-4 border-t space-y-4">
-                {null}
-              </div>
-
               {/* Informations légales */}
               <div className="pt-4 border-t space-y-4">
                 <h4 className="font-semibold flex items-center gap-2 text-sm">
