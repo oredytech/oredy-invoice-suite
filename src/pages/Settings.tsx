@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase, Smartphone } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase, Smartphone, Scale } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
@@ -31,6 +32,14 @@ export default function Settings() {
   const [companyCity, setCompanyCity] = useState('');
   const [companyCountry, setCompanyCountry] = useState('');
   const [companyPostalCode, setCompanyPostalCode] = useState('');
+  const [legalForm, setLegalForm] = useState('');
+  const [rccm, setRccm] = useState('');
+  const [idNat, setIdNat] = useState('');
+  const [taxNumber, setTaxNumber] = useState('');
+  const [vatNumber, setVatNumber] = useState('');
+  const [shareCapital, setShareCapital] = useState('');
+  const [bankDetails, setBankDetails] = useState('');
+  const [legalMentions, setLegalMentions] = useState('');
   const [sector, setSector] = useState('');
   const [primaryCurrency, setPrimaryCurrency] = useState<ExtendedCurrency>('USD');
   const [saving, setSaving] = useState(false);
@@ -58,6 +67,14 @@ export default function Settings() {
       setCompanyCity(profile.companyCity || '');
       setCompanyCountry(profile.companyCountry || '');
       setCompanyPostalCode(profile.companyPostalCode || '');
+      setLegalForm((profile as any).legalForm || '');
+      setRccm((profile as any).rccm || '');
+      setIdNat((profile as any).idNat || '');
+      setTaxNumber((profile as any).taxNumber || '');
+      setVatNumber((profile as any).vatNumber || '');
+      setShareCapital((profile as any).shareCapital || '');
+      setBankDetails((profile as any).bankDetails || '');
+      setLegalMentions((profile as any).legalMentions || '');
       setSector(profile.sector || 'entreprise');
       setPrimaryCurrency(((profile as any).primaryCurrency || 'USD') as ExtendedCurrency);
       setShwaryMerchantId((profile as any).shwaryMerchantId || '');
@@ -123,6 +140,14 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
+      legalForm,
+      rccm,
+      idNat,
+      taxNumber,
+      vatNumber,
+      shareCapital,
+      bankDetails,
+      legalMentions,
       sector,
       primaryCurrency,
     } as any);
