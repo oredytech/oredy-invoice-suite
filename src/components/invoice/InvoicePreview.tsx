@@ -20,6 +20,14 @@ interface InvoicePreviewProps {
     companyPhone?: string | null;
     companyEmail?: string | null;
     companyWebsite?: string | null;
+    legalForm?: string | null;
+    rccm?: string | null;
+    idNat?: string | null;
+    taxNumber?: string | null;
+    vatNumber?: string | null;
+    shareCapital?: string | null;
+    bankDetails?: string | null;
+    legalMentions?: string | null;
   } | null;
 }
 
@@ -33,6 +41,24 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const itemCount = items.length;
   const shrink = itemCount > 25 ? 0.6 : itemCount > 18 ? 0.7 : itemCount > 12 ? 0.8 : itemCount > 8 ? 0.9 : 1;
   const dateLocale = language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR';
+
+  // Legal company information (RCCM, ID Nat, tax numbers...) shown on documents
+  const showLegalInfo = (template as any)?.showLegalInfo ?? true;
+  const legalLabels = {
+    fr: { legalForm: 'Forme juridique', rccm: 'RCCM', idNat: 'ID Nat.', tax: 'N° Impôt', vat: 'N° TVA', capital: 'Capital social', bank: 'Coordonnées bancaires' },
+    en: { legalForm: 'Legal form', rccm: 'Trade register', idNat: 'National ID', tax: 'Tax No.', vat: 'VAT No.', capital: 'Share capital', bank: 'Bank details' },
+    es: { legalForm: 'Forma jurídica', rccm: 'Registro mercantil', idNat: 'ID Nacional', tax: 'N° Fiscal', vat: 'N° IVA', capital: 'Capital social', bank: 'Datos bancarios' },
+  }[language] || { legalForm: 'Forme juridique', rccm: 'RCCM', idNat: 'ID Nat.', tax: 'N° Impôt', vat: 'N° TVA', capital: 'Capital social', bank: 'Coordonnées bancaires' };
+  const legalParts = showLegalInfo
+    ? [
+        companyProfile?.legalForm ? `${legalLabels.legalForm}: ${companyProfile.legalForm}` : null,
+        companyProfile?.rccm ? `${legalLabels.rccm}: ${companyProfile.rccm}` : null,
+        companyProfile?.idNat ? `${legalLabels.idNat}: ${companyProfile.idNat}` : null,
+        companyProfile?.taxNumber ? `${legalLabels.tax}: ${companyProfile.taxNumber}` : null,
+        companyProfile?.vatNumber ? `${legalLabels.vat}: ${companyProfile.vatNumber}` : null,
+        companyProfile?.shareCapital ? `${legalLabels.capital}: ${companyProfile.shareCapital}` : null,
+      ].filter(Boolean) as string[]
+    : [];
 
   const formattedDate = (invoice.date ? new Date(invoice.date) : new Date())
     .toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
@@ -270,6 +296,11 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                   {(companyProfile.companyCity || companyProfile.companyCountry) && (
                     <p className="text-gray-600" style={{ fontSize: `${baseFontSize * 0.9}px` }}>
                       {[companyProfile.companyCity, companyProfile.companyPostalCode, companyProfile.companyCountry].filter(Boolean).join(', ')}
+                    </p>
+                  )}
+                  {legalParts.length > 0 && (
+                    <p className="text-gray-500 leading-snug" style={{ fontSize: `${baseFontSize * 0.78}px` }}>
+                      {legalParts.join(' • ')}
                     </p>
                   )}
                 </div>
