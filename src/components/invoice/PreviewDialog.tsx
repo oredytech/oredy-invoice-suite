@@ -26,6 +26,14 @@ interface PreviewDialogProps {
     companyPhone?: string | null;
     companyEmail?: string | null;
     companyWebsite?: string | null;
+    legalForm?: string | null;
+    rccm?: string | null;
+    idNat?: string | null;
+    taxNumber?: string | null;
+    vatNumber?: string | null;
+    shareCapital?: string | null;
+    bankDetails?: string | null;
+    legalMentions?: string | null;
   } | null;
 }
 

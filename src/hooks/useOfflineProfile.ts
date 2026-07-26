@@ -25,6 +25,14 @@ export interface Profile {
   shwaryMerchantId?: string | null;
   shwaryMerchantKey?: string | null;
   shwaryCountry?: string | null;
+  legalForm?: string | null;
+  rccm?: string | null;
+  idNat?: string | null;
+  taxNumber?: string | null;
+  vatNumber?: string | null;
+  shareCapital?: string | null;
+  bankDetails?: string | null;
+  legalMentions?: string | null;
 }
 
 export function useOfflineProfile() {
@@ -63,6 +71,14 @@ export function useOfflineProfile() {
           shwaryMerchantId: (data as any).shwary_merchant_id || null,
           shwaryMerchantKey: (data as any).shwary_merchant_key || null,
           shwaryCountry: (data as any).shwary_country || 'DRC',
+          legalForm: (data as any).legal_form || null,
+          rccm: (data as any).rccm || null,
+          idNat: (data as any).id_nat || null,
+          taxNumber: (data as any).tax_number || null,
+          vatNumber: (data as any).vat_number || null,
+          shareCapital: (data as any).share_capital || null,
+          bankDetails: (data as any).bank_details || null,
+          legalMentions: (data as any).legal_mentions || null,
         };
 
         await saveProfileOffline({
@@ -164,6 +180,14 @@ export function useOfflineProfile() {
         shwaryMerchantId: (updates as any).shwaryMerchantId ?? profile?.shwaryMerchantId ?? null,
         shwaryMerchantKey: (updates as any).shwaryMerchantKey ?? profile?.shwaryMerchantKey ?? null,
         shwaryCountry: (updates as any).shwaryCountry ?? profile?.shwaryCountry ?? 'DRC',
+        legalForm: (updates as any).legalForm ?? profile?.legalForm ?? null,
+        rccm: (updates as any).rccm ?? profile?.rccm ?? null,
+        idNat: (updates as any).idNat ?? profile?.idNat ?? null,
+        taxNumber: (updates as any).taxNumber ?? profile?.taxNumber ?? null,
+        vatNumber: (updates as any).vatNumber ?? profile?.vatNumber ?? null,
+        shareCapital: (updates as any).shareCapital ?? profile?.shareCapital ?? null,
+        bankDetails: (updates as any).bankDetails ?? profile?.bankDetails ?? null,
+        legalMentions: (updates as any).legalMentions ?? profile?.legalMentions ?? null,
       });
 
       if (isOnline && !user.isOffline) {
@@ -180,6 +204,21 @@ export function useOfflineProfile() {
             company_postal_code: updates.companyPostalCode ?? profile?.companyPostalCode,
             updated_at: new Date().toISOString(),
           };
+
+          const legalMap: Record<string, string> = {
+            legalForm: 'legal_form',
+            rccm: 'rccm',
+            idNat: 'id_nat',
+            taxNumber: 'tax_number',
+            vatNumber: 'vat_number',
+            shareCapital: 'share_capital',
+            bankDetails: 'bank_details',
+            legalMentions: 'legal_mentions',
+          };
+          Object.entries(legalMap).forEach(([key, col]) => {
+            const val = (updates as any)[key];
+            if (val !== undefined) updateData[col] = val;
+          });
           
           if ((updates as any).sector !== undefined) {
             updateData.sector = (updates as any).sector;

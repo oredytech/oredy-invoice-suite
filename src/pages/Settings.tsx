@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
-import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase, Smartphone } from 'lucide-react';
+import { Building2, Mail, Phone, Globe, User, Shield, FileText, HardDrive, Wifi, WifiOff, RefreshCw, MapPin, Briefcase, Smartphone, Scale } from 'lucide-react';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
@@ -31,6 +32,14 @@ export default function Settings() {
   const [companyCity, setCompanyCity] = useState('');
   const [companyCountry, setCompanyCountry] = useState('');
   const [companyPostalCode, setCompanyPostalCode] = useState('');
+  const [legalForm, setLegalForm] = useState('');
+  const [rccm, setRccm] = useState('');
+  const [idNat, setIdNat] = useState('');
+  const [taxNumber, setTaxNumber] = useState('');
+  const [vatNumber, setVatNumber] = useState('');
+  const [shareCapital, setShareCapital] = useState('');
+  const [bankDetails, setBankDetails] = useState('');
+  const [legalMentions, setLegalMentions] = useState('');
   const [sector, setSector] = useState('');
   const [primaryCurrency, setPrimaryCurrency] = useState<ExtendedCurrency>('USD');
   const [saving, setSaving] = useState(false);
@@ -58,6 +67,14 @@ export default function Settings() {
       setCompanyCity(profile.companyCity || '');
       setCompanyCountry(profile.companyCountry || '');
       setCompanyPostalCode(profile.companyPostalCode || '');
+      setLegalForm((profile as any).legalForm || '');
+      setRccm((profile as any).rccm || '');
+      setIdNat((profile as any).idNat || '');
+      setTaxNumber((profile as any).taxNumber || '');
+      setVatNumber((profile as any).vatNumber || '');
+      setShareCapital((profile as any).shareCapital || '');
+      setBankDetails((profile as any).bankDetails || '');
+      setLegalMentions((profile as any).legalMentions || '');
       setSector(profile.sector || 'entreprise');
       setPrimaryCurrency(((profile as any).primaryCurrency || 'USD') as ExtendedCurrency);
       setShwaryMerchantId((profile as any).shwaryMerchantId || '');
@@ -123,6 +140,14 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
+      legalForm,
+      rccm,
+      idNat,
+      taxNumber,
+      vatNumber,
+      shareCapital,
+      bankDetails,
+      legalMentions,
       sector,
       primaryCurrency,
     } as any);
@@ -277,6 +302,51 @@ export default function Settings() {
                     <Label className="text-sm">Code postal</Label>
                     <Input value={companyPostalCode} onChange={(e) => setCompanyPostalCode(e.target.value)} placeholder="00000" className="input-facelect" />
                   </div>
+                </div>
+              </div>
+
+              {/* Informations légales */}
+              <div className="pt-4 border-t space-y-4">
+                <h4 className="font-semibold flex items-center gap-2 text-sm">
+                  <Scale className="w-4 h-4 text-primary" />
+                  Informations légales
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  Ces mentions apparaîtront automatiquement sur vos documents (factures, devis, reçus...).
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label className="text-sm">Forme juridique</Label>
+                    <Input value={legalForm} onChange={(e) => setLegalForm(e.target.value)} placeholder="SARL, SA, Établissement..." className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">RCCM</Label>
+                    <Input value={rccm} onChange={(e) => setRccm(e.target.value)} placeholder="CD/KIN/RCCM/00-A-0000" className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">ID National</Label>
+                    <Input value={idNat} onChange={(e) => setIdNat(e.target.value)} placeholder="01-A0000-N00000A" className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">N° Impôt (NIF)</Label>
+                    <Input value={taxNumber} onChange={(e) => setTaxNumber(e.target.value)} placeholder="A0000000A" className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">N° TVA</Label>
+                    <Input value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="TVA000000000" className="input-facelect" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-sm">Capital social</Label>
+                    <Input value={shareCapital} onChange={(e) => setShareCapital(e.target.value)} placeholder="5 000 USD" className="input-facelect" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm">Coordonnées bancaires</Label>
+                  <Textarea value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="Banque, IBAN / N° de compte, SWIFT..." rows={3} className="input-facelect" />
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm">Mentions légales / conditions</Label>
+                  <Textarea value={legalMentions} onChange={(e) => setLegalMentions(e.target.value)} placeholder="Pénalités de retard, conditions de paiement..." rows={3} className="input-facelect" />
                 </div>
               </div>
 

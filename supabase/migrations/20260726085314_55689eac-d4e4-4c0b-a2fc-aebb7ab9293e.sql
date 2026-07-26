@@ -1,0 +1,13 @@
+
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS legal_form TEXT,
+  ADD COLUMN IF NOT EXISTS rccm TEXT,
+  ADD COLUMN IF NOT EXISTS id_nat TEXT,
+  ADD COLUMN IF NOT EXISTS tax_number TEXT,
+  ADD COLUMN IF NOT EXISTS vat_number TEXT,
+  ADD COLUMN IF NOT EXISTS share_capital TEXT,
+  ADD COLUMN IF NOT EXISTS bank_details TEXT,
+  ADD COLUMN IF NOT EXISTS legal_mentions TEXT;
+
+ALTER TABLE public.document_templates
+  ADD COLUMN IF NOT EXISTS show_legal_info BOOLEAN NOT NULL DEFAULT true;
