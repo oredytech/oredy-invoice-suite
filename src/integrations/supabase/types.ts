@@ -459,6 +459,7 @@ export type Database = {
           secondary_color: string | null
           show_curves: boolean | null
           show_footer: boolean | null
+          show_legal_info: boolean
           signature_size: number | null
           signature_stamp_offset_x: number | null
           signature_stamp_offset_y: number | null
@@ -492,6 +493,7 @@ export type Database = {
           secondary_color?: string | null
           show_curves?: boolean | null
           show_footer?: boolean | null
+          show_legal_info?: boolean
           signature_size?: number | null
           signature_stamp_offset_x?: number | null
           signature_stamp_offset_y?: number | null
@@ -525,6 +527,7 @@ export type Database = {
           secondary_color?: string | null
           show_curves?: boolean | null
           show_footer?: boolean | null
+          show_legal_info?: boolean
           signature_size?: number | null
           signature_stamp_offset_x?: number | null
           signature_stamp_offset_y?: number | null
@@ -1225,6 +1228,7 @@ export type Database = {
       profiles: {
         Row: {
           auto_reminders_enabled: boolean
+          bank_details: string | null
           company_address: string | null
           company_city: string | null
           company_country: string | null
@@ -1235,18 +1239,26 @@ export type Database = {
           company_website: string | null
           created_at: string
           id: string
+          id_nat: string | null
+          legal_form: string | null
+          legal_mentions: string | null
           primary_currency: string
+          rccm: string | null
           reminder_days_threshold: number
           reminder_repeat_days: number
           sector: string | null
+          share_capital: string | null
           shwary_country: string | null
           shwary_merchant_id: string | null
           shwary_merchant_key: string | null
+          tax_number: string | null
           updated_at: string
           user_id: string
+          vat_number: string | null
         }
         Insert: {
           auto_reminders_enabled?: boolean
+          bank_details?: string | null
           company_address?: string | null
           company_city?: string | null
           company_country?: string | null
@@ -1257,18 +1269,26 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           id?: string
+          id_nat?: string | null
+          legal_form?: string | null
+          legal_mentions?: string | null
           primary_currency?: string
+          rccm?: string | null
           reminder_days_threshold?: number
           reminder_repeat_days?: number
           sector?: string | null
+          share_capital?: string | null
           shwary_country?: string | null
           shwary_merchant_id?: string | null
           shwary_merchant_key?: string | null
+          tax_number?: string | null
           updated_at?: string
           user_id: string
+          vat_number?: string | null
         }
         Update: {
           auto_reminders_enabled?: boolean
+          bank_details?: string | null
           company_address?: string | null
           company_city?: string | null
           company_country?: string | null
@@ -1279,15 +1299,22 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           id?: string
+          id_nat?: string | null
+          legal_form?: string | null
+          legal_mentions?: string | null
           primary_currency?: string
+          rccm?: string | null
           reminder_days_threshold?: number
           reminder_repeat_days?: number
           sector?: string | null
+          share_capital?: string | null
           shwary_country?: string | null
           shwary_merchant_id?: string | null
           shwary_merchant_key?: string | null
+          tax_number?: string | null
           updated_at?: string
           user_id?: string
+          vat_number?: string | null
         }
         Relationships: []
       }
