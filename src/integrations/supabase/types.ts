@@ -829,6 +829,8 @@ export type Database = {
           id: string
           invoice_date: string
           invoice_number: string
+          legal_history_id: string | null
+          legal_snapshot: Json | null
           note: string | null
           payment_method: string | null
           payment_status: string
@@ -850,6 +852,8 @@ export type Database = {
           id?: string
           invoice_date: string
           invoice_number: string
+          legal_history_id?: string | null
+          legal_snapshot?: Json | null
           note?: string | null
           payment_method?: string | null
           payment_status: string
@@ -871,6 +875,8 @@ export type Database = {
           id?: string
           invoice_date?: string
           invoice_number?: string
+          legal_history_id?: string | null
+          legal_snapshot?: Json | null
           note?: string | null
           payment_method?: string | null
           payment_status?: string
@@ -885,6 +891,13 @@ export type Database = {
             columns: ["client_id"]
             isOneToOne: false
             referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoices_legal_history_id_fkey"
+            columns: ["legal_history_id"]
+            isOneToOne: false
+            referencedRelation: "profile_legal_history"
             referencedColumns: ["id"]
           },
           {
@@ -1225,6 +1238,27 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_legal_history: {
+        Row: {
+          created_at: string
+          id: string
+          snapshot: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          snapshot: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          snapshot?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           auto_reminders_enabled: boolean
@@ -1240,6 +1274,7 @@ export type Database = {
           created_at: string
           id: string
           id_nat: string | null
+          legal_fields_config: Json | null
           legal_form: string | null
           legal_mentions: string | null
           primary_currency: string
@@ -1270,6 +1305,7 @@ export type Database = {
           created_at?: string
           id?: string
           id_nat?: string | null
+          legal_fields_config?: Json | null
           legal_form?: string | null
           legal_mentions?: string | null
           primary_currency?: string
@@ -1300,6 +1336,7 @@ export type Database = {
           created_at?: string
           id?: string
           id_nat?: string | null
+          legal_fields_config?: Json | null
           legal_form?: string | null
           legal_mentions?: string | null
           primary_currency?: string
