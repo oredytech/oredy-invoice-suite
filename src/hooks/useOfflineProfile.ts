@@ -33,6 +33,7 @@ export interface Profile {
   shareCapital?: string | null;
   bankDetails?: string | null;
   legalMentions?: string | null;
+  legalFieldsConfig?: any | null;
 }
 
 export function useOfflineProfile() {
@@ -79,6 +80,7 @@ export function useOfflineProfile() {
           shareCapital: (data as any).share_capital || null,
           bankDetails: (data as any).bank_details || null,
           legalMentions: (data as any).legal_mentions || null,
+          legalFieldsConfig: (data as any).legal_fields_config || null,
         };
 
         await saveProfileOffline({
@@ -188,6 +190,7 @@ export function useOfflineProfile() {
         shareCapital: (updates as any).shareCapital ?? profile?.shareCapital ?? null,
         bankDetails: (updates as any).bankDetails ?? profile?.bankDetails ?? null,
         legalMentions: (updates as any).legalMentions ?? profile?.legalMentions ?? null,
+        legalFieldsConfig: (updates as any).legalFieldsConfig ?? profile?.legalFieldsConfig ?? null,
       });
 
       if (isOnline && !user.isOffline) {
@@ -214,6 +217,7 @@ export function useOfflineProfile() {
             shareCapital: 'share_capital',
             bankDetails: 'bank_details',
             legalMentions: 'legal_mentions',
+            legalFieldsConfig: 'legal_fields_config',
           };
           Object.entries(legalMap).forEach(([key, col]) => {
             const val = (updates as any)[key];
