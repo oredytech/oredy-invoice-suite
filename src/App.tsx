@@ -85,7 +85,7 @@ function HomeRoute() {
   if (!user) return <Landing />;
   return (
     <AppLayout>
-      <Dashboard />
+      <Home />
     </AppLayout>
   );
 }
