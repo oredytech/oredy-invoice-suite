@@ -163,29 +163,21 @@ export default function Dashboard() {
       {/* Charts Section */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         {/* Monthly Revenue Chart */}
-        <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <Card className="min-w-0 overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/5 pb-4">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
               <TrendingUp className="w-5 h-5 text-primary" />
               Revenus mensuels
             </CardTitle>
             <CardDescription>Aperçu des 6 derniers mois</CardDescription>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 sm:pt-6 px-2 sm:px-6">
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={monthlyData} barGap={4}>
+              <BarChart data={monthlyData} barGap={4} margin={{ left: 0, right: 8 }}>
                 <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-                <Tooltip 
-                  contentStyle={{ 
-                    borderRadius: '12px', 
-                    border: 'none', 
-                    boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
-                    background: 'white'
-                  }} 
-                  formatter={(value: number) => [`${value.toLocaleString()} ${primaryCurrency}`, '']}
-                />
-                <Legend />
+                <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} width={38} />
+                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)', background: 'white' }} formatter={(value: number) => [`${value.toLocaleString()} ${primaryCurrency}`, '']} />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Bar dataKey="revenus" fill="hsl(160, 84%, 39%)" name="Revenus" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="impayés" fill="hsl(38, 92%, 50%)" name="Impayés" radius={[6, 6, 0, 0]} />
               </BarChart>
