@@ -91,36 +91,28 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in">
-      {/* Status Bar with gradient */}
+    <div className="space-y-5 md:space-y-8 animate-fade-in">
+      {/* Status bar */}
       <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-r from-primary/5 via-secondary/5 to-accent/5">
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <LanguageSelector compact />
               {isOnline ? (
                 <Badge className="gap-1.5 bg-gradient-to-r from-primary to-secondary text-white border-0 shadow-md">
-                  <Wifi className="w-3 h-3" />
-                  En ligne
+                  <Wifi className="w-3 h-3" /> En ligne
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="gap-1.5 shadow-sm">
-                  <WifiOff className="w-3 h-3" />
-                  Hors ligne
+                  <WifiOff className="w-3 h-3" /> Hors ligne
                 </Badge>
               )}
-              <span className="text-sm text-muted-foreground hidden sm:inline">
+              <span className="text-xs sm:text-sm text-muted-foreground hidden md:inline">
                 {isOnline ? 'Synchronisé avec le cloud' : 'Mode hors ligne - données locales'}
               </span>
             </div>
             {isOnline && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={syncData}
-                disabled={isSyncing}
-                className="gap-1.5 hover:bg-primary/10 hover:text-primary hover:border-primary transition-all duration-300"
-              >
+              <Button variant="outline" size="sm" onClick={syncData} disabled={isSyncing} className="w-full sm:w-auto gap-1.5 hover:bg-primary/10 hover:text-primary hover:border-primary transition-all duration-300">
                 <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
                 {isSyncing ? 'Sync...' : 'Synchroniser'}
               </Button>
@@ -129,26 +121,21 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Header with animated gradient text */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
+      {/* Page heading */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Tableau de bord</h1>
-          <p className="text-muted-foreground mt-1 text-sm md:text-base">
+          <p className="text-muted-foreground mt-1 text-sm md:text-base truncate">
             Bienvenue sur <span className="facelect-gradient-text font-semibold">FACELECT</span> - Facture Électronique
           </p>
         </div>
-        <Link 
-          to="/create" 
-          className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-        >
-          <FileText className="w-4 h-4" /> 
-          Nouvelle facture
+        <Link to="/create" className="group inline-flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <FileText className="w-4 h-4" /> Nouvelle facture
           <ArrowUpRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
         </Link>
       </div>
-
-      {/* Stats Cards with hover effects */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {[
           { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: primaryCurrency, icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
           { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: primaryCurrency, icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
@@ -158,18 +145,15 @@ export default function Dashboard() {
           { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText, gradient: 'from-purple-500/20 to-purple-500/5', iconBg: 'bg-purple-500/20', iconColor: 'text-purple-600' },
           { title: 'Clients', value: clients.length.toString(), icon: Users, gradient: 'from-pink-500/20 to-pink-500/5', iconBg: 'bg-pink-500/20', iconColor: 'text-pink-600' },
         ].map(stat => (
-          <Card 
-            key={stat.title} 
-            className={`group overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}
-          >
-            <CardContent className="p-4">
-              <div className={`p-2.5 rounded-xl ${stat.iconBg} w-fit mb-3 group-hover:scale-110 transition-transform duration-300`}>
-                <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+          <Card key={stat.title} className={`group min-w-0 overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}>
+            <CardContent className="p-3 sm:p-4">
+              <div className={`p-2 sm:p-2.5 rounded-xl ${stat.iconBg} w-fit mb-2 sm:mb-3 group-hover:scale-110 transition-transform duration-300`}>
+                <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
               </div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">{stat.title}</p>
-              <div className="flex items-baseline gap-1">
-                <span className="text-base sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
-                {stat.suffix && <span className="text-[10px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
+              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1 truncate">{stat.title}</p>
+              <div className="flex flex-wrap items-baseline gap-x-1">
+                <span className="min-w-0 text-sm sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
+                {stat.suffix && <span className="text-[9px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
               </div>
             </CardContent>
           </Card>
@@ -177,31 +161,23 @@ export default function Dashboard() {
       </div>
 
       {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         {/* Monthly Revenue Chart */}
-        <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <Card className="min-w-0 overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="bg-gradient-to-r from-primary/5 to-secondary/5 pb-4">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
               <TrendingUp className="w-5 h-5 text-primary" />
               Revenus mensuels
             </CardTitle>
             <CardDescription>Aperçu des 6 derniers mois</CardDescription>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 sm:pt-6 px-2 sm:px-6">
             <ResponsiveContainer width="100%" height={260}>
-              <BarChart data={monthlyData} barGap={4}>
+              <BarChart data={monthlyData} barGap={4} margin={{ left: 0, right: 8 }}>
                 <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
-                <Tooltip 
-                  contentStyle={{ 
-                    borderRadius: '12px', 
-                    border: 'none', 
-                    boxShadow: '0 10px 40px rgba(0,0,0,0.1)',
-                    background: 'white'
-                  }} 
-                  formatter={(value: number) => [`${value.toLocaleString()} ${primaryCurrency}`, '']}
-                />
-                <Legend />
+                <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} width={38} />
+                <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)', background: 'white' }} formatter={(value: number) => [`${value.toLocaleString()} ${primaryCurrency}`, '']} />
+                <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Bar dataKey="revenus" fill="hsl(160, 84%, 39%)" name="Revenus" radius={[6, 6, 0, 0]} />
                 <Bar dataKey="impayés" fill="hsl(38, 92%, 50%)" name="Impayés" radius={[6, 6, 0, 0]} />
               </BarChart>
@@ -210,15 +186,15 @@ export default function Dashboard() {
         </Card>
 
         {/* Document Type Distribution */}
-        <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <Card className="min-w-0 overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="bg-gradient-to-r from-secondary/5 to-accent/5 pb-4">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
               <FileText className="w-5 h-5 text-secondary" />
               Répartition par type
             </CardTitle>
             <CardDescription>Distribution des documents créés</CardDescription>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 sm:pt-6 px-2 sm:px-6">
             {typeData.length > 0 ? (
               <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
@@ -257,7 +233,7 @@ export default function Dashboard() {
       </div>
 
       {/* Monthly goal + Activity log */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         <MonthlyGoalCard
           currentRevenue={Math.round(stats.monthlyRevenue)}
           currentProfit={Math.round(netProfit)}
@@ -267,24 +243,21 @@ export default function Dashboard() {
       </div>
 
       {/* Expenses & Net Profit per month */}
-      <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+      <Card className="min-w-0 overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
         <CardHeader className="bg-gradient-to-r from-rose-500/5 to-emerald-500/5 pb-4">
-          <CardTitle className="flex items-center gap-2 text-lg">
+          <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
             <Receipt className="w-5 h-5 text-rose-600" />
             Dépenses & Bénéfice net mensuels
           </CardTitle>
           <CardDescription>6 derniers mois — en {primaryCurrency} (factures + dépenses hors facture)</CardDescription>
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent className="pt-4 sm:pt-6 px-2 sm:px-6">
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={monthlyData} barGap={4}>
+            <BarChart data={monthlyData} barGap={4} margin={{ left: 0, right: 8 }}>
               <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-              <YAxis fontSize={11} tickLine={false} axisLine={false} width={50} tickFormatter={(v) => Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${v}`} />
-              <Tooltip
-                contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)', background: 'white' }}
-                formatter={(value: number, name: string) => [`${value.toLocaleString()} ${primaryCurrency}`, name]}
-              />
-              <Legend />
+              <YAxis fontSize={11} tickLine={false} axisLine={false} width={42} tickFormatter={(v) => Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${v}`} />
+              <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 40px rgba(0,0,0,0.1)', background: 'white' }} formatter={(value: number, name: string) => [`${value.toLocaleString()} ${primaryCurrency}`, name]} />
+              <Legend wrapperStyle={{ fontSize: '12px' }} />
               <Bar dataKey="dépenses" fill="hsl(0, 72%, 51%)" name="Dépenses" radius={[6, 6, 0, 0]} />
               <Bar dataKey="bénéfice" fill="hsl(160, 84%, 39%)" name="Bénéfice net" radius={[6, 6, 0, 0]} />
             </BarChart>
@@ -292,32 +265,28 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Tabbed Section with enhanced styling */}
+      {/* Toolbar and recent activity */}
       <Tabs defaultValue="recent">
-      <Card className="overflow-hidden border-0 shadow-lg">
-        <CardHeader className="bg-gradient-to-r from-muted/50 to-muted/30 border-b pb-4">
-            <TabsList className="grid w-full grid-cols-4 bg-background/80 backdrop-blur-sm p-1 rounded-xl">
-              <TabsTrigger value="recent" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <FileText className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Récents</span>
+        <Card className="overflow-hidden border-0 shadow-lg">
+          <CardHeader className="bg-gradient-to-r from-muted/50 to-muted/30 border-b pb-3 sm:pb-4">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-background/80 p-1 sm:grid-cols-4">
+              <TabsTrigger value="recent" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <FileText className="h-4 w-4 shrink-0" /> <span className="truncate">Récents</span>
               </TabsTrigger>
-              <TabsTrigger value="recurring" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <CalendarClock className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Récurrentes</span>
+              <TabsTrigger value="recurring" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <CalendarClock className="h-4 w-4 shrink-0" /> <span className="truncate">Récurrentes</span>
               </TabsTrigger>
-              <TabsTrigger value="reminders" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <BellRing className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Rappels</span>
+              <TabsTrigger value="reminders" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <BellRing className="h-4 w-4 shrink-0" /> <span className="truncate">Rappels</span>
               </TabsTrigger>
-              <TabsTrigger value="currency" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <Globe className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Devises</span>
+              <TabsTrigger value="currency" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Globe className="h-4 w-4 shrink-0" /> <span className="truncate">Devises</span>
               </TabsTrigger>
             </TabsList>
-        </CardHeader>
+          </CardHeader>
           <TabsContent value="recent" className="m-0">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
                 <h3 className="text-lg font-semibold">Documents récents</h3>
                 <Link to="/history" className="text-primary hover:text-primary/80 text-sm font-medium inline-flex items-center gap-1 group transition-colors">
                   Voir tout 
@@ -379,20 +348,20 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="recurring" className="m-0">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <RecurringInvoiceManager />
             </CardContent>
           </TabsContent>
 
           <TabsContent value="reminders" className="m-0">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <PaymentReminderPanel />
             </CardContent>
           </TabsContent>
 
           <TabsContent value="currency" className="m-0">
-            <CardContent className="p-6">
-              <div className="grid gap-6 md:grid-cols-2">
+            <CardContent className="p-4 sm:p-6">
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
                 <CurrencyConverter />
                 <Card className="bg-gradient-to-br from-muted/30 to-muted/10 border-0 shadow-inner">
                   <CardHeader className="pb-3">
