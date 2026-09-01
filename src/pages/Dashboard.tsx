@@ -265,29 +265,25 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Tabbed Section with enhanced styling */}
+      {/* Toolbar and recent activity */}
       <Tabs defaultValue="recent">
-      <Card className="overflow-hidden border-0 shadow-lg">
-        <CardHeader className="bg-gradient-to-r from-muted/50 to-muted/30 border-b pb-4">
-            <TabsList className="grid w-full grid-cols-4 bg-background/80 backdrop-blur-sm p-1 rounded-xl">
-              <TabsTrigger value="recent" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <FileText className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Récents</span>
+        <Card className="overflow-hidden border-0 shadow-lg">
+          <CardHeader className="bg-gradient-to-r from-muted/50 to-muted/30 border-b pb-3 sm:pb-4">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-1 bg-background/80 p-1 sm:grid-cols-4">
+              <TabsTrigger value="recent" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <FileText className="h-4 w-4 shrink-0" /> <span className="truncate">Récents</span>
               </TabsTrigger>
-              <TabsTrigger value="recurring" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <CalendarClock className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Récurrentes</span>
+              <TabsTrigger value="recurring" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <CalendarClock className="h-4 w-4 shrink-0" /> <span className="truncate">Récurrentes</span>
               </TabsTrigger>
-              <TabsTrigger value="reminders" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <BellRing className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Rappels</span>
+              <TabsTrigger value="reminders" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <BellRing className="h-4 w-4 shrink-0" /> <span className="truncate">Rappels</span>
               </TabsTrigger>
-              <TabsTrigger value="currency" className="gap-1.5 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-white data-[state=active]:shadow-md transition-all duration-300">
-                <Globe className="w-4 h-4" /> 
-                <span className="hidden sm:inline">Devises</span>
+              <TabsTrigger value="currency" className="min-w-0 gap-1.5 rounded-lg py-2 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+                <Globe className="h-4 w-4 shrink-0" /> <span className="truncate">Devises</span>
               </TabsTrigger>
             </TabsList>
-        </CardHeader>
+          </CardHeader>
           <TabsContent value="recent" className="m-0">
             <CardContent className="p-6">
               <div className="flex items-center justify-between mb-4">
