@@ -6,6 +6,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import { summarizeLegalSnapshot } from '@/lib/legalInfo';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType, PAPER_FORMATS } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
