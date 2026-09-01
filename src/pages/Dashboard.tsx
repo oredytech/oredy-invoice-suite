@@ -91,7 +91,6 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fade-in">
     <div className="space-y-5 md:space-y-8 animate-fade-in">
       {/* Status bar */}
       <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-r from-primary/5 via-secondary/5 to-accent/5">
