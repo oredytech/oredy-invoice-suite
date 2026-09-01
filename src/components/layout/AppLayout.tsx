@@ -81,17 +81,20 @@ export default function AppLayout({ children }: AppLayoutProps) {
   
   useSubscriptionReminders();
 
-  const navItems = useMemo(() => {
-    return allNavItems.filter(item => isNavVisible(item.path));
+  const groups = useMemo(() => {
+    return navGroups
+      .map(g => ({ ...g, items: g.items.filter(item => isNavVisible(item.path)) }))
+      .filter(g => g.items.length > 0);
   }, [isNavVisible]);
 
   // Update client label based on sector
-  const getLabel = (item: typeof allNavItems[0]) => {
+  const getLabel = (item: NavItem) => {
     if (item.path === '/clients' && sectorConfig) {
       return sectorConfig.clientLabel;
     }
     return item.label;
   };
+
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
