@@ -95,9 +95,9 @@ export default function CreateInvoice() {
     return nextMonth.toISOString().split('T')[0];
   });
 
-  // ---- Persistance du brouillon (évite la perte de saisie au rafraîchissement) ----
+  // ---- Persistance du brouillon (évite la perte de saisie) ----
   const DRAFT_KEY = 'facelect_create_invoice_draft';
-  const draftLoaded = useRef(false);
+  const [draftLoaded, setDraftLoaded] = useState(false);
 
   useEffect(() => {
     try {
@@ -129,11 +129,12 @@ export default function CreateInvoice() {
     } catch {
       /* brouillon illisible : on l'ignore */
     }
-    draftLoaded.current = true;
+    // Le chargement doit terminer avant que l'effet de sauvegarde puisse écrire.
+    setDraftLoaded(true);
   }, []);
 
   useEffect(() => {
-    if (!draftLoaded.current) return;
+    if (!draftLoaded) return;
     try {
       localStorage.setItem(
         DRAFT_KEY,
@@ -148,10 +149,10 @@ export default function CreateInvoice() {
       /* quota dépassé : on ignore */
     }
   }, [
-    documentType, selectedClientId, clientName, clientEmail, clientPhone, clientAddress,
-    clientWebsite, clientTVA, paymentStatus, currency, date, paymentMethod, note, items,
-    selectedTemplateId, isCreditSale, creditDueDate, isSubscription, subscriptionFrequency,
-    serviceName, renewalDate,
+    draftLoaded, documentType, selectedClientId, clientName, clientEmail, clientPhone,
+    clientAddress, clientWebsite, clientTVA, paymentStatus, currency, date, paymentMethod,
+    note, items, selectedTemplateId, isCreditSale, creditDueDate, isSubscription,
+    subscriptionFrequency, serviceName, renewalDate,
   ]);
 
 
