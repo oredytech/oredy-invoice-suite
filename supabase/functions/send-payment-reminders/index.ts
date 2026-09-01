@@ -28,17 +28,34 @@ Deno.serve(async (req) => {
       const repeat = prof.reminder_repeat_days || 7;
       const cutoff = new Date(now.getTime() - threshold * 86400000).toISOString();
 
+      const cutoffDate = cutoff.slice(0, 10);
       const { data: invoices } = await admin
         .from('invoices')
-        .select('id, invoice_number, client_email, client_name, total, currency, date, is_paid, status')
+        .select('id, invoice_number, client_id, client_name, total, currency, invoice_date, payment_status')
         .eq('user_id', prof.user_id)
-        .eq('is_paid', false)
-        .lte('date', cutoff)
+        .in('payment_status', ['unpaid', 'partial'])
+        .lte('invoice_date', cutoffDate)
         .is('deleted_at', null);
 
       for (const inv of invoices || []) {
-        if (!inv.client_email) { skipped++; continue; }
-        const daysOverdue = Math.floor((now.getTime() - new Date(inv.date).getTime()) / 86400000);
+        // Recipient : email du client (carnet d'adresses) sinon dernier lien PDF envoyé
+        let clientEmail: string | null = null;
+        if (inv.client_id) {
+          const { data: cl } = await admin.from('clients').select('email').eq('id', inv.client_id).maybeSingle();
+          clientEmail = (cl as any)?.email || null;
+        }
+        if (!clientEmail) {
+          const { data: link } = await admin.from('pdf_links')
+            .select('recipient_email')
+            .eq('invoice_id', inv.id)
+            .not('recipient_email', 'is', null)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          clientEmail = (link as any)?.recipient_email || null;
+        }
+        if (!clientEmail) { skipped++; continue; }
+        const daysOverdue = Math.floor((now.getTime() - new Date(inv.invoice_date).getTime()) / 86400000);
 
         // Anti-doublon : dernier envoi < repeat jours ?
         const { data: lastLog } = await admin
@@ -61,7 +78,7 @@ Deno.serve(async (req) => {
           const res = await admin.functions.invoke('send-invoice-email', {
             body: {
               invoiceId: inv.id,
-              to: inv.client_email,
+              to: clientEmail,
               subject: `Rappel : Facture ${inv.invoice_number} impayée`,
               message,
             },
@@ -71,18 +88,18 @@ Deno.serve(async (req) => {
             user_id: prof.user_id,
             invoice_id: inv.id,
             days_overdue: daysOverdue,
-            recipient_email: inv.client_email,
+            recipient_email: clientEmail,
             status: 'sent',
           });
           sent++;
-          results.push({ invoice: inv.invoice_number, to: inv.client_email, daysOverdue });
+          results.push({ invoice: inv.invoice_number, to: clientEmail, daysOverdue });
         } catch (e) {
           errors++;
           await admin.from('payment_reminders_log').insert({
             user_id: prof.user_id,
             invoice_id: inv.id,
             days_overdue: daysOverdue,
-            recipient_email: inv.client_email,
+            recipient_email: clientEmail,
             status: 'failed',
             error_message: (e as Error).message,
           });

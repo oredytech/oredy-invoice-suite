@@ -97,9 +97,12 @@ Deno.serve(async (req) => {
       </div>
     `;
 
-    const fromAddress = (typeof senderEmail !== 'undefined' && senderEmail && /@/.test(senderEmail))
-      ? `${companyName} <${senderEmail}>`
-      : `${companyName} <no-reply@facelect.com>`;
+    // L'expéditeur est toujours le domaine vérifié de l'entreprise (facelect.com).
+    // L'email de contact de l'utilisateur sert uniquement d'adresse de réponse.
+    const fromAddress = `${companyName} <no-reply@facelect.com>`;
+    const replyTo = (typeof senderEmail !== 'undefined' && senderEmail && /@/.test(senderEmail))
+      ? senderEmail
+      : undefined;
 
     const res = await fetch(`${GATEWAY_URL}/emails`, {
       method: 'POST',
@@ -110,6 +113,7 @@ Deno.serve(async (req) => {
       },
       body: JSON.stringify({
         from: fromAddress,
+        ...(replyTo ? { reply_to: replyTo } : {}),
         to: [recipient],
         subject,
         html,
