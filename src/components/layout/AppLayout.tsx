@@ -234,13 +234,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
 
-        <div className="p-4 border-t border-sidebar-border">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="p-3 border-t border-sidebar-border">
+          <div className="flex items-center gap-2 mb-1">
             <NotificationBell />
             <OfflineIndicator />
           </div>
           {user && (
-            <p className="text-xs text-sidebar-foreground/60 my-3 truncate">{user.email}</p>
+            <p className="text-xs text-sidebar-foreground/60 my-2 truncate">{user.email}</p>
           )}
           <Button
             variant="ghost"
