@@ -131,14 +131,8 @@ export interface Invoice {
    createdAt: string;
  }
  
- export interface ExchangeRates {
-   USD: number;
-   EUR: number;
-   GBP: number;
-   CDF: number;
-   XAF: number;
-   XOF: number;
- }
+ export type ExchangeRates = Record<ExtendedCurrency, number>;
+
  
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { fr: string; en: string; es: string }> = {
   facture: { fr: 'Facture', en: 'Invoice', es: 'Factura' },
