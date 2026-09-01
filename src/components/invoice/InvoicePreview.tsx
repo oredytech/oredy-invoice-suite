@@ -1,4 +1,5 @@
 import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement, Language, INVOICE_TRANSLATIONS } from '@/types/invoice';
+import { LEGAL_FIELD_LABELS, LegalSnapshot, buildLegalParts, isLegalFieldEnabled, normalizeLegalFields } from '@/lib/legalInfo';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
@@ -28,6 +29,7 @@ interface InvoicePreviewProps {
     shareCapital?: string | null;
     bankDetails?: string | null;
     legalMentions?: string | null;
+    legalFieldsConfig?: any | null;
   } | null;
 }
 
@@ -398,10 +400,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                 <p className="text-gray-600 mt-1" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.note}</p>
               </div>
             )}
-            {showLegalInfo && companyProfile?.bankDetails && (
+            {showBankDetails && (
               <div className="mt-3">
                 <p className="font-semibold" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{legalLabels.bank}:</p>
-                <p className="text-gray-600 whitespace-pre-line" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{companyProfile.bankDetails}</p>
+                <p className="text-gray-600 whitespace-pre-line" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{legalValues?.bankDetails}</p>
               </div>
             )}
           </div>
@@ -493,14 +495,14 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.8}px` }}>{footerEmail}</p>
             </>
           )}
-          {showLegalInfo && legalParts.length > 0 && (
+          {legalParts.length > 0 && (
             <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.65}px`, marginTop: '2px' }}>
               {legalParts.join(' • ')}
             </p>
           )}
-          {showLegalInfo && companyProfile?.legalMentions && (
+          {showLegalMentions && (
             <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.65}px`, marginTop: '2px' }}>
-              {companyProfile.legalMentions}
+              {legalValues?.legalMentions}
             </p>
           )}
         </div>
