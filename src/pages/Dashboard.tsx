@@ -186,15 +186,15 @@ export default function Dashboard() {
         </Card>
 
         {/* Document Type Distribution */}
-        <Card className="overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <Card className="min-w-0 overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
           <CardHeader className="bg-gradient-to-r from-secondary/5 to-accent/5 pb-4">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
               <FileText className="w-5 h-5 text-secondary" />
               Répartition par type
             </CardTitle>
             <CardDescription>Distribution des documents créés</CardDescription>
           </CardHeader>
-          <CardContent className="pt-6">
+          <CardContent className="pt-4 sm:pt-6 px-2 sm:px-6">
             {typeData.length > 0 ? (
               <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
