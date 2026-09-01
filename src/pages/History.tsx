@@ -336,6 +336,16 @@ export default function History() {
                   Télécharger PDF
                 </Button>
               </div>
+              {(selectedInvoice as any).legalSnapshot && (
+                <p className="text-xs text-muted-foreground mb-2">
+                  Informations légales utilisées : version du{' '}
+                  {new Date(
+                    (selectedInvoice as any).legalSnapshot.savedAt || selectedInvoice.createdAt
+                  ).toLocaleString('fr-FR')}{' '}
+                  — {summarizeLegalSnapshot((selectedInvoice as any).legalSnapshot)}
+                </p>
+              )}
+
               <div className="transform scale-[0.65] origin-top" ref={invoiceRef}>
                 <InvoicePreview
                   invoice={selectedInvoice}
