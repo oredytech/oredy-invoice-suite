@@ -364,6 +364,7 @@ export default function CreateInvoice() {
         });
       }
 
+      localStorage.removeItem(DRAFT_KEY);
       toast.success('Document enregistré!');
       navigate('/history');
     }
