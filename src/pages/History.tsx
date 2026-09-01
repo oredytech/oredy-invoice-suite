@@ -6,6 +6,7 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import { summarizeLegalSnapshot } from '@/lib/legalInfo';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType, PAPER_FORMATS } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
@@ -336,6 +337,16 @@ export default function History() {
                   Télécharger PDF
                 </Button>
               </div>
+              {(selectedInvoice as any).legalSnapshot && (
+                <p className="text-xs text-muted-foreground mb-2">
+                  Informations légales utilisées : version du{' '}
+                  {new Date(
+                    (selectedInvoice as any).legalSnapshot.savedAt || selectedInvoice.createdAt
+                  ).toLocaleString('fr-FR')}{' '}
+                  — {summarizeLegalSnapshot((selectedInvoice as any).legalSnapshot)}
+                </p>
+              )}
+
               <div className="transform scale-[0.65] origin-top" ref={invoiceRef}>
                 <InvoicePreview
                   invoice={selectedInvoice}

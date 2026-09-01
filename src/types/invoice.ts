@@ -85,6 +85,8 @@ export interface Invoice {
   note: string;
   total: number;
   isCreditSale?: boolean;
+  legalSnapshot?: any | null;
+  legalHistoryId?: string | null;
   createdAt: string;
   updatedAt: string;
 }

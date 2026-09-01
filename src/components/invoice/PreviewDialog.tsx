@@ -34,6 +34,7 @@ interface PreviewDialogProps {
     shareCapital?: string | null;
     bankDetails?: string | null;
     legalMentions?: string | null;
+    legalFieldsConfig?: any | null;
   } | null;
 }
 

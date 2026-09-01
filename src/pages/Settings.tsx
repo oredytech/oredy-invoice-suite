@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
+import LegalInfoSection from '@/components/settings/LegalInfoSection';
 import { SECTORS } from '@/config/sectors';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CURRENCY_CONFIG, ExtendedCurrency, ExchangeRates } from '@/types/invoice';
@@ -140,14 +141,6 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
-      legalForm,
-      rccm,
-      idNat,
-      taxNumber,
-      vatNumber,
-      shareCapital,
-      bankDetails,
-      legalMentions,
       sector,
       primaryCurrency,
     } as any);
@@ -305,50 +298,9 @@ export default function Settings() {
                 </div>
               </div>
 
-              {/* Informations légales */}
-              <div className="pt-4 border-t space-y-4">
-                <h4 className="font-semibold flex items-center gap-2 text-sm">
-                  <Scale className="w-4 h-4 text-primary" />
-                  Informations légales
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  Ces mentions apparaîtront automatiquement sur vos documents (factures, devis, reçus...).
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm">Forme juridique</Label>
-                    <Input value={legalForm} onChange={(e) => setLegalForm(e.target.value)} placeholder="SARL, SA, Établissement..." className="input-facelect" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm">RCCM</Label>
-                    <Input value={rccm} onChange={(e) => setRccm(e.target.value)} placeholder="CD/KIN/RCCM/00-A-0000" className="input-facelect" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm">ID National</Label>
-                    <Input value={idNat} onChange={(e) => setIdNat(e.target.value)} placeholder="01-A0000-N00000A" className="input-facelect" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm">N° Impôt (NIF)</Label>
-                    <Input value={taxNumber} onChange={(e) => setTaxNumber(e.target.value)} placeholder="A0000000A" className="input-facelect" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm">N° TVA</Label>
-                    <Input value={vatNumber} onChange={(e) => setVatNumber(e.target.value)} placeholder="TVA000000000" className="input-facelect" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm">Capital social</Label>
-                    <Input value={shareCapital} onChange={(e) => setShareCapital(e.target.value)} placeholder="5 000 USD" className="input-facelect" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm">Coordonnées bancaires</Label>
-                  <Textarea value={bankDetails} onChange={(e) => setBankDetails(e.target.value)} placeholder="Banque, IBAN / N° de compte, SWIFT..." rows={3} className="input-facelect" />
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm">Mentions légales / conditions</Label>
-                  <Textarea value={legalMentions} onChange={(e) => setLegalMentions(e.target.value)} placeholder="Pénalités de retard, conditions de paiement..." rows={3} className="input-facelect" />
-                </div>
-              </div>
+              {/* Informations légales (ordre, activation, aperçu temps réel, historique) */}
+              <LegalInfoSection />
+
 
               {/* Sector Selection */}
               <div className="pt-4 border-t space-y-4">

@@ -1,4 +1,5 @@
 import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement, Language, INVOICE_TRANSLATIONS } from '@/types/invoice';
+import { LEGAL_FIELD_LABELS, LegalSnapshot, buildLegalParts, isLegalFieldEnabled, normalizeLegalFields } from '@/lib/legalInfo';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
 
@@ -28,6 +29,7 @@ interface InvoicePreviewProps {
     shareCapital?: string | null;
     bankDetails?: string | null;
     legalMentions?: string | null;
+    legalFieldsConfig?: any | null;
   } | null;
 }
 
@@ -42,23 +44,24 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const shrink = itemCount > 25 ? 0.6 : itemCount > 18 ? 0.7 : itemCount > 12 ? 0.8 : itemCount > 8 ? 0.9 : 1;
   const dateLocale = language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR';
 
-  // Legal company information (RCCM, ID Nat, tax numbers...) shown on documents
+  // Legal company information (RCCM, ID Nat, tax numbers...) shown on documents.
+  // Priority: the snapshot stored on the invoice (version used at creation),
+  // otherwise the live company profile.
   const showLegalInfo = (template as any)?.showLegalInfo ?? true;
+  const legalSnapshot = (invoice as any)?.legalSnapshot as LegalSnapshot | null | undefined;
+  const legalValues = (legalSnapshot || companyProfile || null) as LegalSnapshot | null;
+  const legalFields = normalizeLegalFields(
+    legalSnapshot?.fields ?? (companyProfile as any)?.legalFieldsConfig
+  );
   const legalLabels = {
-    fr: { legalForm: 'Forme juridique', rccm: 'RCCM', idNat: 'ID Nat.', tax: 'N° Impôt', vat: 'N° TVA', capital: 'Capital social', bank: 'Coordonnées bancaires' },
-    en: { legalForm: 'Legal form', rccm: 'Trade register', idNat: 'National ID', tax: 'Tax No.', vat: 'VAT No.', capital: 'Share capital', bank: 'Bank details' },
-    es: { legalForm: 'Forma jurídica', rccm: 'Registro mercantil', idNat: 'ID Nacional', tax: 'N° Fiscal', vat: 'N° IVA', capital: 'Capital social', bank: 'Datos bancarios' },
-  }[language] || { legalForm: 'Forme juridique', rccm: 'RCCM', idNat: 'ID Nat.', tax: 'N° Impôt', vat: 'N° TVA', capital: 'Capital social', bank: 'Coordonnées bancaires' };
-  const legalParts = showLegalInfo
-    ? [
-        companyProfile?.legalForm ? `${legalLabels.legalForm}: ${companyProfile.legalForm}` : null,
-        companyProfile?.rccm ? `${legalLabels.rccm}: ${companyProfile.rccm}` : null,
-        companyProfile?.idNat ? `${legalLabels.idNat}: ${companyProfile.idNat}` : null,
-        companyProfile?.taxNumber ? `${legalLabels.tax}: ${companyProfile.taxNumber}` : null,
-        companyProfile?.vatNumber ? `${legalLabels.vat}: ${companyProfile.vatNumber}` : null,
-        companyProfile?.shareCapital ? `${legalLabels.capital}: ${companyProfile.shareCapital}` : null,
-      ].filter(Boolean) as string[]
-    : [];
+    bank: LEGAL_FIELD_LABELS.bankDetails[language] || LEGAL_FIELD_LABELS.bankDetails.fr,
+  };
+  const legalParts = showLegalInfo ? buildLegalParts(legalValues, legalFields, language) : [];
+  const showBankDetails =
+    showLegalInfo && isLegalFieldEnabled(legalFields, 'bankDetails') && !!legalValues?.bankDetails;
+  const showLegalMentions =
+    showLegalInfo && isLegalFieldEnabled(legalFields, 'legalMentions') && !!legalValues?.legalMentions;
+
 
   const formattedDate = (invoice.date ? new Date(invoice.date) : new Date())
     .toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
@@ -397,10 +400,10 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                 <p className="text-gray-600 mt-1" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{invoice.note}</p>
               </div>
             )}
-            {showLegalInfo && companyProfile?.bankDetails && (
+            {showBankDetails && (
               <div className="mt-3">
                 <p className="font-semibold" style={{ fontSize: `${baseFontSize * 0.9}px` }}>{legalLabels.bank}:</p>
-                <p className="text-gray-600 whitespace-pre-line" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{companyProfile.bankDetails}</p>
+                <p className="text-gray-600 whitespace-pre-line" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{legalValues?.bankDetails}</p>
               </div>
             )}
           </div>
@@ -492,14 +495,14 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               <p style={{ color: primaryColor, fontSize: `${baseFontSize * 0.8}px` }}>{footerEmail}</p>
             </>
           )}
-          {showLegalInfo && legalParts.length > 0 && (
+          {legalParts.length > 0 && (
             <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.65}px`, marginTop: '2px' }}>
               {legalParts.join(' • ')}
             </p>
           )}
-          {showLegalInfo && companyProfile?.legalMentions && (
+          {showLegalMentions && (
             <p style={{ color: footerTextColor, fontSize: `${baseFontSize * 0.65}px`, marginTop: '2px' }}>
-              {companyProfile.legalMentions}
+              {legalValues?.legalMentions}
             </p>
           )}
         </div>
