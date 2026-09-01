@@ -134,33 +134,7 @@ export default function Dashboard() {
           <ArrowUpRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
         </Link>
       </div>
-      {/* Stats cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
-        {[
-          { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: primaryCurrency, icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
-          { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: primaryCurrency, icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
-          { title: 'Revenus Mensuels', value: `${stats.monthlyRevenue.toLocaleString()}`, suffix: primaryCurrency, icon: TrendingUp, gradient: 'from-secondary/20 to-secondary/5', iconBg: 'bg-secondary/20', iconColor: 'text-secondary' },
-          { title: 'Dépenses', value: `${Math.round(totalExpenses).toLocaleString()}`, suffix: primaryCurrency, icon: TrendingDown, gradient: 'from-rose-500/20 to-rose-500/5', iconBg: 'bg-rose-500/20', iconColor: 'text-rose-600' },
-          { title: 'Bénéfice net', value: `${Math.round(netProfit).toLocaleString()}`, suffix: primaryCurrency, icon: Receipt, gradient: netProfit >= 0 ? 'from-emerald-500/20 to-emerald-500/5' : 'from-destructive/20 to-destructive/5', iconBg: netProfit >= 0 ? 'bg-emerald-500/20' : 'bg-destructive/20', iconColor: netProfit >= 0 ? 'text-emerald-600' : 'text-destructive' },
-          { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText, gradient: 'from-purple-500/20 to-purple-500/5', iconBg: 'bg-purple-500/20', iconColor: 'text-purple-600' },
-          { title: 'Clients', value: clients.length.toString(), icon: Users, gradient: 'from-pink-500/20 to-pink-500/5', iconBg: 'bg-pink-500/20', iconColor: 'text-pink-600' },
-        ].map(stat => (
-          <Card key={stat.title} className={`group min-w-0 overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}>
-            <CardContent className="p-3 sm:p-4">
-              <div className={`p-2 sm:p-2.5 rounded-xl ${stat.iconBg} w-fit mb-2 sm:mb-3 group-hover:scale-110 transition-transform duration-300`}>
-                <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
-              </div>
-              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1 truncate">{stat.title}</p>
-              <div className="flex flex-wrap items-baseline gap-x-1">
-                <span className="min-w-0 text-sm sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
-                {stat.suffix && <span className="text-[9px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {/* Charts Section */}
+      {/* Charts Section — affichée en premier pour donner immédiatement la tendance d'activité */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         {/* Monthly Revenue Chart */}
         <Card className="min-w-0 overflow-hidden border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
@@ -213,12 +187,12 @@ export default function Dashboard() {
                       <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                     ))}
                   </Pie>
-                  <Tooltip 
-                    contentStyle={{ 
-                      borderRadius: '12px', 
-                      border: 'none', 
-                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)' 
-                    }} 
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '12px',
+                      border: 'none',
+                      boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
+                    }}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -230,6 +204,32 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
+        {[
+          { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: primaryCurrency, icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
+          { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: primaryCurrency, icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
+          { title: 'Revenus Mensuels', value: `${stats.monthlyRevenue.toLocaleString()}`, suffix: primaryCurrency, icon: TrendingUp, gradient: 'from-secondary/20 to-secondary/5', iconBg: 'bg-secondary/20', iconColor: 'text-secondary' },
+          { title: 'Dépenses', value: `${Math.round(totalExpenses).toLocaleString()}`, suffix: primaryCurrency, icon: TrendingDown, gradient: 'from-rose-500/20 to-rose-500/5', iconBg: 'bg-rose-500/20', iconColor: 'text-rose-600' },
+          { title: 'Bénéfice net', value: `${Math.round(netProfit).toLocaleString()}`, suffix: primaryCurrency, icon: Receipt, gradient: netProfit >= 0 ? 'from-emerald-500/20 to-emerald-500/5' : 'from-destructive/20 to-destructive/5', iconBg: netProfit >= 0 ? 'bg-emerald-500/20' : 'bg-destructive/20', iconColor: netProfit >= 0 ? 'text-emerald-600' : 'text-destructive' },
+          { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText, gradient: 'from-purple-500/20 to-purple-500/5', iconBg: 'bg-purple-500/20', iconColor: 'text-purple-600' },
+          { title: 'Clients', value: clients.length.toString(), icon: Users, gradient: 'from-pink-500/20 to-pink-500/5', iconBg: 'bg-pink-500/20', iconColor: 'text-pink-600' },
+        ].map(stat => (
+          <Card key={stat.title} className={`group min-w-0 overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}>
+            <CardContent className="p-3 sm:p-4">
+              <div className={`p-2 sm:p-2.5 rounded-xl ${stat.iconBg} w-fit mb-2 sm:mb-3 group-hover:scale-110 transition-transform duration-300`}>
+                <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
+              </div>
+              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1 truncate">{stat.title}</p>
+              <div className="flex flex-wrap items-baseline gap-x-1">
+                <span className="min-w-0 text-sm sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
+                {stat.suffix && <span className="text-[9px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       {/* Monthly goal + Activity log */}
