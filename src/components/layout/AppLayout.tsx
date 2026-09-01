@@ -193,14 +193,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col shadow-xl fixed top-0 left-0 bottom-0 z-40">
-        <div className="p-6 border-b border-sidebar-border facelect-gradient">
+        <div className="p-5 border-b border-sidebar-border facelect-gradient">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-white/10">
-              <img src={facelecLogo} alt="FACELECT" className="w-10 h-10 object-contain" />
+            <div className="p-1.5 rounded-lg bg-white/10">
+              <img src={facelecLogo} alt="FACELECT" className="w-9 h-9 object-contain" />
             </div>
             <div>
-              <h1 className="font-bold text-lg text-white">FACELECT</h1>
-              <p className="text-xs text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
+              <h1 className="font-bold text-base text-white">FACELECT</h1>
+              <p className="text-[11px] text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
             </div>
           </div>
         </div>
@@ -234,13 +234,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
 
-        <div className="p-4 border-t border-sidebar-border">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="p-3 border-t border-sidebar-border">
+          <div className="flex items-center gap-2 mb-1">
             <NotificationBell />
             <OfflineIndicator />
           </div>
           {user && (
-            <p className="text-xs text-sidebar-foreground/60 my-3 truncate">{user.email}</p>
+            <p className="text-xs text-sidebar-foreground/60 my-2 truncate">{user.email}</p>
           )}
           <Button
             variant="ghost"

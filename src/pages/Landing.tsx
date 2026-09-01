@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   FileText, Receipt, BarChart3, Users, Package, CreditCard,
   FileSignature, RefreshCw, Globe, ShieldCheck, WifiOff, Sparkles,
-  ArrowRight, CheckCircle2, GraduationCap,
+  ArrowRight, CheckCircle2, GraduationCap, Menu, X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -44,6 +45,8 @@ const benefits = [
 ];
 
 export default function Landing() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
@@ -60,9 +63,28 @@ export default function Landing() {
           </nav>
           <div className="flex items-center gap-2">
             <Link to="/login"><Button variant="ghost" size="sm">Connexion</Button></Link>
-            <Link to="/signup"><Button size="sm" className="facelect-gradient text-white">Commencer</Button></Link>
+            <Link to="/signup" className="hidden md:block"><Button size="sm" className="facelect-gradient text-white">Commencer</Button></Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+              className="md:hidden"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </Button>
           </div>
         </div>
+        {mobileMenuOpen && (
+          <nav className="md:hidden border-t bg-background px-4 py-3">
+            <div className="flex flex-col gap-1 text-sm">
+              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Fonctionnalités</a>
+              <a href="#secteurs" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Secteurs</a>
+              <a href="#avantages" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Avantages</a>
+              <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 font-medium text-primary hover:bg-muted">Commencer gratuitement</Link>
+            </div>
+          </nav>
+        )}
       </header>
 
       {/* Hero */}

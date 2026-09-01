@@ -95,6 +95,67 @@ export default function CreateInvoice() {
     return nextMonth.toISOString().split('T')[0];
   });
 
+  // ---- Persistance du brouillon (évite la perte de saisie) ----
+  const DRAFT_KEY = 'facelect_create_invoice_draft';
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.documentType) setDocumentType(d.documentType);
+        if (d.selectedClientId) setSelectedClientId(d.selectedClientId);
+        if (d.clientName) setClientName(d.clientName);
+        if (d.clientEmail) setClientEmail(d.clientEmail);
+        if (d.clientPhone) setClientPhone(d.clientPhone);
+        if (d.clientAddress) setClientAddress(d.clientAddress);
+        if (d.clientWebsite) setClientWebsite(d.clientWebsite);
+        if (d.clientTVA) setClientTVA(d.clientTVA);
+        if (d.paymentStatus) setPaymentStatus(d.paymentStatus);
+        if (d.currency) setCurrency(d.currency);
+        if (d.date) setDate(d.date);
+        if (d.paymentMethod) setPaymentMethod(d.paymentMethod);
+        if (typeof d.note === 'string') setNote(d.note);
+        if (Array.isArray(d.items) && d.items.length > 0) setItems(d.items);
+        if (d.selectedTemplateId) setSelectedTemplateId(d.selectedTemplateId);
+        if (typeof d.isCreditSale === 'boolean') setIsCreditSale(d.isCreditSale);
+        if (d.creditDueDate) setCreditDueDate(d.creditDueDate);
+        if (typeof d.isSubscription === 'boolean') setIsSubscription(d.isSubscription);
+        if (d.subscriptionFrequency) setSubscriptionFrequency(d.subscriptionFrequency);
+        if (d.serviceName) setServiceName(d.serviceName);
+        if (d.renewalDate) setRenewalDate(d.renewalDate);
+      }
+    } catch {
+      /* brouillon illisible : on l'ignore */
+    }
+    // Le chargement doit terminer avant que l'effet de sauvegarde puisse écrire.
+    setDraftLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          documentType, selectedClientId, clientName, clientEmail, clientPhone,
+          clientAddress, clientWebsite, clientTVA, paymentStatus, currency, date,
+          paymentMethod, note, items, selectedTemplateId, isCreditSale, creditDueDate,
+          isSubscription, subscriptionFrequency, serviceName, renewalDate,
+        }),
+      );
+    } catch {
+      /* quota dépassé : on ignore */
+    }
+  }, [
+    draftLoaded, documentType, selectedClientId, clientName, clientEmail, clientPhone,
+    clientAddress, clientWebsite, clientTVA, paymentStatus, currency, date, paymentMethod,
+    note, items, selectedTemplateId, isCreditSale, creditDueDate, isSubscription,
+    subscriptionFrequency, serviceName, renewalDate,
+  ]);
+
+
   // When a client is selected from the address book
   const handleClientSelect = (client: ClientWithStats | null) => {
     if (client) {
@@ -304,6 +365,7 @@ export default function CreateInvoice() {
         });
       }
 
+      localStorage.removeItem(DRAFT_KEY);
       toast.success('Document enregistré!');
       navigate('/history');
     }
