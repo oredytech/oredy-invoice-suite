@@ -135,7 +135,8 @@ export default function Dashboard() {
           <ArrowUpRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
         </Link>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+      {/* Stats cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-4">
         {[
           { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: primaryCurrency, icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
           { title: 'Impayées', value: `${stats.unpaidInvoices.toLocaleString()}`, suffix: primaryCurrency, icon: AlertCircle, gradient: 'from-amber-500/20 to-amber-500/5', iconBg: 'bg-amber-500/20', iconColor: 'text-amber-600' },
@@ -145,18 +146,15 @@ export default function Dashboard() {
           { title: 'Documents', value: stats.totalDocuments.toString(), icon: FileText, gradient: 'from-purple-500/20 to-purple-500/5', iconBg: 'bg-purple-500/20', iconColor: 'text-purple-600' },
           { title: 'Clients', value: clients.length.toString(), icon: Users, gradient: 'from-pink-500/20 to-pink-500/5', iconBg: 'bg-pink-500/20', iconColor: 'text-pink-600' },
         ].map(stat => (
-          <Card 
-            key={stat.title} 
-            className={`group overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}
-          >
-            <CardContent className="p-4">
-              <div className={`p-2.5 rounded-xl ${stat.iconBg} w-fit mb-3 group-hover:scale-110 transition-transform duration-300`}>
-                <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
+          <Card key={stat.title} className={`group min-w-0 overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 hover:-translate-y-1 bg-gradient-to-br ${stat.gradient}`}>
+            <CardContent className="p-3 sm:p-4">
+              <div className={`p-2 sm:p-2.5 rounded-xl ${stat.iconBg} w-fit mb-2 sm:mb-3 group-hover:scale-110 transition-transform duration-300`}>
+                <stat.icon className={`w-4 h-4 sm:w-5 sm:h-5 ${stat.iconColor}`} />
               </div>
-              <p className="text-xs font-medium text-muted-foreground mb-1">{stat.title}</p>
-              <div className="flex items-baseline gap-1">
-                <span className="text-base sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
-                {stat.suffix && <span className="text-[10px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
+              <p className="text-[10px] sm:text-xs font-medium text-muted-foreground mb-1 truncate">{stat.title}</p>
+              <div className="flex flex-wrap items-baseline gap-x-1">
+                <span className="min-w-0 text-sm sm:text-lg md:text-2xl font-bold text-foreground break-all leading-tight">{stat.value}</span>
+                {stat.suffix && <span className="text-[9px] sm:text-xs md:text-sm text-muted-foreground shrink-0">{stat.suffix}</span>}
               </div>
             </CardContent>
           </Card>
