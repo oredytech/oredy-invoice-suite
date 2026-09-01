@@ -140,14 +140,8 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
-      legalForm,
-      rccm,
-      idNat,
-      taxNumber,
-      vatNumber,
-      shareCapital,
-      bankDetails,
-      legalMentions,
+      sector,
+
       sector,
       primaryCurrency,
     } as any);
