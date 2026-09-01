@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
+import LegalInfoSection from '@/components/settings/LegalInfoSection';
 import { SECTORS } from '@/config/sectors';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CURRENCY_CONFIG, ExtendedCurrency, ExchangeRates } from '@/types/invoice';
@@ -140,8 +141,6 @@ export default function Settings() {
       companyCity,
       companyCountry,
       companyPostalCode,
-      sector,
-
       sector,
       primaryCurrency,
     } as any);
