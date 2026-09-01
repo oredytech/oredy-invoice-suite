@@ -285,8 +285,8 @@ export default function Dashboard() {
             </TabsList>
           </CardHeader>
           <TabsContent value="recent" className="m-0">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between mb-4">
+            <CardContent className="p-4 sm:p-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-4">
                 <h3 className="text-lg font-semibold">Documents récents</h3>
                 <Link to="/history" className="text-primary hover:text-primary/80 text-sm font-medium inline-flex items-center gap-1 group transition-colors">
                   Voir tout 
@@ -348,20 +348,20 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="recurring" className="m-0">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <RecurringInvoiceManager />
             </CardContent>
           </TabsContent>
 
           <TabsContent value="reminders" className="m-0">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <PaymentReminderPanel />
             </CardContent>
           </TabsContent>
 
           <TabsContent value="currency" className="m-0">
-            <CardContent className="p-6">
-              <div className="grid gap-6 md:grid-cols-2">
+            <CardContent className="p-4 sm:p-6">
+              <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
                 <CurrencyConverter />
                 <Card className="bg-gradient-to-br from-muted/30 to-muted/10 border-0 shadow-inner">
                   <CardHeader className="pb-3">
