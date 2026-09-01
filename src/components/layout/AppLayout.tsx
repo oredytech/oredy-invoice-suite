@@ -198,26 +198,34 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
         </div>
 
-        <nav className="flex-1 p-4 space-y-2 overflow-auto">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.path}
-                to={item.path}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                  isActive
-                    ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
-                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
-                }`}
-              >
-                <Icon className="w-5 h-5" />
-                <span className="font-medium">{getLabel(item)}</span>
-              </Link>
-            );
-          })}
+        <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+          {groups.map((group) => (
+            <div key={group.label} className="space-y-1">
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
+                {group.label}
+              </p>
+              {group.items.map((item) => {
+                const isActive = location.pathname === item.path;
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
+                      isActive
+                        ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
+                        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" />
+                    <span className="font-medium text-sm truncate">{getLabel(item)}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
+
 
         <div className="p-4 border-t border-sidebar-border">
           <div className="flex items-center gap-2 mb-2">
