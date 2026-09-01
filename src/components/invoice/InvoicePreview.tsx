@@ -42,23 +42,24 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const shrink = itemCount > 25 ? 0.6 : itemCount > 18 ? 0.7 : itemCount > 12 ? 0.8 : itemCount > 8 ? 0.9 : 1;
   const dateLocale = language === 'en' ? 'en-US' : language === 'es' ? 'es-ES' : 'fr-FR';
 
-  // Legal company information (RCCM, ID Nat, tax numbers...) shown on documents
+  // Legal company information (RCCM, ID Nat, tax numbers...) shown on documents.
+  // Priority: the snapshot stored on the invoice (version used at creation),
+  // otherwise the live company profile.
   const showLegalInfo = (template as any)?.showLegalInfo ?? true;
+  const legalSnapshot = (invoice as any)?.legalSnapshot as LegalSnapshot | null | undefined;
+  const legalValues = (legalSnapshot || companyProfile || null) as LegalSnapshot | null;
+  const legalFields = normalizeLegalFields(
+    legalSnapshot?.fields ?? (companyProfile as any)?.legalFieldsConfig
+  );
   const legalLabels = {
-    fr: { legalForm: 'Forme juridique', rccm: 'RCCM', idNat: 'ID Nat.', tax: 'N° Impôt', vat: 'N° TVA', capital: 'Capital social', bank: 'Coordonnées bancaires' },
-    en: { legalForm: 'Legal form', rccm: 'Trade register', idNat: 'National ID', tax: 'Tax No.', vat: 'VAT No.', capital: 'Share capital', bank: 'Bank details' },
-    es: { legalForm: 'Forma jurídica', rccm: 'Registro mercantil', idNat: 'ID Nacional', tax: 'N° Fiscal', vat: 'N° IVA', capital: 'Capital social', bank: 'Datos bancarios' },
-  }[language] || { legalForm: 'Forme juridique', rccm: 'RCCM', idNat: 'ID Nat.', tax: 'N° Impôt', vat: 'N° TVA', capital: 'Capital social', bank: 'Coordonnées bancaires' };
-  const legalParts = showLegalInfo
-    ? [
-        companyProfile?.legalForm ? `${legalLabels.legalForm}: ${companyProfile.legalForm}` : null,
-        companyProfile?.rccm ? `${legalLabels.rccm}: ${companyProfile.rccm}` : null,
-        companyProfile?.idNat ? `${legalLabels.idNat}: ${companyProfile.idNat}` : null,
-        companyProfile?.taxNumber ? `${legalLabels.tax}: ${companyProfile.taxNumber}` : null,
-        companyProfile?.vatNumber ? `${legalLabels.vat}: ${companyProfile.vatNumber}` : null,
-        companyProfile?.shareCapital ? `${legalLabels.capital}: ${companyProfile.shareCapital}` : null,
-      ].filter(Boolean) as string[]
-    : [];
+    bank: LEGAL_FIELD_LABELS.bankDetails[language] || LEGAL_FIELD_LABELS.bankDetails.fr,
+  };
+  const legalParts = showLegalInfo ? buildLegalParts(legalValues, legalFields, language) : [];
+  const showBankDetails =
+    showLegalInfo && isLegalFieldEnabled(legalFields, 'bankDetails') && !!legalValues?.bankDetails;
+  const showLegalMentions =
+    showLegalInfo && isLegalFieldEnabled(legalFields, 'legalMentions') && !!legalValues?.legalMentions;
+
 
   const formattedDate = (invoice.date ? new Date(invoice.date) : new Date())
     .toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }).toUpperCase();
