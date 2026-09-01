@@ -13,10 +13,18 @@ export type PaymentStatus = 'paid' | 'unpaid' | 'partial' | 'cancelled';
 export type Currency = 'USD' | 'CDF';
  
  // Extended currencies for multi-currency support
- export type ExtendedCurrency = 'USD' | 'CDF' | 'EUR' | 'GBP' | 'XAF' | 'XOF';
+// Extended currencies for multi-currency support (international + all African currencies)
+export type ExtendedCurrency =
+  | 'USD' | 'EUR' | 'GBP'
+  | 'DZD' | 'AOA' | 'XOF' | 'XAF' | 'BWP' | 'BIF' | 'CVE' | 'KMF' | 'CDF' | 'DJF'
+  | 'EGP' | 'ERN' | 'ETB' | 'GMD' | 'GHS' | 'GNF' | 'KES' | 'LSL' | 'LRD' | 'LYD'
+  | 'MGA' | 'MWK' | 'MRU' | 'MUR' | 'MAD' | 'MZN' | 'NAD' | 'NGN' | 'RWF' | 'STN'
+  | 'SCR' | 'SLE' | 'SOS' | 'ZAR' | 'SSP' | 'SDG' | 'SZL' | 'TZS' | 'TND' | 'UGX'
+  | 'ZMW' | 'ZWL';
  
  // Supported languages
- export type Language = 'fr' | 'en' | 'es';
+export type Language = 'fr' | 'en' | 'es' | 'sw';
+
  
  // Recurrence frequency
  export type RecurrenceFrequency = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
@@ -123,14 +131,8 @@ export interface Invoice {
    createdAt: string;
  }
  
- export interface ExchangeRates {
-   USD: number;
-   EUR: number;
-   GBP: number;
-   CDF: number;
-   XAF: number;
-   XOF: number;
- }
+ export type ExchangeRates = Record<ExtendedCurrency, number>;
+
  
 export const DOCUMENT_TYPE_LABELS: Record<DocumentType, { fr: string; en: string; es: string }> = {
   facture: { fr: 'Facture', en: 'Invoice', es: 'Factura' },
