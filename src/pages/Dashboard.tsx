@@ -233,7 +233,7 @@ export default function Dashboard() {
       </div>
 
       {/* Monthly goal + Activity log */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         <MonthlyGoalCard
           currentRevenue={Math.round(stats.monthlyRevenue)}
           currentProfit={Math.round(netProfit)}
