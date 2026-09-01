@@ -11,6 +11,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
+import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
 import CreateInvoice from "@/pages/CreateInvoice";
 import EditInvoice from "@/pages/EditInvoice";
