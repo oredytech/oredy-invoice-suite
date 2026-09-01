@@ -9,34 +9,65 @@ import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
 
-const allNavItems = [
-  { path: '/', label: 'Tableau de bord', icon: LayoutDashboard },
-  { path: '/create', label: 'Créer un document', icon: FilePlus },
-  { path: '/clients', label: 'Clients', icon: Users },
-  { path: '/subscriptions', label: 'Abonnements', icon: RefreshCw },
-  { path: '/stock', label: 'Stocks', icon: Package },
-  { path: '/debts', label: 'Dettes', icon: CreditCard },
-  { path: '/contracts', label: 'Contrats', icon: FileSignature },
-  { path: '/contract-templates', label: 'Modèles de contrats', icon: FileCode },
-  { path: '/expenses', label: 'Dépenses & Bénéfices', icon: Receipt },
-  { path: '/reports', label: 'Rapports', icon: BarChart3 },
-  { path: '/history', label: 'Historique', icon: History },
-  { path: '/templates', label: 'Mes modèles', icon: Palette },
-  // School-specific items
-  { path: '/school', label: 'Année scolaire', icon: School },
-  { path: '/school/students', label: 'Élèves', icon: GraduationCap },
-  { path: '/school/classes', label: 'Classes', icon: Users },
-  { path: '/school/enrollment', label: 'Inscriptions', icon: ClipboardCheck },
-  { path: '/school/subjects', label: 'Matières', icon: BookOpen },
-  { path: '/school/teachers', label: 'Enseignants', icon: UsersRound },
-  { path: '/school/grades', label: 'Notes & Bulletins', icon: ClipboardList },
-  { path: '/school/fees', label: 'Frais scolaires', icon: DollarSign },
-  { path: '/school/announcements', label: 'Annonces', icon: Megaphone },
-  // Common items
-  { path: '/settings', label: 'Paramètres', icon: Settings },
-  { path: '/team', label: 'Équipe', icon: UsersRound },
-  { path: '/trash', label: 'Corbeille', icon: Trash2 },
+const navGroups = [
+  {
+    label: 'Général',
+    items: [
+      { path: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+      { path: '/create', label: 'Créer un document', icon: FilePlus },
+      { path: '/history', label: 'Historique', icon: History },
+      { path: '/templates', label: 'Mes modèles', icon: Palette },
+    ],
+  },
+  {
+    label: 'Commercial',
+    items: [
+      { path: '/clients', label: 'Clients', icon: Users },
+      { path: '/subscriptions', label: 'Abonnements', icon: RefreshCw },
+      { path: '/stock', label: 'Stocks', icon: Package },
+    ],
+  },
+  {
+    label: 'Finances',
+    items: [
+      { path: '/debts', label: 'Dettes', icon: CreditCard },
+      { path: '/expenses', label: 'Dépenses & Bénéfices', icon: Receipt },
+      { path: '/reports', label: 'Rapports', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Contrats',
+    items: [
+      { path: '/contracts', label: 'Contrats', icon: FileSignature },
+      { path: '/contract-templates', label: 'Modèles de contrats', icon: FileCode },
+    ],
+  },
+  {
+    label: 'École',
+    items: [
+      { path: '/school', label: 'Année scolaire', icon: School },
+      { path: '/school/students', label: 'Élèves', icon: GraduationCap },
+      { path: '/school/classes', label: 'Classes', icon: Users },
+      { path: '/school/enrollment', label: 'Inscriptions', icon: ClipboardCheck },
+      { path: '/school/subjects', label: 'Matières', icon: BookOpen },
+      { path: '/school/teachers', label: 'Enseignants', icon: UsersRound },
+      { path: '/school/grades', label: 'Notes & Bulletins', icon: ClipboardList },
+      { path: '/school/fees', label: 'Frais scolaires', icon: DollarSign },
+      { path: '/school/announcements', label: 'Annonces', icon: Megaphone },
+    ],
+  },
+  {
+    label: 'Administration',
+    items: [
+      { path: '/settings', label: 'Paramètres', icon: Settings },
+      { path: '/team', label: 'Équipe', icon: UsersRound },
+      { path: '/trash', label: 'Corbeille', icon: Trash2 },
+    ],
+  },
 ];
+
+type NavItem = { path: string; label: string; icon: typeof LayoutDashboard };
+
 
 interface AppLayoutProps {
   children: React.ReactNode;
