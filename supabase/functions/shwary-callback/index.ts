@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
         }
       }
       if (pr?.invoice_id) {
-        await admin.from('invoices').update({ status: 'paid' }).eq('id', pr.invoice_id);
+        await admin.from('invoices').update({ payment_status: 'paid' }).eq('id', pr.invoice_id);
       }
 
       // Fire-and-forget: send invoice email to client via Resend, if enabled
