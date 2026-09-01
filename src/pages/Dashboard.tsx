@@ -92,35 +92,28 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 md:space-y-8 animate-fade-in">
-      {/* Status Bar with gradient */}
+    <div className="space-y-5 md:space-y-8 animate-fade-in">
+      {/* Status bar */}
       <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-r from-primary/5 via-secondary/5 to-accent/5">
-        <CardContent className="p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <LanguageSelector compact />
               {isOnline ? (
                 <Badge className="gap-1.5 bg-gradient-to-r from-primary to-secondary text-white border-0 shadow-md">
-                  <Wifi className="w-3 h-3" />
-                  En ligne
+                  <Wifi className="w-3 h-3" /> En ligne
                 </Badge>
               ) : (
                 <Badge variant="secondary" className="gap-1.5 shadow-sm">
-                  <WifiOff className="w-3 h-3" />
-                  Hors ligne
+                  <WifiOff className="w-3 h-3" /> Hors ligne
                 </Badge>
               )}
-              <span className="text-sm text-muted-foreground hidden sm:inline">
+              <span className="text-xs sm:text-sm text-muted-foreground hidden md:inline">
                 {isOnline ? 'Synchronisé avec le cloud' : 'Mode hors ligne - données locales'}
               </span>
             </div>
             {isOnline && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={syncData}
-                disabled={isSyncing}
-                className="gap-1.5 hover:bg-primary/10 hover:text-primary hover:border-primary transition-all duration-300"
-              >
+              <Button variant="outline" size="sm" onClick={syncData} disabled={isSyncing} className="w-full sm:w-auto gap-1.5 hover:bg-primary/10 hover:text-primary hover:border-primary transition-all duration-300">
                 <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
                 {isSyncing ? 'Sync...' : 'Synchroniser'}
               </Button>
@@ -129,25 +122,19 @@ export default function Dashboard() {
         </CardContent>
       </Card>
 
-      {/* Header with animated gradient text */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
+      {/* Page heading */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Tableau de bord</h1>
-          <p className="text-muted-foreground mt-1 text-sm md:text-base">
+          <p className="text-muted-foreground mt-1 text-sm md:text-base truncate">
             Bienvenue sur <span className="facelect-gradient-text font-semibold">FACELECT</span> - Facture Électronique
           </p>
         </div>
-        <Link 
-          to="/create" 
-          className="group inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5"
-        >
-          <FileText className="w-4 h-4" /> 
-          Nouvelle facture
+        <Link to="/create" className="group inline-flex w-full sm:w-auto items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-0.5">
+          <FileText className="w-4 h-4" /> Nouvelle facture
           <ArrowUpRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
         </Link>
       </div>
-
-      {/* Stats Cards with hover effects */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
         {[
           { title: 'Total Facturé', value: `${stats.totalInvoiced.toLocaleString()}`, suffix: primaryCurrency, icon: DollarSign, gradient: 'from-primary/20 to-primary/5', iconBg: 'bg-primary/20', iconColor: 'text-primary' },
