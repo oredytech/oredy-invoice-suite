@@ -11,6 +11,7 @@ import {
   bulkSaveInvoices,
 } from '@/lib/offlineDatabase';
 import { logActivity } from '@/lib/activityLog';
+import { buildLegalSnapshot, normalizeLegalFields, ALL_LEGAL_FIELDS } from '@/lib/legalInfo';
 
 export const useOfflineInvoices = () => {
   const { user, isOnline } = useOfflineAuth();
@@ -53,6 +54,8 @@ export const useOfflineInvoices = () => {
             paymentMethod: inv.payment_method || '',
             note: inv.note || '',
             total: Number(inv.total),
+            legalSnapshot: (inv as any).legal_snapshot || null,
+            legalHistoryId: (inv as any).legal_history_id || null,
             createdAt: inv.created_at,
             updatedAt: inv.updated_at,
             items: (items || []).map((item) => ({
@@ -123,8 +126,52 @@ export const useOfflineInvoices = () => {
       return null;
     }
 
+    // Capture the legal information version used for this document
+    let legalSnapshot: any = (invoice as any).legalSnapshot ?? null;
+    let legalHistoryId: string | null = (invoice as any).legalHistoryId ?? null;
+    if (!legalSnapshot && isOnline && !user.isOffline) {
+      try {
+        const { data: prof } = await supabase
+          .from('profiles')
+          .select('legal_form, rccm, id_nat, tax_number, vat_number, share_capital, bank_details, legal_mentions, legal_fields_config')
+          .eq('user_id', user.id)
+          .maybeSingle();
+        if (prof) {
+          const p: any = prof;
+          legalSnapshot = buildLegalSnapshot(
+            {
+              legalForm: p.legal_form,
+              rccm: p.rccm,
+              idNat: p.id_nat,
+              taxNumber: p.tax_number,
+              vatNumber: p.vat_number,
+              shareCapital: p.share_capital,
+              bankDetails: p.bank_details,
+              legalMentions: p.legal_mentions,
+            },
+            normalizeLegalFields(p.legal_fields_config)
+          );
+          const hasValue = ALL_LEGAL_FIELDS.some((k) => (legalSnapshot as any)[k]);
+          if (!hasValue) legalSnapshot = null;
+        }
+        if (legalSnapshot) {
+          const { data: hist } = await (supabase.from('profile_legal_history' as any) as any)
+            .select('id')
+            .eq('user_id', user.id)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          legalHistoryId = hist?.id ?? null;
+        }
+      } catch (e) {
+        console.log('Legal snapshot unavailable', e);
+      }
+    }
+
     const newInvoice: Invoice = {
       ...invoice,
+      legalSnapshot,
+      legalHistoryId,
       id: crypto.randomUUID(),
       userId: user.id,
       createdAt: new Date().toISOString(),
@@ -156,7 +203,9 @@ export const useOfflineInvoices = () => {
               payment_method: invoice.paymentMethod,
               note: invoice.note,
               total: invoice.total,
-            })
+              legal_snapshot: legalSnapshot,
+              legal_history_id: legalHistoryId,
+            } as any)
             .select()
             .single();
 
