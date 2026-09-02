@@ -187,16 +187,75 @@ export const INVOICE_TRANSLATIONS = {
     deliveredBy: 'Entregado por', receivedBy: 'Recibido por', orderReference: 'Referencia de pedido', returnReason: 'Motivo de devolución',
     creditSale: 'Venta a crédito',
   },
+  sw: {
+    invoice: 'Ankara', proforma: 'Ankara ya Awali', receipt: 'Risiti', quote: 'Nukuu ya Bei',
+    purchaseOrder: 'Oda ya Ununuzi', deliveryNote: 'Hati ya Uwasilishaji', creditNote: 'Hati ya Mkopo', returnNote: 'Hati ya Kurudisha',
+    date: 'Tarehe', dueDate: 'Tarehe ya Malipo', validUntil: 'Inafaa hadi', client: 'Mteja',
+    description: 'Maelezo', quantity: 'Kiasi', unitPrice: 'Bei ya kipimo', total: 'Jumla',
+    subtotal: 'Jumla ndogo', paid: 'Imelipwa', unpaid: 'Haijalipwa', partial: 'Kwa sehemu', cancelled: 'Imeghairiwa',
+    paymentMethod: 'Njia ya malipo', notes: 'Maelezo', thankYou: 'Asante kwa kuaminiana nasi!',
+    deliveredBy: 'Imewasilishwa na', receivedBy: 'Imepokelewa na', orderReference: 'Kumbukumbu ya oda', returnReason: 'Sababu ya kurudisha',
+    creditSale: 'Mauzo ya mkopo',
+  },
 } as const;
- 
- export const CURRENCY_CONFIG: Record<ExtendedCurrency, { symbol: string; name: string; locale: string }> = {
-   USD: { symbol: '$', name: 'Dollar américain', locale: 'en-US' },
-   EUR: { symbol: '€', name: 'Euro', locale: 'fr-FR' },
-   GBP: { symbol: '£', name: 'Livre sterling', locale: 'en-GB' },
-   CDF: { symbol: 'FC', name: 'Franc congolais', locale: 'fr-CD' },
-   XAF: { symbol: 'FCFA', name: 'Franc CFA (CEMAC)', locale: 'fr-CM' },
-   XOF: { symbol: 'FCFA', name: 'Franc CFA (UEMOA)', locale: 'fr-SN' },
- };
+
+// Currencies without decimal subdivisions (long integer amounts)
+export const ZERO_DECIMAL_CURRENCIES: ExtendedCurrency[] = [
+  'CDF', 'XAF', 'XOF', 'BIF', 'KMF', 'DJF', 'GNF', 'RWF', 'UGX', 'MGA', 'TZS', 'SOS', 'STN',
+];
+
+export const isZeroDecimalCurrency = (c: ExtendedCurrency) => ZERO_DECIMAL_CURRENCIES.includes(c);
+
+export const CURRENCY_CONFIG: Record<ExtendedCurrency, { symbol: string; name: string; locale: string }> = {
+  USD: { symbol: '$', name: 'Dollar américain', locale: 'en-US' },
+  EUR: { symbol: '€', name: 'Euro', locale: 'fr-FR' },
+  GBP: { symbol: '£', name: 'Livre sterling', locale: 'en-GB' },
+  DZD: { symbol: 'DA', name: 'Dinar algérien', locale: 'fr-DZ' },
+  AOA: { symbol: 'Kz', name: 'Kwanza angolais', locale: 'pt-AO' },
+  XOF: { symbol: 'FCFA', name: 'Franc CFA (UEMOA)', locale: 'fr-SN' },
+  XAF: { symbol: 'FCFA', name: 'Franc CFA (CEMAC)', locale: 'fr-CM' },
+  BWP: { symbol: 'P', name: 'Pula botswanais', locale: 'en-BW' },
+  BIF: { symbol: 'FBu', name: 'Franc burundais', locale: 'fr-BI' },
+  CVE: { symbol: '$', name: 'Escudo cap-verdien', locale: 'pt-CV' },
+  KMF: { symbol: 'CF', name: 'Franc comorien', locale: 'fr-KM' },
+  CDF: { symbol: 'FC', name: 'Franc congolais', locale: 'fr-CD' },
+  DJF: { symbol: 'Fdj', name: 'Franc djiboutien', locale: 'fr-DJ' },
+  EGP: { symbol: 'E£', name: 'Livre égyptienne', locale: 'ar-EG' },
+  ERN: { symbol: 'Nfk', name: 'Nakfa érythréen', locale: 'en-ER' },
+  ETB: { symbol: 'Br', name: 'Birr éthiopien', locale: 'am-ET' },
+  GMD: { symbol: 'D', name: 'Dalasi gambien', locale: 'en-GM' },
+  GHS: { symbol: '₵', name: 'Cedi ghanéen', locale: 'en-GH' },
+  GNF: { symbol: 'FG', name: 'Franc guinéen', locale: 'fr-GN' },
+  KES: { symbol: 'KSh', name: 'Shilling kényan', locale: 'en-KE' },
+  LSL: { symbol: 'L', name: 'Loti lesothan', locale: 'en-LS' },
+  LRD: { symbol: '$', name: 'Dollar libérien', locale: 'en-LR' },
+  LYD: { symbol: 'LD', name: 'Dinar libyen', locale: 'ar-LY' },
+  MGA: { symbol: 'Ar', name: 'Ariary malgache', locale: 'fr-MG' },
+  MWK: { symbol: 'MK', name: 'Kwacha malawien', locale: 'en-MW' },
+  MRU: { symbol: 'UM', name: 'Ouguiya mauritanien', locale: 'ar-MR' },
+  MUR: { symbol: '₨', name: 'Roupie mauricienne', locale: 'en-MU' },
+  MAD: { symbol: 'DH', name: 'Dirham marocain', locale: 'fr-MA' },
+  MZN: { symbol: 'MT', name: 'Metical mozambicain', locale: 'pt-MZ' },
+  NAD: { symbol: '$', name: 'Dollar namibien', locale: 'en-NA' },
+  NGN: { symbol: '₦', name: 'Naira nigérian', locale: 'en-NG' },
+  RWF: { symbol: 'FRw', name: 'Franc rwandais', locale: 'fr-RW' },
+  STN: { symbol: 'Db', name: 'Dobra santoméen', locale: 'pt-ST' },
+  SCR: { symbol: '₨', name: 'Roupie seychelloise', locale: 'fr-SC' },
+  SLE: { symbol: 'Le', name: 'Leone sierra-léonais', locale: 'en-SL' },
+  SOS: { symbol: 'Sh', name: 'Shilling somalien', locale: 'so-SO' },
+  ZAR: { symbol: 'R', name: 'Rand sud-africain', locale: 'en-ZA' },
+  SSP: { symbol: '£', name: 'Livre sud-soudanaise', locale: 'en-SS' },
+  SDG: { symbol: 'ج.س', name: 'Livre soudanaise', locale: 'ar-SD' },
+  SZL: { symbol: 'L', name: 'Lilangeni swazi', locale: 'en-SZ' },
+  TZS: { symbol: 'TSh', name: 'Shilling tanzanien', locale: 'sw-TZ' },
+  TND: { symbol: 'DT', name: 'Dinar tunisien', locale: 'fr-TN' },
+  UGX: { symbol: 'USh', name: 'Shilling ougandais', locale: 'en-UG' },
+  ZMW: { symbol: 'ZK', name: 'Kwacha zambien', locale: 'en-ZM' },
+  ZWL: { symbol: 'Z$', name: 'Dollar zimbabwéen', locale: 'en-ZW' },
+};
+
+export const ALL_CURRENCIES = Object.keys(CURRENCY_CONFIG) as ExtendedCurrency[];
+
 
 // Curve style options
 export type CurveStyle = 'wave' | 'arc' | 'zigzag' | 'double-wave' | 'corner-circles' | 'diagonal' | 'none';
