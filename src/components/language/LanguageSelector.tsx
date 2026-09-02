@@ -14,6 +14,7 @@
    fr: { name: 'Français', flag: '🇫🇷' },
    en: { name: 'English', flag: '🇬🇧' },
    es: { name: 'Español', flag: '🇪🇸' },
+   sw: { name: 'Kiswahili', flag: '🇹🇿' },
  };
  
  interface LanguageSelectorProps {
