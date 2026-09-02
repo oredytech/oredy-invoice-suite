@@ -201,8 +201,8 @@ export const INVOICE_TRANSLATIONS = {
 
 // Currencies without decimal subdivisions (long integer amounts)
 export const ZERO_DECIMAL_CURRENCIES: ExtendedCurrency[] = [
-  'CDF', 'XAF', 'XOF', 'BIF', 'KMF', 'DJF', 'GNF', 'RWF', 'UGX', 'MGA', 'VUV' as ExtendedCurrency,
-].filter(Boolean) as ExtendedCurrency[];
+  'CDF', 'XAF', 'XOF', 'BIF', 'KMF', 'DJF', 'GNF', 'RWF', 'UGX', 'MGA', 'TZS', 'SOS', 'STN',
+];
 
 export const isZeroDecimalCurrency = (c: ExtendedCurrency) => ZERO_DECIMAL_CURRENCIES.includes(c);
 
