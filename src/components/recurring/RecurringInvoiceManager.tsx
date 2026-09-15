@@ -12,7 +12,7 @@
  import { toast } from 'sonner';
  import { useRecurringInvoices } from '@/hooks/useRecurringInvoices';
  import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
- import { RecurringInvoice, RecurrenceFrequency, Currency, InvoiceItem } from '@/types/invoice';
+ import { RecurringInvoice, RecurrenceFrequency, Currency, InvoiceItem, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
  import { Button } from '@/components/ui/button';
  import { Input } from '@/components/ui/input';
  import { Label } from '@/components/ui/label';
