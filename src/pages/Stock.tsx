@@ -1,3 +1,4 @@
+import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState } from 'react';
 import {
   Package, Plus, Trash2, Edit, AlertTriangle, Search,
@@ -385,8 +386,9 @@ export default function Stock() {
                 <Select value={currency} onValueChange={setCurrency}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="CDF">CDF</SelectItem>
+                    {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                   </SelectContent>
                 </Select>
               </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useClients } from '@/hooks/useClients';
 import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
-import { RecurrenceFrequency } from '@/types/invoice';
+import { RecurrenceFrequency, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -257,8 +257,9 @@ export default function ClientsManager() {
                           <Select value={subCurrency} onValueChange={setSubCurrency}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="USD">USD ($)</SelectItem>
-                              <SelectItem value="CDF">CDF (Fc)</SelectItem>
+                              {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                             </SelectContent>
                           </Select>
                         </div>

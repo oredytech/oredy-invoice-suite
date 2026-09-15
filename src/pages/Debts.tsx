@@ -9,7 +9,7 @@ import { useClients } from '@/hooks/useClients';
 import { useProducts } from '@/hooks/useProducts';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
-import { ExtendedCurrency, CURRENCY_CONFIG } from '@/types/invoice';
+import { ExtendedCurrency, CURRENCY_CONFIG, ALL_CURRENCIES } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -503,8 +503,9 @@ export default function Debts() {
                 <Select value={currency} onValueChange={setCurrency}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="CDF">CDF</SelectItem>
+                    {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                   </SelectContent>
                 </Select>
               </div>

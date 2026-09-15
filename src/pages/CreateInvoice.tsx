@@ -20,7 +20,7 @@ import { useSubscriptions, calculateDueDate } from '@/hooks/useSubscriptions';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useStockMovements } from '@/hooks/useStockMovements';
 import { useDebts } from '@/hooks/useDebts';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency } from '@/types/invoice';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, RecurrenceFrequency, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { ClientWithStats } from '@/types/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -592,9 +592,10 @@ export default function CreateInvoice() {
                 <SelectTrigger className="input-oredy">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="USD">USD ($)</SelectItem>
-                  <SelectItem value="CDF">CDF (Fc)</SelectItem>
+                <SelectContent className="max-h-72">
+                  {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

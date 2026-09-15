@@ -40,14 +40,14 @@ export const DEFAULT_LEGAL_FIELDS: LegalFieldConfig[] = ALL_LEGAL_FIELDS.map((ke
 export const REQUIRED_LEGAL_FIELDS: LegalFieldKey[] = ['legalForm', 'rccm', 'idNat', 'taxNumber'];
 
 export const LEGAL_FIELD_LABELS: Record<LegalFieldKey, Record<Language, string>> = {
-  legalForm: { fr: 'Forme juridique', en: 'Legal form', es: 'Forma jurídica' },
-  rccm: { fr: 'RCCM', en: 'Trade register', es: 'Registro mercantil' },
-  idNat: { fr: 'ID Nat.', en: 'National ID', es: 'ID Nacional' },
-  taxNumber: { fr: 'N° Impôt', en: 'Tax No.', es: 'N° Fiscal' },
-  vatNumber: { fr: 'N° TVA', en: 'VAT No.', es: 'N° IVA' },
-  shareCapital: { fr: 'Capital social', en: 'Share capital', es: 'Capital social' },
-  bankDetails: { fr: 'Coordonnées bancaires', en: 'Bank details', es: 'Datos bancarios' },
-  legalMentions: { fr: 'Mentions légales', en: 'Legal notice', es: 'Aviso legal' },
+  legalForm: { fr: 'Forme juridique', en: 'Legal form', es: 'Forma jurídica', sw: 'Aina ya kisheria' },
+  rccm: { fr: 'RCCM', en: 'Trade register', es: 'Registro mercantil', sw: 'Usajili wa biashara' },
+  idNat: { fr: 'ID Nat.', en: 'National ID', es: 'ID Nacional', sw: 'Kitambulisho cha kitaifa' },
+  taxNumber: { fr: 'N° Impôt', en: 'Tax No.', es: 'N° Fiscal', sw: 'Namba ya kodi' },
+  vatNumber: { fr: 'N° TVA', en: 'VAT No.', es: 'N° IVA', sw: 'Namba ya VAT' },
+  shareCapital: { fr: 'Capital social', en: 'Share capital', es: 'Capital social', sw: 'Mtaji wa kampuni' },
+  bankDetails: { fr: 'Coordonnées bancaires', en: 'Bank details', es: 'Datos bancarios', sw: 'Taarifa za benki' },
+  legalMentions: { fr: 'Mentions légales', en: 'Legal notice', es: 'Aviso legal', sw: 'Taarifa za kisheria' },
 };
 
 /** Libellés + aides pour l'écran Paramètres */

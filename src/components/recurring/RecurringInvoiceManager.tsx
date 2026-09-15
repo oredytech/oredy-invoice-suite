@@ -12,7 +12,7 @@
  import { toast } from 'sonner';
  import { useRecurringInvoices } from '@/hooks/useRecurringInvoices';
  import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
- import { RecurringInvoice, RecurrenceFrequency, Currency, InvoiceItem } from '@/types/invoice';
+ import { RecurringInvoice, RecurrenceFrequency, Currency, InvoiceItem, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
  import { Button } from '@/components/ui/button';
  import { Input } from '@/components/ui/input';
  import { Label } from '@/components/ui/label';
@@ -334,8 +334,9 @@
                      <SelectValue />
                    </SelectTrigger>
                    <SelectContent>
-                     <SelectItem value="USD">USD</SelectItem>
-                     <SelectItem value="CDF">CDF</SelectItem>
+                     {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                    </SelectContent>
                  </Select>
                </div>

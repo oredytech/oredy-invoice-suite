@@ -1,3 +1,4 @@
+import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -87,7 +88,9 @@ export default function SchoolFeesManager() {
                     <div><Label>Devise</Label>
                       <Select value={feeCurrency} onValueChange={setFeeCurrency}>
                         <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="EUR">EUR</SelectItem><SelectItem value="CDF">CDF</SelectItem></SelectContent>
+                        <SelectContent className="max-h-72">{ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}</SelectContent>
                       </Select>
                     </div>
                   </div>

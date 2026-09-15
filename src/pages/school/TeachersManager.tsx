@@ -1,3 +1,4 @@
+import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -84,7 +85,9 @@ export default function TeachersManager() {
                 <div><Label>Devise</Label>
                   <Select value={form.salary_currency} onValueChange={v => setForm({ ...form, salary_currency: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="EUR">EUR</SelectItem><SelectItem value="CDF">CDF</SelectItem></SelectContent>
+                    <SelectContent className="max-h-72">{ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}</SelectContent>
                   </Select>
                 </div>
                 <div><Label>Date embauche</Label><Input type="date" value={form.hire_date} onChange={e => setForm({ ...form, hire_date: e.target.value })} /></div>
@@ -125,7 +128,9 @@ export default function TeachersManager() {
                           <div><Label>Devise</Label>
                             <Select value={payForm.currency} onValueChange={v => setPayForm({ ...payForm, currency: v })}>
                               <SelectTrigger><SelectValue /></SelectTrigger>
-                              <SelectContent><SelectItem value="USD">USD</SelectItem><SelectItem value="EUR">EUR</SelectItem><SelectItem value="CDF">CDF</SelectItem></SelectContent>
+                              <SelectContent className="max-h-72">{ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}</SelectContent>
                             </Select>
                           </div>
                         </div>

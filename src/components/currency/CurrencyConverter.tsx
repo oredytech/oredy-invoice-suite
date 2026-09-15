@@ -1,7 +1,7 @@
  import { useState } from 'react';
  import { ArrowRightLeft, RefreshCw, Globe } from 'lucide-react';
  import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
- import { ExtendedCurrency, CURRENCY_CONFIG } from '@/types/invoice';
+ import { ExtendedCurrency, CURRENCY_CONFIG, ALL_CURRENCIES, isZeroDecimalCurrency } from '@/types/invoice';
  import { Button } from '@/components/ui/button';
  import { Input } from '@/components/ui/input';
  import { Label } from '@/components/ui/label';
@@ -32,7 +32,7 @@
    const [fromCurrency, setFromCurrency] = useState<ExtendedCurrency>(initialCurrency);
    const [toCurrency, setToCurrency] = useState<ExtendedCurrency>('EUR');
  
-   const currencies: ExtendedCurrency[] = ['USD', 'EUR', 'GBP', 'CDF', 'XAF', 'XOF'];
+   const currencies: ExtendedCurrency[] = ALL_CURRENCIES;
    const convertedAmount = convert(amount, fromCurrency, toCurrency);
    const preview = getConversionPreview(amount, fromCurrency);
  
