@@ -10,7 +10,7 @@ export type DocumentType =
   | 'bon_retour';   // Return Note
 
 export type PaymentStatus = 'paid' | 'unpaid' | 'partial' | 'cancelled';
-export type Currency = 'USD' | 'CDF';
+export type Currency = ExtendedCurrency;
  
  // Extended currencies for multi-currency support
 // Extended currencies for multi-currency support (international + all African currencies)

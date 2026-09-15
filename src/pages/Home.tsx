@@ -186,7 +186,7 @@ export default function Home() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-2">
-              <p className="truncate text-2xl font-bold">{money(unpaidTotal)}</p>
+              <p className="text-lg sm:text-2xl font-bold break-all leading-tight">{money(unpaidTotal)}</p>
               <p className="text-xs text-muted-foreground">
                 {loading ? 'Chargement…' : `${unpaid.length} document(s) en attente de règlement`}
               </p>
@@ -222,7 +222,7 @@ export default function Home() {
               )}
               {nextReminder ? (
                 <>
-                  <p className="text-2xl font-bold">
+                  <p className="text-lg sm:text-2xl font-bold break-all leading-tight">
                     {nextReminder.days <= 0 ? "Aujourd'hui" : `Dans ${nextReminder.days} j`}
                   </p>
                   <p className="text-xs text-muted-foreground">
