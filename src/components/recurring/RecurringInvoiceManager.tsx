@@ -334,8 +334,9 @@
                      <SelectValue />
                    </SelectTrigger>
                    <SelectContent>
-                     <SelectItem value="USD">USD</SelectItem>
-                     <SelectItem value="CDF">CDF</SelectItem>
+                     {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                    </SelectContent>
                  </Select>
                </div>

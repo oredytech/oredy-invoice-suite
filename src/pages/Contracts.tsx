@@ -1,3 +1,4 @@
+import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState, useMemo } from 'react';
 import { Plus, FileText, Edit, Trash2, Send, CheckCircle2, Clock, XCircle, UserPlus, Wand2 } from 'lucide-react';
 import { useContracts } from '@/hooks/useContracts';
@@ -294,12 +295,9 @@ export default function Contracts() {
                 <Select value={currency} onValueChange={setCurrency}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="USD">USD</SelectItem>
-                    <SelectItem value="EUR">EUR</SelectItem>
-                    <SelectItem value="CDF">CDF</SelectItem>
-                    <SelectItem value="XAF">XAF</SelectItem>
-                    <SelectItem value="XOF">XOF</SelectItem>
-                    <SelectItem value="GBP">GBP</SelectItem>
+                    {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                   </SelectContent>
                 </Select>
               </div>

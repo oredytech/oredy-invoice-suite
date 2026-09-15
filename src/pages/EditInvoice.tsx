@@ -16,7 +16,7 @@ import { toast } from 'sonner';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
-import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
+import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -339,9 +339,10 @@ export default function EditInvoice() {
                 <SelectTrigger className="input-oredy">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="USD">USD ($)</SelectItem>
-                  <SelectItem value="CDF">CDF (Fc)</SelectItem>
+                <SelectContent className="max-h-72">
+                  {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

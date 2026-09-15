@@ -8,7 +8,7 @@ import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSub
 import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
-import { RecurrenceFrequency } from '@/types/invoice';
+import { RecurrenceFrequency, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { ClientSelector } from '@/components/invoice/ClientSelector';
 import { ServicesCatalog } from '@/components/subscriptions/ServicesCatalog';
 import { Button } from '@/components/ui/button';
@@ -409,8 +409,9 @@ export default function Subscriptions() {
                 <Select value={currency} onValueChange={setCurrency}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="USD">USD ($)</SelectItem>
-                    <SelectItem value="CDF">CDF (Fc)</SelectItem>
+                    {ALL_CURRENCIES.map((c) => (
+                    <SelectItem key={c} value={c}>{c} — {CURRENCY_CONFIG[c].symbol}</SelectItem>
+                  ))}
                   </SelectContent>
                 </Select>
               </div>
