@@ -83,7 +83,7 @@ export default function Subscriptions() {
       });
     }
 
-    const nextDueDate = calculateDueDate(startDate, frequency);
+    const nextDueDate = dueDate || calculateDueDate(startDate, frequency);
 
     await createSubscription({
       clientName,
