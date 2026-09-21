@@ -66,11 +66,16 @@ Deno.serve(async (req) => {
         (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
       );
 
+      if (diffDays > 7) continue;
+
+      const payLink = await buildPayLink(sub);
+      const paySuffix = payLink ? `\nLien de paiement : ${payLink}` : "";
+
       if (diffDays < 0) {
         reminders.push({
           user_id: sub.user_id,
           title: `⚠️ Abonnement en retard`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "overdue",
           subscription_id: sub.id,
         });
@@ -78,7 +83,7 @@ Deno.serve(async (req) => {
         reminders.push({
           user_id: sub.user_id,
           title: `📅 Échéance aujourd'hui`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "reminder",
           subscription_id: sub.id,
         });
@@ -86,15 +91,15 @@ Deno.serve(async (req) => {
         reminders.push({
           user_id: sub.user_id,
           title: `🔔 Échéance dans ${diffDays} jour(s)`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire le ${dueDate.toLocaleDateString("fr-FR")}. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire le ${dueDate.toLocaleDateString("fr-FR")}. Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "reminder",
           subscription_id: sub.id,
         });
-      } else if (diffDays <= 7) {
+      } else {
         reminders.push({
           user_id: sub.user_id,
           title: `📋 Rappel d'abonnement`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire dans ${diffDays} jours. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire dans ${diffDays} jours. Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "reminder",
           subscription_id: sub.id,
         });
