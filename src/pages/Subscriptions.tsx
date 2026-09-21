@@ -111,6 +111,7 @@ export default function Subscriptions() {
     setAmount(0);
     setCurrency('USD');
     setStartDate(new Date().toISOString().split('T')[0]);
+    setDueDate('');
     setNotes('');
   };
 
