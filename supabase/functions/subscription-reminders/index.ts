@@ -34,6 +34,31 @@ Deno.serve(async (req) => {
       subscription_id: string;
     }[] = [];
 
+    const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://facelect.com";
+
+    // Crée un lien de paiement Mobile Money pour un renouvellement
+    const buildPayLink = async (sub: any): Promise<string> => {
+      try {
+        if (!sub.amount || Number(sub.amount) <= 0) return "";
+        const { data, error } = await supabase
+          .from("payment_requests")
+          .insert({
+            user_id: sub.user_id,
+            amount: sub.amount,
+            currency: sub.currency || "CDF",
+            reference: `ABO-${sub.service_name}`,
+            description: `Renouvellement ${sub.service_name} — ${sub.client_name}`,
+            recipient_name: sub.client_name,
+          })
+          .select("id, public_token")
+          .single();
+        if (error || !data) return "";
+        return `${siteUrl}/pay/${data.public_token || data.id}`;
+      } catch (_e) {
+        return "";
+      }
+    };
+
     for (const sub of subscriptions || []) {
       const dueDate = new Date(sub.next_due_date);
       dueDate.setHours(0, 0, 0, 0);
