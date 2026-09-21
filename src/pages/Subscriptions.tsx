@@ -59,7 +59,13 @@ export default function Subscriptions() {
   const [amount, setAmount] = useState(0);
   const [currency, setCurrency] = useState('USD');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState(calculateDueDate(new Date().toISOString().split('T')[0], 'monthly'));
   const [notes, setNotes] = useState('');
+
+  // Recalcule l'échéance proposée quand le début ou la fréquence change
+  useEffect(() => {
+    setDueDate(calculateDueDate(startDate, frequency));
+  }, [startDate, frequency]);
 
   const companyName = profile?.companyName || 'Notre entreprise';
 
