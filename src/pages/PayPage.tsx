@@ -7,11 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Smartphone, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { getPaymentRequestByToken, initiateShwaryPayment, PaymentRequestRow } from '@/lib/shwary';
+import { getPaymentRequestByToken, initiateShwaryPayment, getPublicMerchantInfo, PaymentRequestRow, PublicMerchantInfo } from '@/lib/shwary';
 
 export default function PayPage() {
   const { token } = useParams<{ token: string }>();
   const [pr, setPr] = useState<PaymentRequestRow | null>(null);
+  const [merchant, setMerchant] = useState<PublicMerchantInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [phone, setPhone] = useState('+243');
   const [submitting, setSubmitting] = useState(false);
@@ -20,6 +21,8 @@ export default function PayPage() {
     if (!token) return;
     const data = await getPaymentRequestByToken(token);
     setPr(data);
+    const info = await getPublicMerchantInfo(token);
+    setMerchant(info);
     setLoading(false);
   };
 
