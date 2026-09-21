@@ -419,10 +419,33 @@ export default function Subscriptions() {
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-muted/50 text-sm">
+            <div className="space-y-2">
+              <Label>Date d'échéance</Label>
+              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <p className="text-xs text-muted-foreground">
+                Calculée automatiquement, modifiable si l'échéance réelle est différente.
+              </p>
+            </div>
+
+            <div className="p-3 rounded-lg bg-muted/50 text-sm space-y-1">
               <p className="text-muted-foreground">
-                📅 Prochaine échéance calculée automatiquement :{' '}
-                <strong>{calculateDueDate(startDate, frequency) ? new Date(calculateDueDate(startDate, frequency)).toLocaleDateString('fr-FR') : '—'}</strong>
+                📅 Échéance :{' '}
+                <strong>{dueDate ? new Date(dueDate).toLocaleDateString('fr-FR') : '—'}</strong>
+              </p>
+              <p className="text-muted-foreground">
+                ⏱️ Durée comptée :{' '}
+                <strong>
+                  {countPeriods(startDate, dueDate, frequency) > 0
+                    ? periodLabel(frequency, countPeriods(startDate, dueDate, frequency))
+                    : '—'}
+                </strong>{' '}
+                (toute période entamée est comptée entièrement)
+              </p>
+              <p className="text-muted-foreground">
+                💰 Total sur la période :{' '}
+                <strong>
+                  {(amount * Math.max(1, countPeriods(startDate, dueDate, frequency))).toLocaleString()} {currency}
+                </strong>
               </p>
             </div>
 
