@@ -162,7 +162,9 @@ export default function PayPage() {
             </div>
           )}
 
-          <p className="text-[11px] text-center text-muted-foreground">Transaction sécurisée via Shwary · FACELECT</p>
+          <p className="text-[11px] text-center text-muted-foreground">
+            Transaction sécurisée · {merchant?.company_name || 'FACELECT'}
+          </p>
         </CardContent>
       </Card>
     </div>
