@@ -46,6 +46,47 @@ export function calculateDueDate(startDate: string, frequency: RecurrenceFrequen
   return date.toISOString().split('T')[0];
 }
 
+/**
+ * Nombre de périodes comptées entre le début et l'échéance.
+ * Toute période entamée est comptée entièrement (ex: 10 sept → 10 oct = 1 mois).
+ */
+export function countPeriods(
+  startDate: string,
+  endDate: string,
+  frequency: RecurrenceFrequency
+): number {
+  if (!startDate || !endDate) return 0;
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end <= start) return 0;
+
+  const days = (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
+  const months =
+    (end.getFullYear() - start.getFullYear()) * 12 +
+    (end.getMonth() - start.getMonth()) +
+    (end.getDate() > start.getDate() ? 1 : 0);
+
+  switch (frequency) {
+    case 'weekly': return Math.max(1, Math.ceil(days / 7));
+    case 'monthly': return Math.max(1, months);
+    case 'quarterly': return Math.max(1, Math.ceil(months / 3));
+    case 'yearly': return Math.max(1, Math.ceil(months / 12));
+    default: return 1;
+  }
+}
+
+/** Libellé de la durée comptée, ex. "1 mois compté". */
+export function periodLabel(frequency: RecurrenceFrequency, count: number): string {
+  const units: Record<RecurrenceFrequency, [string, string]> = {
+    weekly: ['semaine', 'semaines'],
+    monthly: ['mois', 'mois'],
+    quarterly: ['trimestre', 'trimestres'],
+    yearly: ['année', 'années'],
+  };
+  const [one, many] = units[frequency];
+  return `${count} ${count > 1 ? many : one}`;
+}
+
 function mapSub(s: any): Subscription {
   return {
     id: s.id,
