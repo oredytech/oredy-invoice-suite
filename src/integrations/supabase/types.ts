@@ -2031,6 +2031,16 @@ export type Database = {
         Args: { p_contract_id: string; p_token: string }
         Returns: Json
       }
+      get_public_merchant_info: {
+        Args: { p_token: string }
+        Returns: {
+          company_name: string
+          id_nat: string
+          logo_url: string
+          rccm: string
+          tax_number: string
+        }[]
+      }
       get_team_permission: {
         Args: { _feature: string; _owner_id: string; _user_id: string }
         Returns: string

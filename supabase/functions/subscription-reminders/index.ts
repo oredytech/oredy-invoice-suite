@@ -34,6 +34,31 @@ Deno.serve(async (req) => {
       subscription_id: string;
     }[] = [];
 
+    const siteUrl = Deno.env.get("PUBLIC_SITE_URL") || "https://facelect.com";
+
+    // Crée un lien de paiement Mobile Money pour un renouvellement
+    const buildPayLink = async (sub: any): Promise<string> => {
+      try {
+        if (!sub.amount || Number(sub.amount) <= 0) return "";
+        const { data, error } = await supabase
+          .from("payment_requests")
+          .insert({
+            user_id: sub.user_id,
+            amount: sub.amount,
+            currency: sub.currency || "CDF",
+            reference: `ABO-${sub.service_name}`,
+            description: `Renouvellement ${sub.service_name} — ${sub.client_name}`,
+            recipient_name: sub.client_name,
+          })
+          .select("id, public_token")
+          .single();
+        if (error || !data) return "";
+        return `${siteUrl}/pay/${data.public_token || data.id}`;
+      } catch (_e) {
+        return "";
+      }
+    };
+
     for (const sub of subscriptions || []) {
       const dueDate = new Date(sub.next_due_date);
       dueDate.setHours(0, 0, 0, 0);
@@ -41,11 +66,16 @@ Deno.serve(async (req) => {
         (dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
       );
 
+      if (diffDays > 7) continue;
+
+      const payLink = await buildPayLink(sub);
+      const paySuffix = payLink ? `\nLien de paiement : ${payLink}` : "";
+
       if (diffDays < 0) {
         reminders.push({
           user_id: sub.user_id,
           title: `⚠️ Abonnement en retard`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "overdue",
           subscription_id: sub.id,
         });
@@ -53,7 +83,7 @@ Deno.serve(async (req) => {
         reminders.push({
           user_id: sub.user_id,
           title: `📅 Échéance aujourd'hui`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "reminder",
           subscription_id: sub.id,
         });
@@ -61,15 +91,15 @@ Deno.serve(async (req) => {
         reminders.push({
           user_id: sub.user_id,
           title: `🔔 Échéance dans ${diffDays} jour(s)`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire le ${dueDate.toLocaleDateString("fr-FR")}. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire le ${dueDate.toLocaleDateString("fr-FR")}. Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "reminder",
           subscription_id: sub.id,
         });
-      } else if (diffDays <= 7) {
+      } else {
         reminders.push({
           user_id: sub.user_id,
           title: `📋 Rappel d'abonnement`,
-          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire dans ${diffDays} jours. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${sub.service_name}" de ${sub.client_name} expire dans ${diffDays} jours. Montant: ${sub.amount} ${sub.currency}${paySuffix}`,
           type: "reminder",
           subscription_id: sub.id,
         });

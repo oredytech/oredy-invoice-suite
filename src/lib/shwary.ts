@@ -79,6 +79,24 @@ export async function getPaymentRequestByToken(token: string): Promise<PaymentRe
   return data as unknown as PaymentRequestRow;
 }
 
+export interface PublicMerchantInfo {
+  company_name: string | null;
+  rccm: string | null;
+  id_nat: string | null;
+  tax_number: string | null;
+  logo_url: string | null;
+}
+
+export async function getPublicMerchantInfo(token: string): Promise<PublicMerchantInfo | null> {
+  const { data, error } = await (supabase.rpc as any)('get_public_merchant_info', { p_token: token });
+  if (error) {
+    console.error('getPublicMerchantInfo error', error);
+    return null;
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  return (row as PublicMerchantInfo) || null;
+}
+
 export async function initiateShwaryPayment(paymentId: string, clientPhoneNumber: string, sandbox = false) {
   const { data, error } = await supabase.functions.invoke('shwary-initiate', {
     body: { paymentId, clientPhoneNumber, sandbox },

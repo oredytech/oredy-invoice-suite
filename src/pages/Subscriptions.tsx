@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   RefreshCw, Plus, Trash2, Play, Pause, Mail, Eye, Users,
   CalendarClock, ChevronDown, ChevronUp, Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
+import { useSubscriptions, calculateDueDate, countPeriods, periodLabel, Subscription } from '@/hooks/useSubscriptions';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
@@ -42,6 +44,7 @@ export default function Subscriptions() {
   const { services: catalogServices, createService } = useSubscriptionServices();
   const { clients } = useClients();
   const { profile } = useOfflineProfile();
+  const { user, isOnline } = useOfflineAuth();
 
   const [showDialog, setShowDialog] = useState(false);
   const [expandedService, setExpandedService] = useState<string | null>(null);
@@ -57,7 +60,13 @@ export default function Subscriptions() {
   const [amount, setAmount] = useState(0);
   const [currency, setCurrency] = useState('USD');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState(calculateDueDate(new Date().toISOString().split('T')[0], 'monthly'));
   const [notes, setNotes] = useState('');
+
+  // Recalcule l'échéance proposée quand le début ou la fréquence change
+  useEffect(() => {
+    setDueDate(calculateDueDate(startDate, frequency));
+  }, [startDate, frequency]);
 
   const companyName = profile?.companyName || 'Notre entreprise';
 
@@ -81,7 +90,7 @@ export default function Subscriptions() {
       });
     }
 
-    const nextDueDate = calculateDueDate(startDate, frequency);
+    const nextDueDate = dueDate || calculateDueDate(startDate, frequency);
 
     await createSubscription({
       clientName,
@@ -109,14 +118,29 @@ export default function Subscriptions() {
     setAmount(0);
     setCurrency('USD');
     setStartDate(new Date().toISOString().split('T')[0]);
+    setDueDate('');
     setNotes('');
   };
 
-  const openEmailDialog = (sub: Subscription) => {
+  const openEmailDialog = async (sub: Subscription) => {
     setEmailTarget(sub);
     const freqLabel = FREQ_LABELS[sub.frequency].toLowerCase();
+
+    let payLink = '';
+    if (user?.id && isOnline && !user.isOffline && sub.amount > 0) {
+      const pr = await createPaymentRequest({
+        userId: user.id,
+        amount: sub.amount,
+        currency: sub.currency,
+        reference: `ABO-${sub.serviceName}`,
+        description: `Renouvellement ${freqLabel} — ${sub.serviceName}`,
+        recipientName: companyName,
+      });
+      if (pr) payLink = buildPaymentUrl(pr.public_token || pr.id);
+    }
+
     setEmailMessage(
-      `Cher client de "${companyName}",\n\nVotre abonnement ${freqLabel} "${sub.serviceName}" arrive à sa fin en date du ${new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}.\n\nPensez à renouveler pour éviter la coupure et la suspension de votre service.\n\nCliquez sur le lien suivant pour renouveler :\n[Lien de paiement]\n\nMerci de nous faire confiance.\n\n${companyName}`
+      `Cher client de "${companyName}",\n\nVotre abonnement ${freqLabel} "${sub.serviceName}" arrive à sa fin en date du ${new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}.\n\nMontant à régler : ${sub.amount.toLocaleString()} ${sub.currency}\n\nPensez à renouveler pour éviter la coupure et la suspension de votre service.\n\nCliquez sur le lien suivant pour payer votre renouvellement :\n${payLink || '(lien de paiement indisponible — reconnectez-vous à Internet)'}\n\nMerci de nous faire confiance.\n\n${companyName}`
     );
     setShowEmailDialog(true);
   };
@@ -417,10 +441,33 @@ export default function Subscriptions() {
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-muted/50 text-sm">
+            <div className="space-y-2">
+              <Label>Date d'échéance</Label>
+              <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <p className="text-xs text-muted-foreground">
+                Calculée automatiquement, modifiable si l'échéance réelle est différente.
+              </p>
+            </div>
+
+            <div className="p-3 rounded-lg bg-muted/50 text-sm space-y-1">
               <p className="text-muted-foreground">
-                📅 Prochaine échéance calculée automatiquement :{' '}
-                <strong>{calculateDueDate(startDate, frequency) ? new Date(calculateDueDate(startDate, frequency)).toLocaleDateString('fr-FR') : '—'}</strong>
+                📅 Échéance :{' '}
+                <strong>{dueDate ? new Date(dueDate).toLocaleDateString('fr-FR') : '—'}</strong>
+              </p>
+              <p className="text-muted-foreground">
+                ⏱️ Durée comptée :{' '}
+                <strong>
+                  {countPeriods(startDate, dueDate, frequency) > 0
+                    ? periodLabel(frequency, countPeriods(startDate, dueDate, frequency))
+                    : '—'}
+                </strong>{' '}
+                (toute période entamée est comptée entièrement)
+              </p>
+              <p className="text-muted-foreground">
+                💰 Total sur la période :{' '}
+                <strong>
+                  {(amount * Math.max(1, countPeriods(startDate, dueDate, frequency))).toLocaleString()} {currency}
+                </strong>
               </p>
             </div>
 

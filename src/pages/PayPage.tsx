@@ -7,11 +7,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Smartphone, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
-import { getPaymentRequestByToken, initiateShwaryPayment, PaymentRequestRow } from '@/lib/shwary';
+import { getPaymentRequestByToken, initiateShwaryPayment, getPublicMerchantInfo, PaymentRequestRow, PublicMerchantInfo } from '@/lib/shwary';
 
 export default function PayPage() {
   const { token } = useParams<{ token: string }>();
   const [pr, setPr] = useState<PaymentRequestRow | null>(null);
+  const [merchant, setMerchant] = useState<PublicMerchantInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [phone, setPhone] = useState('+243');
   const [submitting, setSubmitting] = useState(false);
@@ -20,6 +21,8 @@ export default function PayPage() {
     if (!token) return;
     const data = await getPaymentRequestByToken(token);
     setPr(data);
+    const info = await getPublicMerchantInfo(token);
+    setMerchant(info);
     setLoading(false);
   };
 
@@ -85,11 +88,31 @@ export default function PayPage() {
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-secondary/10 flex items-center justify-center p-4">
       <Card className="max-w-md w-full shadow-xl border-0">
         <CardHeader className="text-center">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center mb-2">
-            <Smartphone className="w-7 h-7 text-white" />
-          </div>
-          <CardTitle>Paiement Mobile Money</CardTitle>
-          <p className="text-sm text-muted-foreground">Propulsé par Shwary</p>
+          {merchant?.logo_url ? (
+            <img
+              src={merchant.logo_url}
+              alt={merchant.company_name || 'Logo'}
+              className="mx-auto max-h-16 w-auto object-contain mb-2"
+            />
+          ) : (
+            <div className="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center mb-2">
+              <Smartphone className="w-7 h-7 text-white" />
+            </div>
+          )}
+          {merchant?.company_name && (
+            <p className="text-base font-bold text-foreground">{merchant.company_name}</p>
+          )}
+          {(merchant?.rccm || merchant?.id_nat || merchant?.tax_number) && (
+            <p className="text-[11px] text-muted-foreground leading-relaxed">
+              {merchant?.rccm && <span>RCCM : {merchant.rccm}</span>}
+              {merchant?.rccm && (merchant?.id_nat || merchant?.tax_number) && <span> · </span>}
+              {merchant?.id_nat && <span>ID Nat. : {merchant.id_nat}</span>}
+              {merchant?.id_nat && merchant?.tax_number && <span> · </span>}
+              {merchant?.tax_number && <span>NIF : {merchant.tax_number}</span>}
+            </p>
+          )}
+          <CardTitle className="pt-2">Paiement Mobile Money</CardTitle>
+          <p className="text-sm text-muted-foreground">Paiement sécurisé par Mobile Money</p>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="rounded-xl border bg-muted/30 p-4 space-y-2">
@@ -139,7 +162,9 @@ export default function PayPage() {
             </div>
           )}
 
-          <p className="text-[11px] text-center text-muted-foreground">Transaction sécurisée via Shwary · FACELECT</p>
+          <p className="text-[11px] text-center text-muted-foreground">
+            Transaction sécurisée · {merchant?.company_name || 'FACELECT'}
+          </p>
         </CardContent>
       </Card>
     </div>

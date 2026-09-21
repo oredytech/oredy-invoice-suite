@@ -172,18 +172,18 @@ export function SubscriptionOptions({
           <div className="space-y-2">
             <Label className="flex items-center gap-1">
               <CalendarClock className="w-3 h-3" />
-              Date de fin d'échéance (calculée)
+              Date de fin d'échéance
             </Label>
             <Input
               type="date"
               value={renewalDate}
-              readOnly
-              className="bg-muted cursor-not-allowed"
+              onChange={(e) => onRenewalDateChange(e.target.value)}
             />
           </div>
 
           <p className="text-xs text-muted-foreground bg-primary/10 p-2 rounded">
-            📅 La date de fin est calculée automatiquement : début + fréquence choisie.
+            📅 Proposée automatiquement (début + fréquence), modifiable si l'échéance réelle diffère.
+            Toute période entamée est comptée entièrement.
           </p>
         </div>
       )}
