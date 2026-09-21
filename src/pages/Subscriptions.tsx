@@ -44,6 +44,7 @@ export default function Subscriptions() {
   const { services: catalogServices, createService } = useSubscriptionServices();
   const { clients } = useClients();
   const { profile } = useOfflineProfile();
+  const { user, isOnline } = useOfflineAuth();
 
   const [showDialog, setShowDialog] = useState(false);
   const [expandedService, setExpandedService] = useState<string | null>(null);
