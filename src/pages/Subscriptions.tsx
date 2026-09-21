@@ -4,7 +4,9 @@ import {
   CalendarClock, ChevronDown, ChevronUp, Send,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
+import { useSubscriptions, calculateDueDate, countPeriods, periodLabel, Subscription } from '@/hooks/useSubscriptions';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
