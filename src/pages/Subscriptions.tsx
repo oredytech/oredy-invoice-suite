@@ -114,11 +114,25 @@ export default function Subscriptions() {
     setNotes('');
   };
 
-  const openEmailDialog = (sub: Subscription) => {
+  const openEmailDialog = async (sub: Subscription) => {
     setEmailTarget(sub);
     const freqLabel = FREQ_LABELS[sub.frequency].toLowerCase();
+
+    let payLink = '';
+    if (user?.id && isOnline && !user.isOffline && sub.amount > 0) {
+      const pr = await createPaymentRequest({
+        userId: user.id,
+        amount: sub.amount,
+        currency: sub.currency,
+        reference: `ABO-${sub.serviceName}`,
+        description: `Renouvellement ${freqLabel} — ${sub.serviceName}`,
+        recipientName: companyName,
+      });
+      if (pr) payLink = buildPaymentUrl(pr.public_token || pr.id);
+    }
+
     setEmailMessage(
-      `Cher client de "${companyName}",\n\nVotre abonnement ${freqLabel} "${sub.serviceName}" arrive à sa fin en date du ${new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}.\n\nPensez à renouveler pour éviter la coupure et la suspension de votre service.\n\nCliquez sur le lien suivant pour renouveler :\n[Lien de paiement]\n\nMerci de nous faire confiance.\n\n${companyName}`
+      `Cher client de "${companyName}",\n\nVotre abonnement ${freqLabel} "${sub.serviceName}" arrive à sa fin en date du ${new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}.\n\nMontant à régler : ${sub.amount.toLocaleString()} ${sub.currency}\n\nPensez à renouveler pour éviter la coupure et la suspension de votre service.\n\nCliquez sur le lien suivant pour payer votre renouvellement :\n${payLink || '(lien de paiement indisponible — reconnectez-vous à Internet)'}\n\nMerci de nous faire confiance.\n\n${companyName}`
     );
     setShowEmailDialog(true);
   };
