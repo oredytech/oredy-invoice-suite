@@ -909,6 +909,86 @@ export type Database = {
           },
         ]
       }
+      leases: {
+        Row: {
+          auto_renew: boolean
+          created_at: string
+          currency: string
+          deposit_amount: number
+          deposit_status: string
+          due_day: number
+          end_date: string | null
+          id: string
+          property_id: string
+          public_token: string
+          rent_amount: number
+          start_date: string
+          status: string
+          tenant_email: string | null
+          tenant_name: string
+          tenant_phone: string | null
+          tenant_signature: string | null
+          tenant_signed_at: string | null
+          terms: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          auto_renew?: boolean
+          created_at?: string
+          currency?: string
+          deposit_amount?: number
+          deposit_status?: string
+          due_day?: number
+          end_date?: string | null
+          id?: string
+          property_id: string
+          public_token?: string
+          rent_amount?: number
+          start_date?: string
+          status?: string
+          tenant_email?: string | null
+          tenant_name: string
+          tenant_phone?: string | null
+          tenant_signature?: string | null
+          tenant_signed_at?: string | null
+          terms?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          auto_renew?: boolean
+          created_at?: string
+          currency?: string
+          deposit_amount?: number
+          deposit_status?: string
+          due_day?: number
+          end_date?: string | null
+          id?: string
+          property_id?: string
+          public_token?: string
+          rent_amount?: number
+          start_date?: string
+          status?: string
+          tenant_email?: string | null
+          tenant_name?: string
+          tenant_phone?: string | null
+          tenant_signature?: string | null
+          tenant_signed_at?: string | null
+          terms?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leases_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       monthly_goals: {
         Row: {
           created_at: string
@@ -1354,6 +1434,145 @@ export type Database = {
           vat_number?: string | null
         }
         Relationships: []
+      }
+      properties: {
+        Row: {
+          address: string | null
+          city: string | null
+          created_at: string
+          currency: string
+          default_rent: number
+          description: string | null
+          id: string
+          name: string
+          property_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          currency?: string
+          default_rent?: number
+          description?: string | null
+          id?: string
+          name: string
+          property_type?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          currency?: string
+          default_rent?: number
+          description?: string | null
+          id?: string
+          name?: string
+          property_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      property_inspections: {
+        Row: {
+          created_at: string
+          general_condition: string
+          id: string
+          inspection_date: string
+          inspection_type: string
+          lease_id: string
+          notes: string | null
+          photos: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          general_condition?: string
+          id?: string
+          inspection_date?: string
+          inspection_type?: string
+          lease_id: string
+          notes?: string | null
+          photos?: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          general_condition?: string
+          id?: string
+          inspection_date?: string
+          inspection_type?: string
+          lease_id?: string
+          notes?: string | null
+          photos?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "property_inspections_lease_id_fkey"
+            columns: ["lease_id"]
+            isOneToOne: false
+            referencedRelation: "leases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rent_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          id: string
+          lease_id: string
+          method: string
+          notes: string | null
+          paid_at: string
+          payment_request_id: string | null
+          period: string
+          receipt_number: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          id?: string
+          lease_id: string
+          method?: string
+          notes?: string | null
+          paid_at?: string
+          payment_request_id?: string | null
+          period: string
+          receipt_number?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          id?: string
+          lease_id?: string
+          method?: string
+          notes?: string | null
+          paid_at?: string
+          payment_request_id?: string | null
+          period?: string
+          receipt_number?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rent_payments_lease_id_fkey"
+            columns: ["lease_id"]
+            isOneToOne: false
+            referencedRelation: "leases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       school_fee_payments: {
         Row: {
@@ -2031,6 +2250,7 @@ export type Database = {
         Args: { p_contract_id: string; p_token: string }
         Returns: Json
       }
+      get_lease_portal: { Args: { p_token: string }; Returns: Json }
       get_public_merchant_info: {
         Args: { p_token: string }
         Returns: {
@@ -2059,6 +2279,10 @@ export type Database = {
         Returns: boolean
       }
       sign_contract_with_token: {
+        Args: { p_signature: string; p_token: string }
+        Returns: boolean
+      }
+      sign_lease_with_token: {
         Args: { p_signature: string; p_token: string }
         Returns: boolean
       }
