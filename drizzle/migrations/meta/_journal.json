@@ -8,6 +8,13 @@
       "when": 1790014786212,
       "tag": "0000_public_merchant_info_for_payment",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1791235109512,
+      "tag": "0001_rental_management",
+      "breakpoints": true
     }
   ]
 }
