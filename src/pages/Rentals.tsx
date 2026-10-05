@@ -126,7 +126,7 @@ export default function Rentals() {
 
   const saveInspection = async () => {
     if (!user || !inspDlg?.lease_id) return toast.error('Choisissez un bail');
-    const { error } = await supabase.from('property_inspections').insert({ ...inspDlg, user_id: user.id });
+    const { error } = await supabase.from('property_inspections').insert({ ...(inspDlg as any), user_id: user.id });
     if (error) return toast.error(error.message);
     toast.success('État des lieux enregistré'); setInspDlg(null); load();
   };
