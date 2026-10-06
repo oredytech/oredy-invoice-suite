@@ -36,6 +36,13 @@ const navGroups = [
     ],
   },
   {
+    label: 'Immobilier',
+    items: [
+      { path: '/rentals', label: 'Gestion des loyers', icon: Building2 },
+      { path: '/mon-loyer', label: 'Mon loyer (locataire)', icon: KeyRound },
+    ],
+  },
+  {
     label: 'Contrats',
     items: [
       { path: '/contracts', label: 'Contrats', icon: FileSignature },
