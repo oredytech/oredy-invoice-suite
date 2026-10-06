@@ -15,6 +15,13 @@
       "when": 1791235109512,
       "tag": "0001_rental_management",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791262184555,
+      "tag": "0002_lease_portal_payment",
+      "breakpoints": true
     }
   ]
 }

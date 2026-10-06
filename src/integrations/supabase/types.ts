@@ -2242,6 +2242,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_lease_payment_request: {
+        Args: { p_months?: number; p_token: string }
+        Returns: string
+      }
       generate_student_matricule: {
         Args: { p_user_id: string }
         Returns: string
