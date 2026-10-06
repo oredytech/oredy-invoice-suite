@@ -1574,6 +1574,50 @@ export type Database = {
           },
         ]
       }
+      rent_reminders_log: {
+        Row: {
+          error_message: string | null
+          id: string
+          kind: string
+          lease_id: string
+          period: string
+          recipient_email: string | null
+          sent_at: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          error_message?: string | null
+          id?: string
+          kind: string
+          lease_id: string
+          period: string
+          recipient_email?: string | null
+          sent_at?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          error_message?: string | null
+          id?: string
+          kind?: string
+          lease_id?: string
+          period?: string
+          recipient_email?: string | null
+          sent_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rent_reminders_log_lease_id_fkey"
+            columns: ["lease_id"]
+            isOneToOne: false
+            referencedRelation: "leases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       school_fee_payments: {
         Row: {
           amount_paid: number
