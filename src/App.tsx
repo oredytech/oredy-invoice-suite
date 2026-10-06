@@ -28,6 +28,9 @@ import Expenses from "@/pages/Expenses";
 import ContractTemplates from "@/pages/ContractTemplates";
 import Trash from "@/pages/Trash";
 import NotFound from "@/pages/NotFound";
+import Rentals from "@/pages/Rentals";
+import TenantPortal from "@/pages/TenantPortal";
+import MyRent from "@/pages/MyRent";
 import Reports from "@/pages/Reports";
 import Team from "@/pages/Team";
 import AcceptInvitation from "@/pages/AcceptInvitation";
@@ -105,6 +108,7 @@ function App() {
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
+              <Route path="/loyer/:token" element={<TenantPortal />} />
               <Route path="/pay/:token" element={<PayPage />} />
               <Route path="/d/:token" element={<DownloadRedirect />} />
 
@@ -124,6 +128,8 @@ function App() {
               <Route path="/templates" element={<ProtectedPage feature="templates"><Templates /></ProtectedPage>} />
               <Route path="/settings" element={<ProtectedPage feature="settings"><Settings /></ProtectedPage>} />
               <Route path="/team" element={<ProtectedPage><Team /></ProtectedPage>} />
+              <Route path="/rentals" element={<ProtectedPage><Rentals /></ProtectedPage>} />
+              <Route path="/mon-loyer" element={<ProtectedPage><MyRent /></ProtectedPage>} />
               <Route path="/trash" element={<ProtectedPage><Trash /></ProtectedPage>} />
 
               {/* School-specific routes */}

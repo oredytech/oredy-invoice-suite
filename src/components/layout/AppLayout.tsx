@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, ClipboardCheck, Receipt, FileCode } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, ClipboardCheck, Receipt, FileCode, Building2, KeyRound } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -33,6 +33,13 @@ const navGroups = [
       { path: '/debts', label: 'Dettes', icon: CreditCard },
       { path: '/expenses', label: 'Dépenses & Bénéfices', icon: Receipt },
       { path: '/reports', label: 'Rapports', icon: BarChart3 },
+    ],
+  },
+  {
+    label: 'Immobilier',
+    items: [
+      { path: '/rentals', label: 'Gestion des loyers', icon: Building2 },
+      { path: '/mon-loyer', label: 'Mon loyer (locataire)', icon: KeyRound },
     ],
   },
   {
