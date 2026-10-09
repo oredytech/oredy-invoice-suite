@@ -58,6 +58,29 @@ function mapDebt(row: any): Debt {
   };
 }
 
+export const TRACKED_DEBT_FIELDS: (keyof Debt)[] = [
+  'clientName', 'creditorName', 'totalAmount', 'paidAmount', 'remainingAmount', 'currency',
+  'dueDate', 'status', 'notes', 'clientWhatsapp', 'clientEmail', 'productService',
+];
+
+/** Field-level diff { field: { from, to } } between a debt and a patch (only real changes). */
+export function computeDebtChanges(before: Partial<Debt>, patch: Partial<Debt>) {
+  const out: Record<string, { from: unknown; to: unknown }> = {};
+  for (const k of TRACKED_DEBT_FIELDS) {
+    if (!(k in patch)) continue;
+    const a = before[k] ?? null, b = (patch[k] === '' ? null : patch[k]) ?? null;
+    if (String(a ?? '') !== String(b ?? '')) out[k] = { from: a, to: b };
+  }
+  return out;
+}
+
+/** Recompute remaining/status when total or paid changes. */
+export function recomputeDebt(total: number, paid: number, dueDate: string, today = new Date().toISOString().slice(0, 10)) {
+  const remaining = Math.max(0, total - paid);
+  const status: Debt['status'] = remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : dueDate < today ? 'overdue' : 'pending';
+  return { remainingAmount: remaining, status };
+}
+
 export function useDebts() {
   const { user, isOnline } = useOfflineAuth();
   const [debts, setDebts] = useState<Debt[]>([]);
@@ -144,11 +167,12 @@ export function useDebts() {
     }
   };
 
-  const updateDebt = async (id: string, data: Partial<Debt>) => {
+  const updateDebt = async (id: string, data: Partial<Debt>, action: 'updated' | 'payment' = 'updated') => {
     const existing = debts.find(d => d.id === id);
     if (!existing) return false;
 
     const updated = { ...existing, ...data, updatedAt: new Date().toISOString() };
+    const changes = computeDebtChanges(existing, data);
 
     try {
       await saveDebtOffline(updated);
@@ -156,17 +180,21 @@ export function useDebts() {
 
       if (isOnline && !user?.isOffline) {
         try {
+          const map: Record<string, string> = {
+            paidAmount: 'paid_amount', remainingAmount: 'remaining_amount', status: 'status', notes: 'notes',
+            notificationSent: 'notification_sent', dueDate: 'due_date', clientWhatsapp: 'client_whatsapp',
+            clientEmail: 'client_email', productService: 'product_service', clientName: 'client_name',
+            creditorName: 'creditor_name', totalAmount: 'total_amount', currency: 'currency',
+          };
           const updateData: any = {};
-          if (data.paidAmount !== undefined) updateData.paid_amount = data.paidAmount;
-          if (data.remainingAmount !== undefined) updateData.remaining_amount = data.remainingAmount;
-          if (data.status !== undefined) updateData.status = data.status;
-          if (data.notes !== undefined) updateData.notes = data.notes;
-          if (data.notificationSent !== undefined) updateData.notification_sent = data.notificationSent;
-          if (data.dueDate !== undefined) updateData.due_date = data.dueDate;
-          if (data.clientWhatsapp !== undefined) updateData.client_whatsapp = data.clientWhatsapp;
-          if (data.clientEmail !== undefined) updateData.client_email = data.clientEmail;
-          if (data.productService !== undefined) updateData.product_service = data.productService;
-          await supabase.from('debts').update(updateData).eq('id', id);
+          for (const [k, col] of Object.entries(map)) {
+            if ((data as any)[k] !== undefined) updateData[col] = (data as any)[k] === '' && k !== 'notes' ? null : (data as any)[k];
+          }
+          const { error } = await supabase.from('debts').update(updateData).eq('id', id);
+          if (error) throw error;
+          if (Object.keys(changes).length > 0 && user?.id) {
+            await supabase.from('debt_history').insert({ debt_id: id, user_id: user.id, action, changes });
+          }
         } catch (e) { await addToSyncQueue('debt', 'update', updated); }
       } else {
         await addToSyncQueue('debt', 'update', updated);
@@ -187,7 +215,7 @@ export function useDebts() {
     const newPaid = debt.paidAmount + amount;
     const newRemaining = Math.max(0, debt.totalAmount - newPaid);
     const newStatus = newRemaining <= 0 ? 'paid' : 'partial';
-    return updateDebt(id, { paidAmount: newPaid, remainingAmount: newRemaining, status: newStatus });
+    return updateDebt(id, { paidAmount: newPaid, remainingAmount: newRemaining, status: newStatus }, 'payment');
   };
 
   const deleteDebt = async (id: string) => {
