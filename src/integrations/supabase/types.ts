@@ -348,6 +348,41 @@ export type Database = {
           },
         ]
       }
+      debt_history: {
+        Row: {
+          action: string
+          changes: Json
+          created_at: string
+          debt_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          action?: string
+          changes?: Json
+          created_at?: string
+          debt_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          changes?: Json
+          created_at?: string
+          debt_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "debt_history_debt_id_fkey"
+            columns: ["debt_id"]
+            isOneToOne: false
+            referencedRelation: "debts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       debts: {
         Row: {
           client_email: string | null

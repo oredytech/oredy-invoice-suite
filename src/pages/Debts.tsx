@@ -25,9 +25,12 @@ import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { supabase } from '@/integrations/supabase/client';
+import { Pencil } from 'lucide-react';
+import EditDebtDialog from '@/components/debts/EditDebtDialog';
 
 export default function Debts() {
-  const { debts, loading, createDebt, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
+  const { debts, loading, createDebt, updateDebt, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
+  const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const { clients } = useClients();
   const { products } = useProducts();
   const { user } = useOfflineAuth();
@@ -440,6 +443,9 @@ export default function Debts() {
                         </Button>
                       </>
                     )}
+                    <Button variant="outline" size="icon" className="h-8 w-8" title="Modifier" onClick={() => setEditDebt(debt)}>
+                      <Pencil className="w-3 h-3" />
+                    </Button>
                     <Button
                       variant="ghost" size="sm" className="text-destructive"
                       onClick={() => { if (confirm('Supprimer cette dette ?')) deleteDebt(debt.id); }}
@@ -570,6 +576,8 @@ export default function Debts() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <EditDebtDialog debt={editDebt} open={!!editDebt} onOpenChange={(o) => !o && setEditDebt(null)} onSave={updateDebt} />
     </div>
   );
 }
