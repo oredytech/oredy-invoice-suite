@@ -193,7 +193,7 @@ export function useDebts() {
           const { error } = await supabase.from('debts').update(updateData).eq('id', id);
           if (error) throw error;
           if (Object.keys(changes).length > 0 && user?.id) {
-            await supabase.from('debt_history').insert({ debt_id: id, user_id: user.id, action, changes });
+            await supabase.from('debt_history').insert({ debt_id: id, user_id: user.id, action, changes: changes as any });
           }
         } catch (e) { await addToSyncQueue('debt', 'update', updated); }
       } else {
