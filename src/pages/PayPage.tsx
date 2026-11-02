@@ -82,7 +82,7 @@ export default function PayPage() {
 
   const isDone = pr.status === 'completed';
   const isFailed = ['failed', 'cancelled'].includes(pr.status);
-  const isPending = ['pending', 'submitted'].includes(pr.status) && !!pr.shwary_tx_id;
+  const isPending = ['pending', 'submitted'].includes(pr.status) && !!((pr as any).pawapay_deposit_id || pr.shwary_tx_id);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-secondary/10 flex items-center justify-center p-4">
@@ -141,7 +141,7 @@ export default function PayPage() {
               <XCircle className="w-10 h-10 text-red-600 mx-auto mb-2" />
               <p className="font-semibold text-red-700 dark:text-red-300">Paiement {pr.status === 'cancelled' ? 'annulé' : 'échoué'}</p>
               {pr.failure_reason && <p className="text-xs text-muted-foreground mt-1">{pr.failure_reason}</p>}
-              <Button className="mt-3" variant="outline" onClick={() => setPr({ ...pr, status: 'new', shwary_tx_id: null } as any)}>Réessayer</Button>
+              <Button className="mt-3" variant="outline" onClick={() => setPr({ ...pr, status: 'new', shwary_tx_id: null, pawapay_deposit_id: null } as any)}>Réessayer</Button>
             </div>
           ) : isPending ? (
             <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 p-4 text-center">
