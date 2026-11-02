@@ -1154,6 +1154,7 @@ export type Database = {
           charged_amount: number | null
           charged_currency: string | null
           client_phone: string | null
+          commission_amount: number | null
           completed_at: string | null
           country_code: string
           created_at: string
@@ -1163,6 +1164,13 @@ export type Database = {
           failure_reason: string | null
           id: string
           invoice_id: string | null
+          pawapay_deposit_id: string | null
+          pawapay_payout_id: string | null
+          payout_amount: number | null
+          payout_failure_reason: string | null
+          payout_phone: string | null
+          payout_status: string | null
+          provider: string | null
           public_token: string
           recipient_name: string | null
           reference: string | null
@@ -1178,6 +1186,7 @@ export type Database = {
           charged_amount?: number | null
           charged_currency?: string | null
           client_phone?: string | null
+          commission_amount?: number | null
           completed_at?: string | null
           country_code?: string
           created_at?: string
@@ -1187,6 +1196,13 @@ export type Database = {
           failure_reason?: string | null
           id?: string
           invoice_id?: string | null
+          pawapay_deposit_id?: string | null
+          pawapay_payout_id?: string | null
+          payout_amount?: number | null
+          payout_failure_reason?: string | null
+          payout_phone?: string | null
+          payout_status?: string | null
+          provider?: string | null
           public_token?: string
           recipient_name?: string | null
           reference?: string | null
@@ -1202,6 +1218,7 @@ export type Database = {
           charged_amount?: number | null
           charged_currency?: string | null
           client_phone?: string | null
+          commission_amount?: number | null
           completed_at?: string | null
           country_code?: string
           created_at?: string
@@ -1211,6 +1228,13 @@ export type Database = {
           failure_reason?: string | null
           id?: string
           invoice_id?: string | null
+          pawapay_deposit_id?: string | null
+          pawapay_payout_id?: string | null
+          payout_amount?: number | null
+          payout_failure_reason?: string | null
+          payout_phone?: string | null
+          payout_status?: string | null
+          provider?: string | null
           public_token?: string
           recipient_name?: string | null
           reference?: string | null
@@ -1392,6 +1416,7 @@ export type Database = {
           legal_fields_config: Json | null
           legal_form: string | null
           legal_mentions: string | null
+          payout_phone: string | null
           primary_currency: string
           rccm: string | null
           reminder_days_threshold: number
@@ -1423,6 +1448,7 @@ export type Database = {
           legal_fields_config?: Json | null
           legal_form?: string | null
           legal_mentions?: string | null
+          payout_phone?: string | null
           primary_currency?: string
           rccm?: string | null
           reminder_days_threshold?: number
@@ -1454,6 +1480,7 @@ export type Database = {
           legal_fields_config?: Json | null
           legal_form?: string | null
           legal_mentions?: string | null
+          payout_phone?: string | null
           primary_currency?: string
           rccm?: string | null
           reminder_days_threshold?: number

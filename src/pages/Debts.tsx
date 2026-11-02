@@ -160,7 +160,7 @@ export default function Debts() {
   };
 
   const buildPayLink = async (debt: Debt): Promise<string | null> => {
-    const merchantId = (profile as any)?.shwaryMerchantId;
+    const merchantId = (profile as any)?.payoutPhone;
     if (!user || !merchantId || currentDirection !== 'receivable' || debt.remainingAmount <= 0) return null;
     const pr = await createPaymentRequest({
       userId: user.id,
@@ -206,11 +206,11 @@ export default function Debts() {
   };
 
   const shwaryConfig: Record<string, { label: string; color: string; icon: any }> = {
-    pending: { label: 'Shwary : en attente', color: 'bg-amber-500/20 text-amber-700', icon: Clock },
-    submitted: { label: 'Shwary : en cours', color: 'bg-blue-500/20 text-blue-700', icon: Clock },
-    completed: { label: 'Shwary : payé', color: 'bg-green-500/20 text-green-700', icon: CheckCircle2 },
-    failed: { label: 'Shwary : échoué', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
-    cancelled: { label: 'Shwary : annulé', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
+    pending: { label: 'Mobile Money : en attente', color: 'bg-amber-500/20 text-amber-700', icon: Clock },
+    submitted: { label: 'Mobile Money : en cours', color: 'bg-blue-500/20 text-blue-700', icon: Clock },
+    completed: { label: 'Mobile Money : payé', color: 'bg-green-500/20 text-green-700', icon: CheckCircle2 },
+    failed: { label: 'Mobile Money : échoué', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
+    cancelled: { label: 'Mobile Money : annulé', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
   };
 
   if (loading) {
@@ -375,7 +375,7 @@ export default function Debts() {
                           onClick={async () => {
                             const url = await buildPayLink(debt);
                             if (!url) {
-                              toast.error("Impossible de créer un nouveau lien (vérifiez votre configuration Shwary)");
+                              toast.error("Impossible de créer un nouveau lien (vérifiez votre numéro de réception Mobile Money)");
                               return;
                             }
                             toast.success('Nouveau lien de paiement généré');

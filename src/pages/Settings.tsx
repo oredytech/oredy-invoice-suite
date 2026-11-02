@@ -48,6 +48,7 @@ export default function Settings() {
   const [shwaryMerchantKey, setShwaryMerchantKey] = useState('');
   const [shwaryCountry, setShwaryCountry] = useState('DRC');
   const [savingShwary, setSavingShwary] = useState(false);
+  const [payoutPhone, setPayoutPhone] = useState('');
   const [autoRemindersEnabled, setAutoRemindersEnabled] = useState(false);
   const [reminderDaysThreshold, setReminderDaysThreshold] = useState(7);
   const [reminderRepeatDays, setReminderRepeatDays] = useState(7);
@@ -81,6 +82,7 @@ export default function Settings() {
       setShwaryMerchantId((profile as any).shwaryMerchantId || '');
       setShwaryMerchantKey((profile as any).shwaryMerchantKey || '');
       setShwaryCountry((profile as any).shwaryCountry || 'DRC');
+      setPayoutPhone((profile as any).payoutPhone || '');
     }
   }, [profile]);
 
@@ -149,11 +151,13 @@ export default function Settings() {
 
   const handleSaveShwary = async () => {
     setSavingShwary(true);
-    await updateProfile({
-      shwaryMerchantId,
-      shwaryMerchantKey,
-      shwaryCountry,
-    } as any);
+    const clean = payoutPhone.replace(/[^\d+]/g, '');
+    if (!/^\+?\d{9,15}$/.test(clean)) {
+      toast.error('Numéro invalide (ex. +243812345678)');
+      setSavingShwary(false);
+      return;
+    }
+    await updateProfile({ payoutPhone: clean } as any);
     setSavingShwary(false);
   };
 
@@ -404,40 +408,21 @@ export default function Settings() {
             <CardHeader className="pb-3 sm:pb-6">
               <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                 <Smartphone className="w-5 h-5 text-primary" />
-                Shwary — Mobile Money
+                Mobile Money — réception des paiements
               </CardTitle>
               <CardDescription className="text-xs sm:text-sm">
-                Configurez vos identifiants Shwary pour recevoir les paiements Mobile Money (RDC, Kenya, Ouganda).
-                Créez un compte sur <a href="https://app.shwary.com" target="_blank" rel="noopener" className="text-primary underline">app.shwary.com</a> puis générez une clé marchande.
+                Vos clients paient par Mobile Money (M-Pesa, Airtel Money, Orange Money…). L'argent vous est ensuite
+                envoyé automatiquement sur le numéro ci-dessous. Une commission de 3 % est ajoutée au montant payé par le client.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label className="text-sm">Identifiant marchand (Merchant ID)</Label>
-                <Input value={shwaryMerchantId} onChange={(e) => setShwaryMerchantId(e.target.value)} placeholder="ex. f5a9f5db-1b33-4d76-9168-0035a6f71170" className="font-mono text-xs" />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm">Clé marchande (Merchant Key)</Label>
-                <Input type="password" value={shwaryMerchantKey} onChange={(e) => setShwaryMerchantKey(e.target.value)} placeholder="shwary_live_merchant_secret" className="font-mono text-xs" />
-                <p className="text-[11px] text-muted-foreground">⚠️ La clé n'est affichée qu'une seule fois sur Shwary. Sauvegardez-la ici.</p>
-              </div>
-              <div className="space-y-2">
-                <Label className="text-sm">Pays</Label>
-                <Select value={shwaryCountry} onValueChange={setShwaryCountry}>
-                  <SelectTrigger className="max-w-sm"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="DRC">🇨🇩 RDC (CDF)</SelectItem>
-                    <SelectItem value="KE">🇰🇪 Kenya (KES)</SelectItem>
-                    <SelectItem value="UG">🇺🇬 Ouganda (UGX)</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground">
-                Une fois configuré, un lien de paiement <strong>Mobile Money</strong> sera automatiquement ajouté à vos partages
-                de factures et rappels de dettes. Vos clients pourront payer directement via leur téléphone.
+                <Label className="text-sm">Votre numéro Mobile Money de réception</Label>
+                <Input value={payoutPhone} onChange={(e) => setPayoutPhone(e.target.value)} placeholder="+243812345678" className="max-w-sm" inputMode="tel" />
+                <p className="text-[11px] text-muted-foreground">Indiquez le numéro avec l'indicatif du pays.</p>
               </div>
               <Button onClick={handleSaveShwary} className="btn-facelect" disabled={savingShwary}>
-                {savingShwary ? 'Enregistrement…' : 'Enregistrer Shwary'}
+                {savingShwary ? 'Enregistrement…' : 'Enregistrer'}
               </Button>
             </CardContent>
           </Card>

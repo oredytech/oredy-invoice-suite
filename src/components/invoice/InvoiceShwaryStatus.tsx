@@ -9,11 +9,11 @@ interface Props {
 }
 
 const config: Record<string, { label: string; color: string; icon: any }> = {
-  pending: { label: 'Shwary : en attente', color: 'bg-amber-500/20 text-amber-700', icon: Clock },
-  submitted: { label: 'Shwary : en cours', color: 'bg-blue-500/20 text-blue-700', icon: Clock },
-  completed: { label: 'Shwary : payé', color: 'bg-green-500/20 text-green-700', icon: CheckCircle2 },
-  failed: { label: 'Shwary : échoué', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
-  cancelled: { label: 'Shwary : annulé', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
+  pending: { label: 'Mobile Money : en attente', color: 'bg-amber-500/20 text-amber-700', icon: Clock },
+  submitted: { label: 'Mobile Money : en cours', color: 'bg-blue-500/20 text-blue-700', icon: Clock },
+  completed: { label: 'Mobile Money : payé', color: 'bg-green-500/20 text-green-700', icon: CheckCircle2 },
+  failed: { label: 'Mobile Money : échoué', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
+  cancelled: { label: 'Mobile Money : annulé', color: 'bg-red-500/20 text-red-700', icon: AlertTriangle },
 };
 
 export default function InvoiceShwaryStatus({ invoiceId, className }: Props) {

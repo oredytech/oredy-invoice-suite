@@ -25,6 +25,7 @@ export interface Profile {
   shwaryMerchantId?: string | null;
   shwaryMerchantKey?: string | null;
   shwaryCountry?: string | null;
+  payoutPhone?: string | null;
   legalForm?: string | null;
   rccm?: string | null;
   idNat?: string | null;
@@ -72,6 +73,7 @@ export function useOfflineProfile() {
           shwaryMerchantId: (data as any).shwary_merchant_id || null,
           shwaryMerchantKey: (data as any).shwary_merchant_key || null,
           shwaryCountry: (data as any).shwary_country || 'DRC',
+          payoutPhone: (data as any).payout_phone || null,
           legalForm: (data as any).legal_form || null,
           rccm: (data as any).rccm || null,
           idNat: (data as any).id_nat || null,
@@ -182,6 +184,7 @@ export function useOfflineProfile() {
         shwaryMerchantId: (updates as any).shwaryMerchantId ?? profile?.shwaryMerchantId ?? null,
         shwaryMerchantKey: (updates as any).shwaryMerchantKey ?? profile?.shwaryMerchantKey ?? null,
         shwaryCountry: (updates as any).shwaryCountry ?? profile?.shwaryCountry ?? 'DRC',
+        payoutPhone: (updates as any).payoutPhone ?? profile?.payoutPhone ?? null,
         legalForm: (updates as any).legalForm ?? profile?.legalForm ?? null,
         rccm: (updates as any).rccm ?? profile?.rccm ?? null,
         idNat: (updates as any).idNat ?? profile?.idNat ?? null,
@@ -229,6 +232,9 @@ export function useOfflineProfile() {
           }
           if ((updates as any).primaryCurrency !== undefined) {
             updateData.primary_currency = (updates as any).primaryCurrency;
+          }
+          if ((updates as any).payoutPhone !== undefined) {
+            updateData.payout_phone = (updates as any).payoutPhone;
           }
           if ((updates as any).shwaryMerchantId !== undefined) {
             updateData.shwary_merchant_id = (updates as any).shwaryMerchantId;

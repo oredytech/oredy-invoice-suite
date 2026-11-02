@@ -98,12 +98,12 @@ export async function getPublicMerchantInfo(token: string): Promise<PublicMercha
 }
 
 export async function initiateShwaryPayment(paymentId: string, clientPhoneNumber: string, sandbox = false) {
-  const { data, error } = await supabase.functions.invoke('shwary-initiate', {
+  const { data, error } = await supabase.functions.invoke('pawapay-initiate', {
     body: { paymentId, clientPhoneNumber, sandbox },
   });
   if (error) throw error;
   if (data && data.ok === false) {
-    throw new Error(data.error || 'Erreur Shwary');
+    throw new Error(data.error || 'Erreur de paiement');
   }
   return data;
 }
