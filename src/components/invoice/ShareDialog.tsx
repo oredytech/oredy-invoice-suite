@@ -106,7 +106,7 @@ export default function ShareDialog({
 
       // Create Shwary payment link if merchant configured & balance > 0
       try {
-        const merchantId = (profile as any)?.shwaryMerchantId;
+        const merchantId = (profile as any)?.payoutPhone;
         const amountDue = Number((invoice as any).total || 0);
         if (merchantId && amountDue > 0 && (invoice as any).status !== 'paid') {
           const pr = await createPaymentRequest({
@@ -263,7 +263,7 @@ export default function ShareDialog({
                   <div className="flex items-center justify-between rounded-lg border bg-muted/30 p-3">
                     <div>
                       <Label className="text-sm">Email automatique après paiement</Label>
-                      <p className="text-[11px] text-muted-foreground">Envoyer la facture au client dès la confirmation Shwary (Resend)</p>
+                      <p className="text-[11px] text-muted-foreground">Envoyer la facture au client dès la confirmation du paiement (Resend)</p>
                     </div>
                     <Switch checked={autoEmail} onCheckedChange={toggleAutoEmail} />
                   </div>
