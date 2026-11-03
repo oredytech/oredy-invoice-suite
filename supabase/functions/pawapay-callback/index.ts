@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
           payout_status: st.toLowerCase(),
           payout_failure_reason: r.json?.data?.failureReason?.failureMessage || null,
         }).eq('pawapay_payout_id', body.payoutId);
+        await admin.from('money_transfers').update({
+          payout_status: st.toLowerCase(), status: st === 'COMPLETED' ? 'completed' : st === 'FAILED' ? 'failed' : 'sending',
+          failure_reason: r.json?.data?.failureReason?.failureMessage || null, updated_at: new Date().toISOString(),
+        }).eq('pawapay_payout_id', body.payoutId);
       }
       return ok();
     }
@@ -29,6 +33,33 @@ Deno.serve(async (req) => {
     const r = await pawapay(`/v2/deposits/${body.depositId}`);
     const d = r.json?.data;
     if (!d?.status) return ok();
+
+    // Money transfer deposit?
+    const { data: tr } = await admin.from('money_transfers').select('*').eq('pawapay_deposit_id', body.depositId).maybeSingle();
+    if (tr) {
+      if (tr.pawapay_payout_id || tr.status === 'completed') return ok();
+      if (d.status !== 'COMPLETED') {
+        if (d.status === 'FAILED') await admin.from('money_transfers').update({ status: 'failed', failure_reason: d.failureReason?.failureMessage || 'Paiement refusé' }).eq('id', tr.id);
+        return ok();
+      }
+      try {
+        const rec = await predictProvider(tr.recipient_phone);
+        const payoutId = crypto.randomUUID();
+        const p = await pawapay('/v2/payouts', 'POST', {
+          payoutId, amount: String(tr.amount), currency: tr.currency,
+          recipient: { type: 'MMO', accountDetails: { phoneNumber: rec.phoneNumber, provider: rec.provider } },
+          customerMessage: 'FACELECT',
+        });
+        const okP = p.ok && p.json?.status !== 'REJECTED';
+        await admin.from('money_transfers').update({
+          pawapay_payout_id: payoutId, status: okP ? 'sending' : 'failed', payout_status: okP ? 'submitted' : 'failed',
+          failure_reason: p.json?.failureReason?.failureMessage || null, updated_at: new Date().toISOString(),
+        }).eq('id', tr.id);
+      } catch (e) {
+        await admin.from('money_transfers').update({ status: 'failed', failure_reason: (e as Error).message }).eq('id', tr.id);
+      }
+      return ok();
+    }
 
     const { data: pr } = await admin.from('payment_requests').select('*').eq('pawapay_deposit_id', body.depositId).maybeSingle();
     if (!pr) return ok();

@@ -1024,6 +1024,63 @@ export type Database = {
           },
         ]
       }
+      money_transfers: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          failure_reason: string | null
+          fee_amount: number
+          id: string
+          pawapay_deposit_id: string | null
+          pawapay_payout_id: string | null
+          payout_status: string | null
+          recipient_name: string | null
+          recipient_phone: string
+          sender_phone: string
+          status: string
+          total_amount: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency: string
+          failure_reason?: string | null
+          fee_amount?: number
+          id?: string
+          pawapay_deposit_id?: string | null
+          pawapay_payout_id?: string | null
+          payout_status?: string | null
+          recipient_name?: string | null
+          recipient_phone: string
+          sender_phone: string
+          status?: string
+          total_amount: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          failure_reason?: string | null
+          fee_amount?: number
+          id?: string
+          pawapay_deposit_id?: string | null
+          pawapay_payout_id?: string | null
+          payout_status?: string | null
+          recipient_name?: string | null
+          recipient_phone?: string
+          sender_phone?: string
+          status?: string
+          total_amount?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       monthly_goals: {
         Row: {
           created_at: string

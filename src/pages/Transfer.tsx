@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import { Send, Loader2, CheckCircle2, XCircle, Clock } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { supabase } from '@/integrations/supabase/client';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
+import { computeFees } from '@/lib/pawapayFees';
+import { toast } from 'sonner';
+
+type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; status: string; failure_reason: string | null; created_at: string };
+
+const fmt = (n: number, c: string) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: c === 'USD' ? 2 : 0 })} ${c}`;
+
+export default function Transfer() {
+  const { profile } = useOfflineProfile();
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [amount, setAmount] = useState('');
+  const [currency, setCurrency] = useState<'CDF' | 'USD'>('CDF');
+  const [sending, setSending] = useState(false);
+  const [list, setList] = useState<Tr[]>([]);
+
+  useEffect(() => { if (!from && (profile as any)?.payoutPhone) setFrom((profile as any).payoutPhone); }, [profile]);
+
+  const load = async () => {
+    const { data } = await supabase.from('money_transfers').select('*').order('created_at', { ascending: false }).limit(20);
+    setList((data as Tr[]) || []);
+  };
+  useEffect(() => { load(); const t = setInterval(load, 6000); return () => clearInterval(t); }, []);
+
+  const n = Number(amount) || 0;
+  const f = computeFees(n, currency);
+
+  const send = async () => {
+    if (from.length < 8 || to.length < 8 || n <= 0) return toast.error('Remplissez les numéros et le montant');
+    setSending(true);
+    const { data, error } = await supabase.functions.invoke('pawapay-transfer', {
+      body: { senderPhone: from, recipientPhone: to, amount: n, currency },
+    });
+    setSending(false);
+    if (error || !data?.ok) return toast.error(data?.error || "L'envoi a échoué");
+    toast.success('Confirmez le paiement sur votre téléphone');
+    setTo(''); setAmount(''); load();
+  };
+
+  const icon = (s: string) => s === 'completed' ? <CheckCircle2 className="w-4 h-4 text-primary" />
+    : s === 'failed' ? <XCircle className="w-4 h-4 text-destructive" /> : <Clock className="w-4 h-4 text-muted-foreground" />;
+  const label = (s: string) => s === 'completed' ? 'Envoyé' : s === 'failed' ? 'Échoué' : s === 'sending' ? 'En cours d\'envoi' : 'En attente de votre confirmation';
+
+  return (
+    <div className="max-w-md mx-auto space-y-5 p-4">
+      <h1 className="text-2xl font-bold flex items-center gap-2"><Send className="w-6 h-6 text-primary" /> Transfert d'argent</h1>
+
+      <Card className="rounded-xl">
+        <CardContent className="p-5 space-y-4">
+          <div className="space-y-1">
+            <label className="text-sm text-muted-foreground">Envoyer à</label>
+            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="+243 81 234 5678" inputMode="tel" className="h-12 text-lg" />
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm text-muted-foreground">Montant</label>
+            <div className="flex gap-2">
+              <Input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" inputMode="decimal" className="h-12 text-2xl font-bold" />
+              <div className="flex rounded-xl border overflow-hidden shrink-0">
+                {(['CDF', 'USD'] as const).map((c) => (
+                  <button key={c} onClick={() => setCurrency(c)} className={`px-3 text-sm font-semibold ${currency === c ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>{c}</button>
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm text-muted-foreground">Depuis mon numéro</label>
+            <Input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="+243 ..." inputMode="tel" />
+          </div>
+          {n > 0 && (
+            <div className="rounded-xl bg-muted p-3 text-sm space-y-1">
+              <div className="flex justify-between"><span>Le destinataire reçoit</span><b>{fmt(f.net, currency)}</b></div>
+              <div className="flex justify-between text-muted-foreground"><span>Frais</span><span>{fmt(f.fees, currency)}</span></div>
+              <div className="flex justify-between border-t pt-1"><span>Vous payez</span><b>{fmt(f.total, currency)}</b></div>
+            </div>
+          )}
+          <Button onClick={send} disabled={sending} className="w-full h-12 text-base rounded-xl">
+            {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Send className="w-5 h-5 mr-2" /> Envoyer</>}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {list.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-semibold text-muted-foreground">Derniers transferts</h2>
+          {list.map((t) => (
+            <div key={t.id} className="flex items-center justify-between rounded-xl border p-3 gap-2">
+              <div className="min-w-0">
+                <div className="font-medium truncate">{t.recipient_name || t.recipient_phone}</div>
+                <div className="text-xs text-muted-foreground flex items-center gap-1">{icon(t.status)} {label(t.status)}{t.status === 'failed' && t.failure_reason ? ` · ${t.failure_reason}` : ''}</div>
+              </div>
+              <div className="font-bold whitespace-nowrap">{fmt(Number(t.amount), t.currency)}</div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

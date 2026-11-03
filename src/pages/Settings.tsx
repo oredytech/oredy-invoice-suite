@@ -412,7 +412,7 @@ export default function Settings() {
               </CardTitle>
               <CardDescription className="text-xs sm:text-sm">
                 Vos clients paient par Mobile Money (M-Pesa, Airtel Money, Orange Money…). L'argent vous est ensuite
-                envoyé automatiquement sur le numéro ci-dessous. Une commission de 3 % est ajoutée au montant payé par le client.
+                envoyé automatiquement sur le numéro ci-dessous. Vous recevez le montant complet, dans la devise de la facture : les frais FACELECT (3 %) et pawaPay (3 %) sont ajoutés au montant payé par le client.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
