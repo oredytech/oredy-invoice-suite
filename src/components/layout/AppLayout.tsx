@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, ClipboardCheck, Receipt, FileCode, Building2, KeyRound } from 'lucide-react';
+import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, ClipboardCheck, Receipt, FileCode, Building2, KeyRound, Send } from 'lucide-react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -30,6 +30,7 @@ const navGroups = [
   {
     label: 'Finances',
     items: [
+      { path: '/transfert', label: 'Transfert d\'argent', icon: Send },
       { path: '/debts', label: 'Dettes', icon: CreditCard },
       { path: '/expenses', label: 'Dépenses & Bénéfices', icon: Receipt },
       { path: '/reports', label: 'Rapports', icon: BarChart3 },
