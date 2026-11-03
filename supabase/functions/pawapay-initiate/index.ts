@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { COMMISSION_RATE, COUNTRY_CURRENCY, convertAmount, msg, pawapay, predictProvider } from '../_shared/pawapay.ts';
+import { fees, pickCurrency, convertAmount, msg, pawapay, predictProvider } from '../_shared/pawapay.ts';
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -30,11 +30,11 @@ Deno.serve(async (req) => {
     try { payer = await predictProvider(clientPhoneNumber); } catch (e) {
       return json({ ok: false, error: (e as Error).message });
     }
-    const currency = COUNTRY_CURRENCY[payer.country] || pr.currency || 'CDF';
+    // Keep the invoice currency (USD stays USD, CDF stays CDF); convert only if the payer's country can't take it.
+    const currency = pickCurrency(payer.country, pr.currency);
     const base = await convertAmount(Number(pr.amount), (pr.currency || currency), currency);
-    const net = Math.max(1, Math.round(base));
-    const commission = Math.round(net * COMMISSION_RATE);
-    const total = net + commission;
+    const f = fees(base, currency);
+    const net = f.net, commission = f.fees, total = f.total;
 
     const depositId = crypto.randomUUID();
     const r = await pawapay('/v2/deposits', 'POST', {
