@@ -1,0 +1,1 @@
+ALTER TABLE public.money_transfers ADD COLUMN payout_amount numeric, ADD COLUMN payout_currency text, ADD COLUMN recipient_country text;

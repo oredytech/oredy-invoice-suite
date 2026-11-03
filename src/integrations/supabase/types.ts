@@ -1034,7 +1034,10 @@ export type Database = {
           id: string
           pawapay_deposit_id: string | null
           pawapay_payout_id: string | null
+          payout_amount: number | null
+          payout_currency: string | null
           payout_status: string | null
+          recipient_country: string | null
           recipient_name: string | null
           recipient_phone: string
           sender_phone: string
@@ -1052,7 +1055,10 @@ export type Database = {
           id?: string
           pawapay_deposit_id?: string | null
           pawapay_payout_id?: string | null
+          payout_amount?: number | null
+          payout_currency?: string | null
           payout_status?: string | null
+          recipient_country?: string | null
           recipient_name?: string | null
           recipient_phone: string
           sender_phone: string
@@ -1070,7 +1076,10 @@ export type Database = {
           id?: string
           pawapay_deposit_id?: string | null
           pawapay_payout_id?: string | null
+          payout_amount?: number | null
+          payout_currency?: string | null
           payout_status?: string | null
+          recipient_country?: string | null
           recipient_name?: string | null
           recipient_phone?: string
           sender_phone?: string
