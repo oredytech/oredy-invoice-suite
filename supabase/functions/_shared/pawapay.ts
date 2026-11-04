@@ -76,3 +76,19 @@ export function msg(text: string) {
   const s = (text || 'FACELECT').replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 22).trim();
   return s.length >= 4 ? s : 'FACELECT';
 }
+
+/** True if the FACELECT pawaPay account can do `op` (PAYOUT/DEPOSIT) with this provider. Fails open if config can't be read. */
+export async function providerEnabled(country: string, provider: string, op: 'PAYOUT' | 'DEPOSIT') {
+  const r = await pawapay(`/v2/active-conf?country=${country}&operationType=${op}`);
+  if (!r.ok) return true;
+  const countries = r.json?.countries || [];
+  const c = countries.find((x: any) => x.country === country);
+  return !!c?.providers?.some((p: any) => p.provider === provider);
+}
+
+/** Return the money to the sender when the payout can't be done. */
+export async function refundDeposit(depositId: string, amount: number | string, currency: string) {
+  const refundId = crypto.randomUUID();
+  const r = await pawapay('/v2/refunds', 'POST', { refundId, depositId, amount: String(amount), currency });
+  return { refundId, ok: r.ok && r.json?.status !== 'REJECTED', reason: r.json?.failureReason?.failureMessage };
+}

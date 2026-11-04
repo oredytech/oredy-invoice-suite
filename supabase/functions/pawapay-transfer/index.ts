@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { fees, pickCurrency, msg, pawapay, predictProvider } from '../_shared/pawapay.ts';
+import { fees, pickCurrency, msg, pawapay, predictProvider, convertAmount, providerEnabled, DECIMAL_CURRENCIES } from '../_shared/pawapay.ts';
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -24,11 +24,18 @@ Deno.serve(async (req) => {
     let sender, rec;
     try { sender = await predictProvider(senderPhone); rec = await predictProvider(recipientPhone); }
     catch (e) { return json({ ok: false, error: (e as Error).message }); }
-    if (sender.country !== rec.country) return json({ ok: false, error: 'Les deux numéros doivent être du même pays' });
     const currency = pickCurrency(sender.country, cur);
     if (cur && currency !== String(cur).toUpperCase()) return json({ ok: false, error: `Devise ${cur} non disponible pour ce pays` });
     const f = fees(amount, currency);
-    if (preview) return json({ ok: true, ...f, currency });
+    // Recipient gets the same currency if their country supports it, else converted to their local currency.
+    const payoutCurrency = pickCurrency(rec.country, currency);
+    const raw = await convertAmount(f.net, currency, payoutCurrency);
+    const payoutAmount = DECIMAL_CURRENCIES.includes(payoutCurrency) ? Math.floor(raw * 100) / 100 : Math.floor(raw);
+    if (!(await providerEnabled(rec.country, rec.provider, 'PAYOUT'))) {
+      return json({ ok: false, error: `Les envois vers ${rec.provider.replace(/_/g, ' ')} ne sont pas encore ouverts. Choisissez un autre numéro.` });
+    }
+    const extra = { payoutAmount, payoutCurrency, recipientCountry: rec.country, recipientProvider: rec.provider };
+    if (preview) return json({ ok: true, ...f, currency, ...extra });
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const depositId = crypto.randomUUID();
@@ -36,6 +43,7 @@ Deno.serve(async (req) => {
       user_id: user.id, sender_phone: sender.phoneNumber, recipient_phone: rec.phoneNumber,
       recipient_name: typeof recipientName === 'string' ? recipientName.slice(0, 80) : null,
       amount: f.net, currency, fee_amount: f.fees, total_amount: f.total, status: 'submitted', pawapay_deposit_id: depositId,
+      payout_amount: payoutAmount, payout_currency: payoutCurrency, recipient_country: rec.country,
     }).select().single();
     if (error) return json({ ok: false, error: error.message }, 500);
 
@@ -49,7 +57,7 @@ Deno.serve(async (req) => {
       await admin.from('money_transfers').update({ status: 'failed', failure_reason: reason }).eq('id', tr.id);
       return json({ ok: false, error: reason });
     }
-    return json({ ok: true, id: tr.id, ...f, currency });
+    return json({ ok: true, id: tr.id, ...f, currency, ...extra });
   } catch (e) {
     return json({ ok: false, error: (e as Error).message }, 500);
   }

@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { pawapay, predictProvider } from '../_shared/pawapay.ts';
+import { pawapay, predictProvider, refundDeposit } from '../_shared/pawapay.ts';
 
 // Handles pawaPay deposit + payout callbacks. Never trusts the body: status is re-fetched from pawaPay.
 Deno.serve(async (req) => {
@@ -20,10 +20,16 @@ Deno.serve(async (req) => {
           payout_status: st.toLowerCase(),
           payout_failure_reason: r.json?.data?.failureReason?.failureMessage || null,
         }).eq('pawapay_payout_id', body.payoutId);
-        await admin.from('money_transfers').update({
-          payout_status: st.toLowerCase(), status: st === 'COMPLETED' ? 'completed' : st === 'FAILED' ? 'failed' : 'sending',
-          failure_reason: r.json?.data?.failureReason?.failureMessage || null, updated_at: new Date().toISOString(),
-        }).eq('pawapay_payout_id', body.payoutId);
+        const { data: t } = await admin.from('money_transfers').select('*').eq('pawapay_payout_id', body.payoutId).maybeSingle();
+        if (t && t.status !== 'refunded' && t.status !== 'completed') {
+          let status = st === 'COMPLETED' ? 'completed' : st === 'FAILED' ? 'failed' : 'sending';
+          let reason = r.json?.data?.failureReason?.failureMessage || null;
+          if (st === 'FAILED') {
+            const rf = await refundDeposit(t.pawapay_deposit_id, t.total_amount, t.currency);
+            if (rf.ok) { status = 'refunded'; reason = `Envoi impossible, argent remboursé (${reason || 'erreur'})`; }
+          }
+          await admin.from('money_transfers').update({ payout_status: st.toLowerCase(), status, failure_reason: reason, updated_at: new Date().toISOString() }).eq('id', t.id);
+        }
       }
       return ok();
     }
@@ -46,7 +52,7 @@ Deno.serve(async (req) => {
         const rec = await predictProvider(tr.recipient_phone);
         const payoutId = crypto.randomUUID();
         const p = await pawapay('/v2/payouts', 'POST', {
-          payoutId, amount: String(tr.amount), currency: tr.currency,
+          payoutId, amount: String(tr.payout_amount ?? tr.amount), currency: tr.payout_currency || tr.currency,
           recipient: { type: 'MMO', accountDetails: { phoneNumber: rec.phoneNumber, provider: rec.provider } },
           customerMessage: 'FACELECT',
         });
