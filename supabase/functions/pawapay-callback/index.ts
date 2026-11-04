@@ -57,12 +57,19 @@ Deno.serve(async (req) => {
           customerMessage: 'FACELECT',
         });
         const okP = p.ok && p.json?.status !== 'REJECTED';
+        let status = okP ? 'sending' : 'failed';
+        let reason = p.json?.failureReason?.failureMessage || null;
+        if (!okP) {
+          const rf = await refundDeposit(body.depositId, d.amount ?? tr.total_amount, d.currency || tr.currency);
+          if (rf.ok) { status = 'refunded'; reason = `Envoi impossible, argent remboursé (${reason || 'erreur'})`; }
+        }
         await admin.from('money_transfers').update({
-          pawapay_payout_id: payoutId, status: okP ? 'sending' : 'failed', payout_status: okP ? 'submitted' : 'failed',
-          failure_reason: p.json?.failureReason?.failureMessage || null, updated_at: new Date().toISOString(),
+          pawapay_payout_id: payoutId, status, payout_status: okP ? 'submitted' : 'failed',
+          failure_reason: reason, updated_at: new Date().toISOString(),
         }).eq('id', tr.id);
       } catch (e) {
-        await admin.from('money_transfers').update({ status: 'failed', failure_reason: (e as Error).message }).eq('id', tr.id);
+        const rf = await refundDeposit(body.depositId, d.amount ?? tr.total_amount, d.currency || tr.currency);
+        await admin.from('money_transfers').update({ status: rf.ok ? 'refunded' : 'failed', failure_reason: (e as Error).message }).eq('id', tr.id);
       }
       return ok();
     }
