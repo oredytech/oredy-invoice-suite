@@ -8,7 +8,7 @@ import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { computeFees } from '@/lib/pawapayFees';
 import { toast } from 'sonner';
 
-type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; status: string; failure_reason: string | null; created_at: string };
+type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; payout_amount: number | null; payout_currency: string | null; status: string; failure_reason: string | null; created_at: string };
 
 const fmt = (n: number, c: string) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: c === 'USD' ? 2 : 0 })} ${c}`;
 
@@ -31,6 +31,17 @@ export default function Transfer() {
 
   const n = Number(amount) || 0;
   const f = computeFees(n, currency);
+  const [quote, setQuote] = useState<{ payoutAmount: number; payoutCurrency: string; error?: string } | null>(null);
+  useEffect(() => {
+    setQuote(null);
+    if (from.length < 8 || to.length < 8 || n <= 0) return;
+    const t = setTimeout(async () => {
+      const { data } = await supabase.functions.invoke('pawapay-transfer', { body: { senderPhone: from, recipientPhone: to, amount: n, currency, preview: true } });
+      if (data?.ok) setQuote({ payoutAmount: data.payoutAmount, payoutCurrency: data.payoutCurrency });
+      else if (data?.error) setQuote({ payoutAmount: 0, payoutCurrency: '', error: data.error });
+    }, 700);
+    return () => clearTimeout(t);
+  }, [from, to, n, currency]);
 
   const send = async () => {
     if (from.length < 8 || to.length < 8 || n <= 0) return toast.error('Remplissez les numéros et le montant');
@@ -45,8 +56,8 @@ export default function Transfer() {
   };
 
   const icon = (s: string) => s === 'completed' ? <CheckCircle2 className="w-4 h-4 text-primary" />
-    : s === 'failed' ? <XCircle className="w-4 h-4 text-destructive" /> : <Clock className="w-4 h-4 text-muted-foreground" />;
-  const label = (s: string) => s === 'completed' ? 'Envoyé' : s === 'failed' ? 'Échoué' : s === 'sending' ? 'En cours d\'envoi' : 'En attente de votre confirmation';
+    : s === 'refunded' ? <CheckCircle2 className="w-4 h-4 text-muted-foreground" /> : s === 'failed' ? <XCircle className="w-4 h-4 text-destructive" /> : <Clock className="w-4 h-4 text-muted-foreground" />;
+  const label = (s: string) => s === 'completed' ? 'Envoyé' : s === 'refunded' ? 'Remboursé' : s === 'failed' ? 'Échoué' : s === 'sending' ? 'En cours d\'envoi' : 'En attente de votre confirmation';
 
   return (
     <div className="max-w-md mx-auto space-y-5 p-4">
@@ -56,7 +67,7 @@ export default function Transfer() {
         <CardContent className="p-5 space-y-4">
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Envoyer à</label>
-            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="+243 81 234 5678" inputMode="tel" className="h-12 text-lg" />
+            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="+243, +237, +250…" inputMode="tel" className="h-12 text-lg" />
           </div>
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Montant</label>
@@ -75,9 +86,10 @@ export default function Transfer() {
           </div>
           {n > 0 && (
             <div className="rounded-xl bg-muted p-3 text-sm space-y-1">
-              <div className="flex justify-between"><span>Le destinataire reçoit</span><b>{fmt(f.net, currency)}</b></div>
+              <div className="flex justify-between"><span>Le destinataire reçoit</span><b>{quote && !quote.error ? fmt(quote.payoutAmount, quote.payoutCurrency) : fmt(f.net, currency)}</b></div>
               <div className="flex justify-between text-muted-foreground"><span>Frais</span><span>{fmt(f.fees, currency)}</span></div>
               <div className="flex justify-between border-t pt-1"><span>Vous payez</span><b>{fmt(f.total, currency)}</b></div>
+              {quote?.error && <div className="text-destructive text-xs pt-1">{quote.error}</div>}
             </div>
           )}
           <Button onClick={send} disabled={sending} className="w-full h-12 text-base rounded-xl">
@@ -93,9 +105,9 @@ export default function Transfer() {
             <div key={t.id} className="flex items-center justify-between rounded-xl border p-3 gap-2">
               <div className="min-w-0">
                 <div className="font-medium truncate">{t.recipient_name || t.recipient_phone}</div>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">{icon(t.status)} {label(t.status)}{t.status === 'failed' && t.failure_reason ? ` · ${t.failure_reason}` : ''}</div>
+                <div className="text-xs text-muted-foreground flex items-center gap-1">{icon(t.status)} {label(t.status)}{(t.status === 'failed' || t.status === 'refunded') && t.failure_reason ? ` · ${t.failure_reason}` : ''}</div>
               </div>
-              <div className="font-bold whitespace-nowrap">{fmt(Number(t.amount), t.currency)}</div>
+              <div className="font-bold whitespace-nowrap">{t.payout_amount && t.payout_currency ? fmt(Number(t.payout_amount), t.payout_currency) : fmt(Number(t.amount), t.currency)}</div>
             </div>
           ))}
         </div>
