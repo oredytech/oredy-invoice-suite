@@ -17,6 +17,7 @@ Deno.serve(async (req) => {
     const country = typeof body.country === 'string' && /^[A-Z]{3}$/.test(body.country) ? body.country : '';
     const q = country ? `?country=${country}` : '';
     const [av, conf] = await Promise.all([pawapay(`/v2/availability${q}`), pawapay(`/v2/active-conf${q}`)]);
+    if (body.debug) return json({ av: av.json, conf: conf.json });
     if (!av.ok) return json({ ok: false, error: `pawaPay HTTP ${av.status}` });
     const enabled = new Map<string, Set<string>>();
     if (conf.ok) for (const c of conf.json?.countries || []) for (const p of c.providers || []) {
