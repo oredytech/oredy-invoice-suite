@@ -81,6 +81,8 @@ function ProtectedPage({ children, feature }: { children: React.ReactNode; featu
 import Listings from './pages/Listings';
 import ListingDetail from './pages/ListingDetail';
 import MyFeatures from './pages/MyFeatures';
+import Referral from './pages/Referral';
+import ForProfession from './pages/ForProfession';
 import { homeForModes } from '@/config/usageModes';
 
 function HomeRoute() {
@@ -115,6 +117,8 @@ function App() {
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
               <Route path="/logements" element={<Listings />} />
+              <Route path="/pour/:metier" element={<ForProfession />} />
+              <Route path="/parrainage" element={<ProtectedPage><Referral /></ProtectedPage>} />
               <Route path="/logements/:id" element={<ListingDetail />} />
               <Route path="/mes-fonctionnalites" element={<ProtectedPage><MyFeatures /></ProtectedPage>} />
               <Route path="/loyer/:token" element={<TenantPortal />} />
