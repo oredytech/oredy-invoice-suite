@@ -21,7 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
 import {
-  Building2, Plus, Home as HomeIcon, Users, Wallet, ClipboardCheck, MessageCircle, Mail, Link2,
+  Building2, Sparkles, Plus, Home as HomeIcon, Users, Wallet, ClipboardCheck, MessageCircle, Mail, Link2,
   RefreshCw, FileText, Receipt, Trash2, Smartphone, AlertTriangle,
 } from 'lucide-react';
 
@@ -85,7 +85,8 @@ export default function Rentals() {
   // ---------- Save handlers ----------
   const saveProperty = async () => {
     if (!user || !propDlg?.name) return toast.error('Nom du bien requis');
-    const payload = { ...propDlg, user_id: user.id, default_rent: Number(propDlg.default_rent || 0), bedrooms: propDlg.bedrooms ? Number(propDlg.bedrooms) : null, available_from: propDlg.available_from || null, photos: propDlg.photos || [] };
+    const { features: _f, ...rest } = propDlg;
+    const payload = { ...rest, user_id: user.id, default_rent: Number(propDlg.default_rent || 0), bedrooms: propDlg.bedrooms ? Number(propDlg.bedrooms) : null, available_from: propDlg.available_from || null, photos: propDlg.photos || [] };
     const { error } = propDlg.id
       ? await supabase.from('properties').update(payload).eq('id', propDlg.id)
       : await supabase.from('properties').insert(payload as any);
@@ -203,6 +204,22 @@ export default function Rentals() {
       rent_amount: prop?.default_rent || 0, currency: prop?.currency || 'USD', due_day: 5, start_date: today(), end_date: renewEndDate(null),
       auto_renew: true, deposit_amount: 0, deposit_status: 'pending', status: 'active', terms: '',
     });
+  };
+  const [writing, setWriting] = useState(false);
+  const writeListing = async () => {
+    if (!propDlg) return;
+    setWriting(true);
+    const { data, error } = await supabase.functions.invoke('rental-listing-writer', { body: {
+      type: propDlg.property_type, city: propDlg.city, address: propDlg.address, bedrooms: propDlg.bedrooms ? Number(propDlg.bedrooms) : null,
+      rent: Number(propDlg.default_rent || 0), currency: propDlg.currency, features: propDlg.features || '', name: propDlg.name,
+    } });
+    setWriting(false);
+    if (error || !data?.ok) {
+      let msg = data?.error; try { msg = msg || (await (error as any)?.context?.json())?.error; } catch { /* ignore */ }
+      return toast.error(msg || 'Rédaction impossible');
+    }
+    setPropDlg((d) => d ? { ...d, name: data.title || d.name, description: data.description } : d);
+    toast.success('Annonce rédigée — relisez-la avant de publier');
   };
   const addPhotos = async (files: FileList | null) => {
     if (!files || !propDlg) return;
@@ -394,7 +411,12 @@ export default function Rentals() {
                 <div><Label>Chambres</Label><Input type="number" value={propDlg.bedrooms ?? ''} onChange={(e) => setPropDlg({ ...propDlg, bedrooms: e.target.value })} /></div>
                 <div><Label>Disponible le</Label><Input type="date" value={propDlg.available_from || ''} onChange={(e) => setPropDlg({ ...propDlg, available_from: e.target.value })} /></div>
               </div>
-              <div><Label>Description</Label><Textarea value={propDlg.description || ''} onChange={(e) => setPropDlg({ ...propDlg, description: e.target.value })} placeholder="Quartier, eau, électricité, parking…" /></div>
+              <div className="rounded-lg bg-primary/5 p-3 space-y-2">
+                <Label>Caractéristiques du logement</Label>
+                <Textarea value={propDlg.features || ''} onChange={(e) => setPropDlg({ ...propDlg, features: e.target.value })} placeholder="Ex : 2 salons, cuisine équipée, eau courante, groupe électrogène, parking, proche marché…" />
+                <Button type="button" size="sm" variant="secondary" className="rounded-xl" disabled={writing} onClick={writeListing}><Sparkles className="w-4 h-4 mr-1" />{writing ? 'Rédaction…' : "Rédiger l'annonce avec l'IA"}</Button>
+              </div>
+              <div><Label>Description</Label><Textarea rows={6} value={propDlg.description || ''} onChange={(e) => setPropDlg({ ...propDlg, description: e.target.value })} placeholder="Quartier, eau, électricité, parking…" /></div>
               <div><Label>Photos</Label><Input type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => addPhotos(e.target.files)} />
                 {!!propDlg.photos?.length && <div className="flex gap-2 mt-2 flex-wrap">{propDlg.photos.map((u: string) => (
                   <button key={u} type="button" title="Retirer" onClick={() => setPropDlg({ ...propDlg, photos: propDlg.photos.filter((x: string) => x !== u) })} className="w-16 h-16 rounded-lg overflow-hidden border"><img src={u} alt="" className="w-full h-full object-cover" /></button>
