@@ -32,13 +32,14 @@ Deno.serve(async (req) => {
         users.push(...(data?.users || []));
         if (!data || data.users.length < 1000) break;
       }
-      const [{ data: profiles }, { data: transfers }, { data: payments }, { data: withdrawals }, { data: roles }, { data: logs }] = await Promise.all([
+      const [{ data: profiles }, { data: transfers }, { data: payments }, { data: withdrawals }, { data: roles }, { data: logs }, { data: callbacks }] = await Promise.all([
         admin.from('profiles').select('user_id, company_name, company_phone, sector, is_suspended, suspended_reason, suspended_at, last_seen_at, payout_phone'),
         admin.from('money_transfers').select('*').order('created_at', { ascending: false }).limit(1000),
         admin.from('payment_requests').select('id, user_id, amount, currency, charged_amount, charged_currency, commission_amount, status, payout_status, payout_failure_reason, failure_reason, provider, client_phone, recipient_name, reference, created_at').order('created_at', { ascending: false }).limit(1000),
         admin.from('admin_withdrawals').select('*').order('created_at', { ascending: false }),
         admin.from('user_roles').select('user_id, role'),
         admin.from('admin_actions_log').select('*').order('created_at', { ascending: false }).limit(200),
+        admin.from('pawapay_callback_log').select('*').order('created_at', { ascending: false }).limit(300),
       ]);
       const pmap = new Map((profiles || []).map((p: any) => [p.user_id, p]));
       const adminIds = new Set((roles || []).filter((r: any) => r.role === 'admin').map((r: any) => r.user_id));
@@ -59,7 +60,7 @@ Deno.serve(async (req) => {
         currency: c, earned: earned[c] || 0, withdrawn: withdrawn[c] || 0, available: Math.max(0, (earned[c] || 0) - (withdrawn[c] || 0)),
       }));
       const wb = await pawapay('/v2/wallet-balances').catch(() => null);
-      return json({ users: list, transfers, payments, withdrawals, balances, logs, wallets: wb?.ok ? (wb.json?.balances || wb.json) : null });
+      return json({ users: list, transfers, payments, withdrawals, balances, logs, callbacks, wallets: wb?.ok ? (wb.json?.balances || wb.json) : null });
     }
 
     if (action === 'suspend' || action === 'unsuspend') {
