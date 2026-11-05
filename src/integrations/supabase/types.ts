@@ -1236,6 +1236,42 @@ export type Database = {
           },
         ]
       }
+      pawapay_callback_log: {
+        Row: {
+          created_at: string
+          error: string | null
+          event_type: string
+          id: string
+          note: string | null
+          pawapay_id: string | null
+          pawapay_status: string | null
+          payload: Json | null
+          processing_status: string
+        }
+        Insert: {
+          created_at?: string
+          error?: string | null
+          event_type: string
+          id?: string
+          note?: string | null
+          pawapay_id?: string | null
+          pawapay_status?: string | null
+          payload?: Json | null
+          processing_status?: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          event_type?: string
+          id?: string
+          note?: string | null
+          pawapay_id?: string | null
+          pawapay_status?: string | null
+          payload?: Json | null
+          processing_status?: string
+        }
+        Relationships: []
+      }
       payment_reminders_log: {
         Row: {
           created_at: string

@@ -26,6 +26,9 @@ const STATUS: Record<string, { label: string; variant: 'default' | 'secondary' |
 };
 const StatusBadge = ({ s }: { s: string }) => <Badge variant={STATUS[s]?.variant || 'outline'}>{STATUS[s]?.label || s}</Badge>;
 
+const CB_LABEL: Record<string, string> = { all: 'Tous', processed: 'Traité', ignored: 'Ignoré', error: 'Erreur', rejected: 'Rejeté', received: 'Reçu' };
+const CB_TYPE: Record<string, string> = { deposit: 'Dépôt', payout: 'Versement', refund: 'Remboursement', unknown: 'Inconnu' };
+
 async function call(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke('admin-actions', { body });
   if (error) throw new Error(error.message);
@@ -42,6 +45,7 @@ export default function AdminConsole() {
   const [q, setQ] = useState('');
   const [w, setW] = useState({ amount: '', currency: 'CDF', phone: '' });
   const [busy, setBusy] = useState(false);
+  const [cbFilter, setCbFilter] = useState('all');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -55,6 +59,7 @@ export default function AdminConsole() {
   const users: any[] = data?.users || [];
   const transfers: any[] = data?.transfers || [];
   const payments: any[] = data?.payments || [];
+  const callbacks: any[] = data?.callbacks || [];
   const emailOf = useMemo(() => new Map(users.map((u) => [u.id, u.email])), [users]);
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
@@ -114,6 +119,7 @@ export default function AdminConsole() {
           <TabsTrigger value="payments">Paiements</TabsTrigger>
           <TabsTrigger value="users">Utilisateurs</TabsTrigger>
           <TabsTrigger value="commissions">Commissions</TabsTrigger>
+          <TabsTrigger value="callbacks">Callbacks pawaPay</TabsTrigger>
           <TabsTrigger value="log">Journal</TabsTrigger>
           <TabsTrigger value="setup">Liens pawaPay</TabsTrigger>
         </TabsList>
@@ -217,6 +223,33 @@ export default function AdminConsole() {
               </CardContent></Card>
             ))}
           </div>
+        </TabsContent>
+
+        <TabsContent value="callbacks" className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            {['all', 'processed', 'ignored', 'error', 'rejected'].map((f) => (
+              <Button key={f} size="sm" variant={cbFilter === f ? 'default' : 'outline'} onClick={() => setCbFilter(f)}>
+                {CB_LABEL[f]} ({f === 'all' ? callbacks.length : callbacks.filter((c) => c.processing_status === f).length})
+              </Button>
+            ))}
+          </div>
+          {callbacks.filter((c) => cbFilter === 'all' || c.processing_status === cbFilter).map((c) => (
+            <Card key={c.id} className="rounded-xl"><CardContent className="p-3 space-y-1 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="outline">{CB_TYPE[c.event_type] || c.event_type}</Badge>
+                  {c.pawapay_status && <Badge variant="secondary">{c.pawapay_status}</Badge>}
+                  <Badge variant={c.processing_status === 'error' || c.processing_status === 'rejected' ? 'destructive' : c.processing_status === 'processed' ? 'default' : 'outline'}>{CB_LABEL[c.processing_status] || c.processing_status}</Badge>
+                </div>
+                <span className="text-xs text-muted-foreground">{date(c.created_at)}</span>
+              </div>
+              {c.note && <p>{c.note}</p>}
+              {c.error && <p className="text-destructive">{c.error}</p>}
+              <details className="text-xs text-muted-foreground"><summary className="cursor-pointer break-all">ID {c.pawapay_id || '—'}</summary>
+                <pre className="mt-1 whitespace-pre-wrap break-all rounded-lg bg-muted p-2">{JSON.stringify(c.payload, null, 2)}</pre></details>
+            </CardContent></Card>
+          ))}
+          {!callbacks.length && <p className="text-sm text-muted-foreground">Aucun callback reçu pour l’instant.</p>}
         </TabsContent>
 
         <TabsContent value="log" className="space-y-2">

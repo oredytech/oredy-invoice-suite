@@ -64,6 +64,13 @@
       "when": 1793903518777,
       "tag": "0008_admin_panel",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1793904565670,
+      "tag": "0009_pawapay_callback_log",
+      "breakpoints": true
     }
   ]
 }
