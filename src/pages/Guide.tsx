@@ -10,6 +10,7 @@ import history from '@/assets/guide/history.jpg';
 import debts from '@/assets/guide/debts.jpg';
 import transfer from '@/assets/guide/transfer.jpg';
 import settings from '@/assets/guide/settings.jpg';
+import rentals from '@/assets/guide/rentals.jpg';
 
 // x / y are percentages of the screenshot where the arrow points.
 type Pin = { x: number; y: number; text: string };
@@ -82,6 +83,24 @@ const LESSONS: Lesson[] = [
       { x: 64, y: 45.4, text: 'Tapez son numéro local.' },
       { x: 55.5, y: 57, text: 'Saisissez le montant et la devise : vous voyez les frais et ce que reçoit le destinataire.' },
       { x: 60, y: 75, text: 'Envoyer, puis confirmez sur votre téléphone.' },
+    ],
+  },
+  {
+    id: 'loyers', title: '7. Gérer vos loyers (bailleur et locataire)', image: rentals,
+    intro: 'Ajoutez vos biens, publiez une annonce, recevez les candidatures et encaissez vos loyers par Mobile Money.',
+    pins: [
+      { x: 87.5, y: 6.4, text: '« + Bien » : ajoutez un logement. Saisissez ses caractéristiques puis « Rédiger l’annonce avec l’IA », ajoutez des photos et activez « Publier l’annonce ».' },
+      { x: 95, y: 6.4, text: '« + Bail » : enregistrez un locataire, son loyer et le jour d’échéance. Le contrat de bail est rédigé automatiquement.' },
+      { x: 64, y: 16.5, text: 'Les chiffres clés : biens, baux actifs, loyers encaissés ce mois et impayés.' },
+      { x: 47.3, y: 26, text: '« Candidatures » : acceptez ou refusez les personnes qui ont postulé, puis créez leur bail en un clic.' },
+      { x: 25.8, y: 40, text: '« Encaisser » : enregistrez un loyer payé en espèces et générez la quittance.' },
+      { x: 40, y: 40, text: 'Relancez le locataire par WhatsApp ou email, avec un lien de paiement Mobile Money.' },
+      { x: 58.6, y: 40, text: '« Lien locataire » : son espace pour signer le bail, payer et télécharger ses quittances.' },
+    ],
+    tips: [
+      'Rappels automatiques : le locataire reçoit un email 3 jours avant l’échéance, puis chaque semaine en cas de retard.',
+      'En cas de retard, vous recevez une alerte dans FACELECT et un email avec un bouton « Relancer sur WhatsApp ».',
+      'Côté locataire : menu « Loyers · Locataire » pour suivre son loyer, chercher un logement et suivre ses candidatures. Les annonces publiques sont sur la page « Logements à louer ».',
     ],
   },
 ];
