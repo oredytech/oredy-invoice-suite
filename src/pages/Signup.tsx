@@ -215,8 +215,7 @@ export default function Signup() {
                   {SECTORS.find(s => s.key === sector)?.description}
                 </p>
               )}
-            </div>}
-
+            </div>
             </>}
             {step === 1 ? (
               <Button type="button" className="w-full btn-facelect py-5" onClick={goStep2}>Continuer</Button>
