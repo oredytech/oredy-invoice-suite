@@ -47,6 +47,72 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_actions_log: {
+        Row: {
+          action: string
+          admin_id: string
+          created_at: string
+          details: Json | null
+          id: string
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          admin_id: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          admin_id?: string
+          created_at?: string
+          details?: Json | null
+          id?: string
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      admin_withdrawals: {
+        Row: {
+          admin_id: string
+          amount: number
+          created_at: string
+          currency: string
+          failure_reason: string | null
+          id: string
+          pawapay_payout_id: string | null
+          phone: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          admin_id: string
+          amount: number
+          created_at?: string
+          currency: string
+          failure_reason?: string | null
+          id?: string
+          pawapay_payout_id?: string | null
+          phone: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          admin_id?: string
+          amount?: number
+          created_at?: string
+          currency?: string
+          failure_reason?: string | null
+          id?: string
+          pawapay_payout_id?: string | null
+          phone?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           content: string
@@ -1479,6 +1545,8 @@ export type Database = {
           created_at: string
           id: string
           id_nat: string | null
+          is_suspended: boolean
+          last_seen_at: string | null
           legal_fields_config: Json | null
           legal_form: string | null
           legal_mentions: string | null
@@ -1492,6 +1560,8 @@ export type Database = {
           shwary_country: string | null
           shwary_merchant_id: string | null
           shwary_merchant_key: string | null
+          suspended_at: string | null
+          suspended_reason: string | null
           tax_number: string | null
           updated_at: string
           user_id: string
@@ -1511,6 +1581,8 @@ export type Database = {
           created_at?: string
           id?: string
           id_nat?: string | null
+          is_suspended?: boolean
+          last_seen_at?: string | null
           legal_fields_config?: Json | null
           legal_form?: string | null
           legal_mentions?: string | null
@@ -1524,6 +1596,8 @@ export type Database = {
           shwary_country?: string | null
           shwary_merchant_id?: string | null
           shwary_merchant_key?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           tax_number?: string | null
           updated_at?: string
           user_id: string
@@ -1543,6 +1617,8 @@ export type Database = {
           created_at?: string
           id?: string
           id_nat?: string | null
+          is_suspended?: boolean
+          last_seen_at?: string | null
           legal_fields_config?: Json | null
           legal_form?: string | null
           legal_mentions?: string | null
@@ -1556,6 +1632,8 @@ export type Database = {
           shwary_country?: string | null
           shwary_merchant_id?: string | null
           shwary_merchant_key?: string | null
+          suspended_at?: string | null
+          suspended_reason?: string | null
           tax_number?: string | null
           updated_at?: string
           user_id?: string
@@ -2409,6 +2487,24 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -2441,6 +2537,13 @@ export type Database = {
         Args: { _feature: string; _owner_id: string; _user_id: string }
         Returns: string
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_team_access: {
         Args: {
           _feature: string
@@ -2462,9 +2565,10 @@ export type Database = {
         Args: { p_signature: string; p_token: string }
         Returns: boolean
       }
+      touch_last_seen: { Args: never; Returns: undefined }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2591,6 +2695,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
