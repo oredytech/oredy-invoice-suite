@@ -1,3 +1,5 @@
+import { SiteHeader } from '@/components/public/SiteHeader';
+import { SiteFooter } from '@/components/public/SiteFooter';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -204,18 +206,7 @@ function Annotated({ lesson }: { lesson: Lesson }) {
 export default function Guide() {
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b">
-        <div className="container mx-auto flex items-center justify-between py-3 px-4">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={facelectLogo} alt="FACELECT" className="w-8 h-8" />
-            <span className="font-bold text-lg">FACELECT</span>
-          </Link>
-          <div className="flex gap-2">
-            <Link to="/"><Button variant="ghost" size="sm"><ArrowLeft className="w-4 h-4 mr-1" />Accueil</Button></Link>
-            <Link to="/signup"><Button size="sm" className="facelect-gradient text-primary-foreground">Commencer</Button></Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main className="container mx-auto px-4 py-10 space-y-14 max-w-6xl">
         <section className="text-center space-y-3">
