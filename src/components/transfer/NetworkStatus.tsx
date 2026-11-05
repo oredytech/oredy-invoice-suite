@@ -8,7 +8,8 @@ import { toast } from 'sonner';
 
 type Net = { country: string; provider: string; deposit: string | null; payout: string | null; depositEnabled: boolean | null; payoutEnabled: boolean | null };
 
-const name = (p: string) => p.split('_').slice(0, -1).join(' ').replace('VODACOM MPESA', 'Vodacom M-Pesa') || p;
+const NAMES: Record<string, string> = { VODACOM_MPESA: 'Vodacom M-Pesa', AIRTEL: 'Airtel', ORANGE: 'Orange', MTN_MOMO: 'MTN MoMo', MPESA: 'M-Pesa' };
+const name = (p: string) => { const b = p.split('_').slice(0, -1).join('_'); return NAMES[b] || b.replace(/_/g, ' ') || p; };
 const tone = (s: string | null) => s === 'OPERATIONAL' ? 'bg-primary' : s === 'DELAYED' ? 'bg-amber-500' : 'bg-destructive';
 const word = (s: string | null) => s === 'OPERATIONAL' ? 'Fonctionne' : s === 'DELAYED' ? 'Lent' : s ? 'En panne' : '—';
 const worst = (n: Net) => [n.deposit, n.payout].includes('CLOSED') ? 'CLOSED' : [n.deposit, n.payout].includes('DELAYED') ? 'DELAYED' : 'OPERATIONAL';
@@ -55,8 +56,8 @@ export function NetworkStatus({ country }: { country: string }) {
         {shown.length === 0 && <p className="text-sm text-muted-foreground">{loading ? 'Vérification…' : 'Aucune information pour ce pays.'}</p>}
         <ul className="space-y-2">
           {shown.map((n) => (
-            <li key={n.provider} className="flex items-center justify-between gap-2 text-sm">
-              <span className="font-medium truncate">{name(n.provider)}</span>
+            <li key={n.provider} className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm">
+              <span className="font-medium">{name(n.provider)}</span>
               <span className="flex gap-3 shrink-0 text-xs">
                 <span className="flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${tone(n.deposit)}`} />Payer : {word(n.deposit)}</span>
                 <span className="flex items-center gap-1"><span className={`w-2 h-2 rounded-full ${n.payoutEnabled === false ? 'bg-muted-foreground' : tone(n.payout)}`} />Recevoir : {n.payoutEnabled === false ? 'Non ouvert' : word(n.payout)}</span>
