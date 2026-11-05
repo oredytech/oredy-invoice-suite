@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -7,6 +6,8 @@ import {
   ArrowRight, CheckCircle2, GraduationCap, Menu, X,
   Smartphone, Send, Building2, Bell, Languages, Target,
 } from 'lucide-react';
+import { SiteHeader } from '@/components/public/SiteHeader';
+import { SiteFooter } from '@/components/public/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import facelectLogo from '@/assets/facelect-logo.png';
@@ -73,51 +74,10 @@ const benefits = [
 ];
 
 export default function Landing() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b">
-        <div className="container mx-auto flex items-center justify-between py-3 px-4">
-          <Link to="/" className="flex items-center gap-2">
-            <img src={facelectLogo} alt="FACELECT" className="w-8 h-8" />
-            <span className="font-bold text-lg">FACELECT</span>
-          </Link>
-          <nav className="hidden md:flex items-center gap-6 text-sm">
-            <a href="#features" className="hover:text-primary transition-colors">Fonctionnalités</a>
-            <a href="#secteurs" className="hover:text-primary transition-colors">Secteurs</a>
-            <a href="#avantages" className="hover:text-primary transition-colors">Avantages</a>
-            <Link to="/logements" className="hover:text-primary transition-colors">Logements</Link>
-            <Link to="/guide" className="hover:text-primary transition-colors">Guide</Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link to="/login"><Button variant="ghost" size="sm">Connexion</Button></Link>
-            <Link to="/signup" className="hidden md:block"><Button size="sm" className="facelect-gradient text-white">Commencer</Button></Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-              className="md:hidden"
-              onClick={() => setMobileMenuOpen((open) => !open)}
-            >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </Button>
-          </div>
-        </div>
-        {mobileMenuOpen && (
-          <nav className="md:hidden border-t bg-background px-4 py-3">
-            <div className="flex flex-col gap-1 text-sm">
-              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Fonctionnalités</a>
-              <a href="#secteurs" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Secteurs</a>
-              <a href="#avantages" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Avantages</a>
-              <Link to="/logements" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Logements à louer</Link>
-              <Link to="/guide" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Guide d’utilisation</Link>
-              <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 font-medium text-primary hover:bg-muted">Commencer gratuitement</Link>
-            </div>
-          </nav>
-        )}
-      </header>
+      <SiteHeader />
 
       {/* Hero */}
       <section className="container mx-auto px-4 py-12 md:py-20">
@@ -319,44 +279,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="bg-foreground text-background">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid md:grid-cols-4 gap-8 mb-8">
-            <div className="md:col-span-2">
-              <div className="flex items-center gap-2 mb-3">
-                <img src={facelectLogo} alt="FACELECT" className="w-8 h-8" />
-                <span className="font-bold text-lg">FACELECT</span>
-              </div>
-              <p className="text-sm text-background/70 max-w-md">
-                Facturation électronique tout-en-un, conçue pour l'Afrique. Multi-devises, multi-secteurs, 100% hors ligne.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-sm mb-3">Produit</h4>
-              <ul className="space-y-2 text-sm text-background/70">
-                <li><a href="#features" className="hover:text-background">Fonctionnalités</a></li>
-                <li><a href="#secteurs" className="hover:text-background">Secteurs</a></li>
-                <li><a href="#avantages" className="hover:text-background">Avantages</a></li>
-                <li><Link to="/guide" className="hover:text-background">Guide d’utilisation</Link></li>
-                <li><Link to="/pour/bailleurs" className="hover:text-background">Pour les bailleurs</Link></li>
-                <li><Link to="/pour/ecoles" className="hover:text-background">Pour les écoles</Link></li>
-                <li><Link to="/pour/commercants" className="hover:text-background">Pour les commerçants</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold text-sm mb-3">Compte</h4>
-              <ul className="space-y-2 text-sm text-background/70">
-                <li><Link to="/login" className="hover:text-background">Connexion</Link></li>
-                <li><Link to="/signup" className="hover:text-background">Inscription</Link></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t border-background/20 pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-background/70">
-            <span>© {new Date().getFullYear()} FACELECT — Facture Électronique. Tous droits réservés.</span>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

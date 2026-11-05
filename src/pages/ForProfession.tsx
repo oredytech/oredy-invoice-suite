@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/public/SiteFooter';
 import { Link, useParams, Navigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { CheckCircle2, Lightbulb, Quote } from 'lucide-react';
@@ -78,6 +79,7 @@ export default function ForProfession() {
           <Link key={k} to={`/pour/${k}`} className="underline">FACELECT pour les {k}</Link>
         ))}
       </div>
+      <SiteFooter />
     </div>
   );
 }

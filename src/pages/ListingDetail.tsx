@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/public/SiteFooter';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, BedDouble, CalendarDays, Home, MapPin, User } from 'lucide-react';
@@ -101,6 +102,7 @@ export default function ListingDetail() {
           </aside>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

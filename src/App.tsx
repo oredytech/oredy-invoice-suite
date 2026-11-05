@@ -83,6 +83,8 @@ import ListingDetail from './pages/ListingDetail';
 import MyFeatures from './pages/MyFeatures';
 import Referral from './pages/Referral';
 import ForProfession from './pages/ForProfession';
+import Privacy from './pages/Privacy';
+import Terms from './pages/Terms';
 import { homeForModes } from '@/config/usageModes';
 
 function HomeRoute() {
@@ -118,6 +120,8 @@ function App() {
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
               <Route path="/logements" element={<Listings />} />
               <Route path="/pour/:metier" element={<ForProfession />} />
+              <Route path="/confidentialite" element={<Privacy />} />
+              <Route path="/conditions" element={<Terms />} />
               <Route path="/parrainage" element={<ProtectedPage><Referral /></ProtectedPage>} />
               <Route path="/logements/:id" element={<ListingDetail />} />
               <Route path="/mes-fonctionnalites" element={<ProtectedPage><MyFeatures /></ProtectedPage>} />
