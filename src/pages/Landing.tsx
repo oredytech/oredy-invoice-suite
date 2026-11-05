@@ -339,6 +339,9 @@ export default function Landing() {
                 <li><a href="#secteurs" className="hover:text-background">Secteurs</a></li>
                 <li><a href="#avantages" className="hover:text-background">Avantages</a></li>
                 <li><Link to="/guide" className="hover:text-background">Guide d’utilisation</Link></li>
+                <li><Link to="/pour/bailleurs" className="hover:text-background">Pour les bailleurs</Link></li>
+                <li><Link to="/pour/ecoles" className="hover:text-background">Pour les écoles</Link></li>
+                <li><Link to="/pour/commercants" className="hover:text-background">Pour les commerçants</Link></li>
               </ul>
             </div>
             <div>

@@ -8,7 +8,7 @@ export const USAGE_MODES: { key: UsageMode; icon: string; label: string; desc: s
   { key: 'school', icon: '🏫', label: 'Gestion scolaire', desc: 'Élèves, classes, frais, notes', home: '/school' },
 ];
 
-const ALWAYS = ['/settings', '/team', '/trash', '/guide', '/mes-fonctionnalites', '/admin'];
+const ALWAYS = ['/settings', '/team', '/trash', '/guide', '/mes-fonctionnalites', '/parrainage', '/admin'];
 
 /** Which usage mode a navigation path belongs to. */
 export function modeOfPath(path: string): UsageMode {

@@ -21,7 +21,12 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [sector, setSector] = useState('');
   const [loading, setLoading] = useState(false);
-  const [modes, setModes] = useState<UsageMode[]>(() => (new URLSearchParams(window.location.search).get('mode') === 'tenant' ? ['tenant'] : []));
+  const [modes, setModes] = useState<UsageMode[]>(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('ref')) localStorage.setItem('facelect-ref', p.get('ref')!);
+    const m = p.get('mode');
+    return (['tenant', 'landlord', 'billing', 'school', 'transfer'].includes(m || '') ? [m as UsageMode] : []);
+  });
   const needsSector = modes.includes('billing') || modes.includes('school');
   const goNext = () => { const n = localStorage.getItem('post-auth-redirect'); localStorage.removeItem('post-auth-redirect'); navigate(n || '/'); };
 
@@ -68,6 +73,8 @@ export default function Signup() {
           const { data: { user: newUser } } = await supabase.auth.getUser();
           if (newUser) {
             await supabase.from('profiles').update({ sector: finalSector, usage_modes: modes }).eq('user_id', newUser.id);
+            const ref = new URLSearchParams(window.location.search).get('ref') || localStorage.getItem('facelect-ref');
+            if (ref) { await supabase.rpc('apply_referral', { p_code: ref }); localStorage.removeItem('facelect-ref'); }
           }
         }
         toast.success(isOnline ? 'Compte créé avec succès !' : 'Compte créé en mode hors ligne !');
