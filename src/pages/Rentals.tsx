@@ -38,6 +38,7 @@ export default function Rentals() {
   const [leases, setLeases] = useState<Row[]>([]);
   const [payments, setPayments] = useState<Row[]>([]);
   const [inspections, setInspections] = useState<Row[]>([]);
+  const [apps, setApps] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [propDlg, setPropDlg] = useState<Row | null>(null);
@@ -48,12 +49,14 @@ export default function Rentals() {
   const load = async () => {
     if (!user) return;
     setLoading(true);
-    const [p, l, r, i] = await Promise.all([
+    const [p, l, r, i, a] = await Promise.all([
       supabase.from('properties').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('leases').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       supabase.from('rent_payments').select('*').eq('user_id', user.id).order('paid_at', { ascending: false }),
       supabase.from('property_inspections').select('*').eq('user_id', user.id).order('inspection_date', { ascending: false }),
+      supabase.from('rental_applications').select('*').eq('owner_id', user.id).order('created_at', { ascending: false }),
     ]);
+    setApps(a.data || []);
     setProperties(p.data || []); setLeases(l.data || []); setPayments(r.data || []); setInspections(i.data || []);
     setLoading(false);
   };
@@ -82,7 +85,7 @@ export default function Rentals() {
   // ---------- Save handlers ----------
   const saveProperty = async () => {
     if (!user || !propDlg?.name) return toast.error('Nom du bien requis');
-    const payload = { ...propDlg, user_id: user.id, default_rent: Number(propDlg.default_rent || 0) };
+    const payload = { ...propDlg, user_id: user.id, default_rent: Number(propDlg.default_rent || 0), bedrooms: propDlg.bedrooms ? Number(propDlg.bedrooms) : null, available_from: propDlg.available_from || null, photos: propDlg.photos || [] };
     const { error } = propDlg.id
       ? await supabase.from('properties').update(payload).eq('id', propDlg.id)
       : await supabase.from('properties').insert(payload as any);
@@ -188,6 +191,26 @@ export default function Rentals() {
     if (url) setInspDlg({ ...inspDlg, photos: [...(inspDlg.photos || []), url] });
   };
 
+  const setAppStatus = async (a: Row, status: string) => {
+    const { error } = await supabase.from('rental_applications').update({ status }).eq('id', a.id);
+    if (error) return toast.error(error.message);
+    toast.success(status === 'accepted' ? 'Candidature acceptée' : 'Candidature refusée'); load();
+  };
+  const leaseFromApp = (a: Row) => {
+    const prop = properties.find((p) => p.id === a.property_id);
+    setLeaseDlg({
+      property_id: a.property_id, tenant_name: a.applicant_name, tenant_email: a.applicant_email, tenant_phone: a.applicant_phone || '',
+      rent_amount: prop?.default_rent || 0, currency: prop?.currency || 'USD', due_day: 5, start_date: today(), end_date: renewEndDate(null),
+      auto_renew: true, deposit_amount: 0, deposit_status: 'pending', status: 'active', terms: '',
+    });
+  };
+  const addPhotos = async (files: FileList | null) => {
+    if (!files || !propDlg) return;
+    const urls: string[] = [];
+    for (const f of Array.from(files).slice(0, 8)) { const u = await uploadFile(f, 'watermark'); if (u) urls.push(u); }
+    setPropDlg((d) => d ? { ...d, photos: [...(d.photos || []), ...urls].slice(0, 10) } : d);
+  };
+
   const newLease = (property_id = '') => {
     const prop = properties.find((p) => p.id === property_id);
     setLeaseDlg({
@@ -234,6 +257,7 @@ export default function Rentals() {
           <TabsTrigger value="properties">Biens</TabsTrigger>
           <TabsTrigger value="payments">Paiements</TabsTrigger>
           <TabsTrigger value="inspections">États des lieux</TabsTrigger>
+          <TabsTrigger value="apps">Candidatures{apps.filter((a) => a.status === 'pending').length ? ` (${apps.filter((a) => a.status === 'pending').length})` : ''}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="leases" className="space-y-3 mt-4">
@@ -274,12 +298,14 @@ export default function Rentals() {
         <TabsContent value="properties" className="grid sm:grid-cols-2 gap-3 mt-4">
           {properties.map((p) => (
             <Card key={p.id} className="rounded-xl"><CardContent className="p-4 space-y-2">
-              <div className="font-semibold">{p.name} <Badge variant="outline" className="ml-1">{p.property_type}</Badge></div>
+              {p.photos?.[0] && <img src={p.photos[0]} alt={p.name} className="w-full h-32 object-cover rounded-lg" />}
+              <div className="font-semibold">{p.name} <Badge variant="outline" className="ml-1">{p.property_type}</Badge> {p.is_listed && <Badge className="ml-1">En ligne</Badge>}</div>
               <div className="text-sm text-muted-foreground">{[p.address, p.city].filter(Boolean).join(', ') || 'Adresse non renseignée'}</div>
               <div className="text-sm">Loyer conseillé : {formatMoney(p.default_rent, p.currency)} · {leases.filter((l) => l.property_id === p.id && l.status === 'active').length} bail(s) actif(s)</div>
               <div className="flex gap-2">
                 <Button size="sm" className="rounded-xl" onClick={() => newLease(p.id)}><Plus className="w-4 h-4 mr-1" />Bail</Button>
                 <Button size="sm" variant="ghost" onClick={() => setPropDlg(p)}>Modifier</Button>
+                {p.is_listed && <Button size="sm" variant="ghost" asChild><a href={`/logements/${p.id}`} target="_blank" rel="noreferrer">Voir l'annonce</a></Button>}
                 <Button size="sm" variant="ghost" className="text-destructive" onClick={() => remove('properties', p.id)}><Trash2 className="w-4 h-4" /></Button>
               </div>
             </CardContent></Card>
@@ -305,6 +331,25 @@ export default function Rentals() {
             );
           })}
           {!payments.length && !loading && <p className="text-sm text-muted-foreground">Aucun paiement enregistré.</p>}
+        </TabsContent>
+
+        <TabsContent value="apps" className="space-y-2 mt-4">
+          {!apps.length ? <p className="text-sm text-muted-foreground">Aucune candidature. Publiez un bien (Biens → Modifier → « Publier l'annonce ») pour en recevoir.</p> : apps.map((a) => (
+            <Card key={a.id} className="rounded-xl"><CardContent className="p-4 space-y-2">
+              <div className="flex flex-wrap justify-between gap-2">
+                <div className="min-w-0"><div className="font-semibold">{a.applicant_name}</div>
+                  <div className="text-xs text-muted-foreground break-all">{propName(a.property_id)} · {a.applicant_phone} · {a.applicant_email}</div></div>
+                <Badge variant={a.status === 'accepted' ? 'default' : a.status === 'rejected' ? 'destructive' : 'secondary'}>{({ pending: 'En attente', accepted: 'Acceptée', rejected: 'Refusée', withdrawn: 'Retirée' } as Record<string, string>)[a.status]}</Badge>
+              </div>
+              {a.message && <p className="text-sm whitespace-pre-line">{a.message}</p>}
+              <div className="flex flex-wrap gap-2">
+                {a.status === 'pending' && <><Button size="sm" className="rounded-xl" onClick={() => setAppStatus(a, 'accepted')}>Accepter</Button>
+                  <Button size="sm" variant="outline" className="rounded-xl" onClick={() => setAppStatus(a, 'rejected')}>Refuser</Button></>}
+                {a.status === 'accepted' && <Button size="sm" className="rounded-xl" onClick={() => leaseFromApp(a)}><Plus className="w-4 h-4 mr-1" />Créer le bail</Button>}
+                {a.applicant_phone && <Button size="sm" variant="ghost" asChild><a href={`https://wa.me/${a.applicant_phone.replace(/\D/g, '')}`} target="_blank" rel="noreferrer">WhatsApp</a></Button>}
+              </div>
+            </CardContent></Card>
+          ))}
         </TabsContent>
 
         <TabsContent value="inspections" className="space-y-3 mt-4">
@@ -341,6 +386,19 @@ export default function Rentals() {
               <div><Label>Ville</Label><Input value={propDlg.city || ''} onChange={(e) => setPropDlg({ ...propDlg, city: e.target.value })} /></div>
               <div><Label>Loyer conseillé</Label><Input type="number" value={propDlg.default_rent} onChange={(e) => setPropDlg({ ...propDlg, default_rent: e.target.value })} /></div>
               <div><Label>Devise</Label><CurrencySelect value={propDlg.currency} onChange={(v) => setPropDlg({ ...propDlg, currency: v })} /></div>
+            </div>
+            <div className="rounded-xl border p-3 space-y-3">
+              <div className="flex items-center justify-between gap-2"><div><Label>Publier l'annonce</Label><p className="text-xs text-muted-foreground">Visible sur la page publique « Logements à louer »</p></div>
+                <Switch checked={!!propDlg.is_listed} onCheckedChange={(v) => setPropDlg({ ...propDlg, is_listed: v })} /></div>
+              <div className="grid grid-cols-2 gap-2">
+                <div><Label>Chambres</Label><Input type="number" value={propDlg.bedrooms ?? ''} onChange={(e) => setPropDlg({ ...propDlg, bedrooms: e.target.value })} /></div>
+                <div><Label>Disponible le</Label><Input type="date" value={propDlg.available_from || ''} onChange={(e) => setPropDlg({ ...propDlg, available_from: e.target.value })} /></div>
+              </div>
+              <div><Label>Description</Label><Textarea value={propDlg.description || ''} onChange={(e) => setPropDlg({ ...propDlg, description: e.target.value })} placeholder="Quartier, eau, électricité, parking…" /></div>
+              <div><Label>Photos</Label><Input type="file" accept="image/*" multiple disabled={uploading} onChange={(e) => addPhotos(e.target.files)} />
+                {!!propDlg.photos?.length && <div className="flex gap-2 mt-2 flex-wrap">{propDlg.photos.map((u: string) => (
+                  <button key={u} type="button" title="Retirer" onClick={() => setPropDlg({ ...propDlg, photos: propDlg.photos.filter((x: string) => x !== u) })} className="w-16 h-16 rounded-lg overflow-hidden border"><img src={u} alt="" className="w-full h-full object-cover" /></button>
+                ))}</div>}</div>
             </div>
           </div>}
           <DialogFooter><Button className="rounded-xl" onClick={saveProperty}>Enregistrer</Button></DialogFooter>

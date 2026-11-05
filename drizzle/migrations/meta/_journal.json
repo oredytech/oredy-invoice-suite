@@ -71,6 +71,13 @@
       "when": 1793904565670,
       "tag": "0009_pawapay_callback_log",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793908218197,
+      "tag": "0010_rental_listings_and_usage",
+      "breakpoints": true
     }
   ]
 }

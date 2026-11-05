@@ -18,7 +18,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user && !authLoading) {
-      navigate('/');
+      { const n = localStorage.getItem('post-auth-redirect'); localStorage.removeItem('post-auth-redirect'); navigate(n || '/'); }
     }
   }, [user, authLoading, navigate]);
 
@@ -33,7 +33,7 @@ export default function Login() {
         toast.error(error.message || 'Erreur de connexion');
       } else {
         toast.success(isOnline ? 'Bienvenue !' : 'Connecté en mode hors ligne !');
-        navigate('/');
+        { const n = localStorage.getItem('post-auth-redirect'); localStorage.removeItem('post-auth-redirect'); navigate(n || '/'); }
       }
     } catch (error: any) {
       toast.error(error.message || 'Erreur de connexion');

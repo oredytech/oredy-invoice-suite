@@ -77,6 +77,11 @@ function ProtectedPage({ children, feature }: { children: React.ReactNode; featu
   );
 }
 
+import Listings from './pages/Listings';
+import ListingDetail from './pages/ListingDetail';
+import MyFeatures from './pages/MyFeatures';
+import { homeForModes } from '@/config/usageModes';
+
 function HomeRoute() {
   // Show landing page for non-authenticated visitors, dashboard for users
   const { user, loading } = useOfflineAuth();
@@ -88,7 +93,7 @@ function HomeRoute() {
     );
   }
   if (!user) return <Landing />;
-  return <Navigate to="/dashboard" replace />;
+  return <Navigate to={homeForModes(JSON.parse(localStorage.getItem(`usage-modes:${user.id}`) || 'null'))} replace />;
 }
 
 function App() {
@@ -107,6 +112,9 @@ function App() {
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
+              <Route path="/logements" element={<Listings />} />
+              <Route path="/logements/:id" element={<ListingDetail />} />
+              <Route path="/mes-fonctionnalites" element={<ProtectedPage><MyFeatures /></ProtectedPage>} />
               <Route path="/loyer/:token" element={<TenantPortal />} />
               <Route path="/pay/:token" element={<PayPage />} />
               <Route path="/d/:token" element={<DownloadRedirect />} />

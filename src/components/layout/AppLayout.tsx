@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { LogOut, Menu, X, ShieldCheck } from 'lucide-react';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { navigationGroups, NavigationItem } from '@/config/navigation';
+import { useUsageModes } from '@/hooks/useUsageModes';
+import { isPathInModes } from '@/config/usageModes';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -23,13 +25,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
   
   useSubscriptionReminders();
   const { isAdmin, suspended } = useAdminStatus();
+  const { modes } = useUsageModes();
 
   const groups = useMemo(() => {
     const base = navigationGroups
-      .map(g => ({ ...g, items: g.items.filter(item => (item.path === '/dashboard' || isNavVisible(item.path)) && (!item.feature || canAccess(item.feature))) }))
+      .map(g => ({ ...g, items: g.items.filter(item => isPathInModes(item.path, modes) && (item.path === '/dashboard' || isNavVisible(item.path)) && (!item.feature || canAccess(item.feature))) }))
       .filter(g => g.items.length > 0);
     return isAdmin ? [{ label: 'Super administrateur', items: [{ path: '/admin', label: 'Console admin', icon: ShieldCheck }] }, ...base] : base;
-  }, [isNavVisible, canAccess, isAdmin]);
+  }, [isNavVisible, canAccess, isAdmin, modes]);
 
   if (suspended) {
     return (
