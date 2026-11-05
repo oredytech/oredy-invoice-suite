@@ -27,7 +27,7 @@ import {
 
 type Row = Record<string, any>;
 const today = () => new Date().toISOString().slice(0, 10);
-export const addMonths = (iso: string, m: number) => {
+const addMonths = (iso: string, m: number) => {
   const [y, mo, d] = iso.split('-').map(Number);
   const last = new Date(Date.UTC(y, mo - 1 + m + 1, 0)).getUTCDate();
   const dt = new Date(Date.UTC(y, mo - 1 + m, Math.min(d, last)));
@@ -124,7 +124,7 @@ export default function Rentals() {
       rent: Number(leaseDlg.rent_amount || 0), currency: leaseDlg.currency, dueDay: Number(leaseDlg.due_day || 5),
       deposit: Number(leaseDlg.deposit_amount || 0), start: leaseDlg.start_date, end: leaseDlg.end_date,
     });
-    const { id, public_token, created_at, updated_at, ...rest } = leaseDlg;
+    const { id, public_token, created_at, updated_at, guarantee_months, ...rest } = leaseDlg;
     const payload = {
       ...rest, terms, user_id: user.id, rent_amount: Number(rest.rent_amount || 0), due_day: Number(rest.due_day || 5),
       deposit_amount: Number(rest.deposit_amount || 0), end_date: rest.end_date || null,
