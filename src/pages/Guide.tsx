@@ -11,6 +11,7 @@ import debts from '@/assets/guide/debts.jpg';
 import transfer from '@/assets/guide/transfer.jpg';
 import settings from '@/assets/guide/settings.jpg';
 import rentals from '@/assets/guide/rentals.jpg';
+import templates from '@/assets/guide/templates.jpg';
 
 // x / y are percentages of the screenshot where the arrow points.
 type Pin = { x: number; y: number; text: string };
@@ -100,7 +101,27 @@ const LESSONS: Lesson[] = [
     tips: [
       'Rappels automatiques : le locataire reçoit un email 3 jours avant l’échéance, puis chaque semaine en cas de retard.',
       'En cas de retard, vous recevez une alerte dans FACELECT et un email avec un bouton « Relancer sur WhatsApp ».',
+      'Votre locataire n’a pas besoin de FACELECT : ajoutez-le avec « Ajouter un locataire » (nom, email, numéro WhatsApp). Il reçoit les rappels et le lien de paiement.',
+      'Renseignez en haut de la page « Mon numéro Mobile Money » : les loyers payés via le lien y arrivent directement.',
       'Côté locataire : menu « Loyers · Locataire » pour suivre son loyer, chercher un logement et suivre ses candidatures. Les annonces publiques sont sur la page « Logements à louer ».',
+    ],
+  },
+  {
+    id: 'modeles', title: '8. Créer et personnaliser vos modèles', image: templates,
+    intro: 'Un modèle donne à vos factures, proformas et reçus votre logo, vos couleurs et votre signature. Toute modification s’applique à tous vos documents.',
+    pins: [
+      { x: 90.9, y: 7.9, text: '« Nouveau modèle » : choisissez le type de document (facture, proforma, reçu…) et le format (A4, A5, ticket 80 mm).' },
+      { x: 32, y: 17.5, text: '« Mes modèles » : les modèles que vous avez créés.' },
+      { x: 49.4, y: 17.5, text: '« Modèles officiels » : des modèles prêts à l’emploi que vous pouvez utiliser directement.' },
+      { x: 34.4, y: 30, text: 'L’en-tête montre votre nom d’entreprise et le format. « Par défaut » = utilisé automatiquement pour ce type de document.' },
+      { x: 27.3, y: 49, text: 'Les couleurs du modèle (principale, secondaire, accent).' },
+      { x: 30.5, y: 54.9, text: '« Aperçu » : voyez le rendu du document avant de l’utiliser.' },
+      { x: 39.3, y: 54.9, text: 'Crayon : modifiez le logo, la signature, le cachet, les couleurs, le pied de page, la numérotation et les mentions légales.' },
+    ],
+    tips: [
+      'Ajoutez votre logo, signature et cachet une seule fois : ils apparaissent sur chaque document.',
+      'Définissez un préfixe de numérotation (ex. FAC-) pour des numéros de factures suivis automatiquement.',
+      'Les modifications du modèle se répercutent sur toutes les factures qui l’utilisent.',
     ],
   },
 ];
