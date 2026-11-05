@@ -5,6 +5,7 @@ import {
   FileText, Receipt, BarChart3, Users, Package, CreditCard,
   FileSignature, RefreshCw, Globe, ShieldCheck, WifiOff, Sparkles,
   ArrowRight, CheckCircle2, GraduationCap, Menu, X,
+  Smartphone, Send, Building2, Bell, Languages, Target,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -23,6 +24,12 @@ const features = [
   { icon: Globe, title: 'Multi-devises', desc: 'Taux temps réel ou manuel, devise principale globale, conversions partout.' },
   { icon: GraduationCap, title: 'Mode École', desc: 'Élèves, classes, frais scolaires, bulletins et inscriptions en ligne.' },
   { icon: WifiOff, title: '100% hors ligne', desc: 'PWA installable, base locale IndexedDB, sync bi-directionnelle automatique.' },
+  { icon: Smartphone, title: 'Paiement Mobile Money', desc: 'Lien de paiement sur chaque facture et dette : M-Pesa, Airtel, Orange, MTN… versé directement sur votre numéro.' },
+  { icon: Send, title: 'Transfert d\'argent', desc: 'Envoyez de l\'argent vers 20 pays africains, avec conversion automatique de devise.' },
+  { icon: Building2, title: 'Gestion locative', desc: 'Biens, baux signés en ligne, loyers, quittances, états des lieux et espace locataire.' },
+  { icon: Bell, title: 'Rappels automatiques', desc: 'Relances email des factures impayées, loyers et abonnements, avec lien de paiement.' },
+  { icon: Languages, title: 'Documents multilingues', desc: 'Factures en français, anglais, espagnol et swahili, avec mentions légales (RCCM, ID Nat., NIF).' },
+  { icon: Target, title: 'Objectifs & journal', desc: 'Objectifs mensuels, journal d\'activité et historique des modifications des dettes.' },
   { icon: ShieldCheck, title: 'Sécurisé & privé', desc: 'Chaque utilisateur ne voit que ses données. Sauvegarde JSON locale possible.' },
 ];
 
@@ -156,7 +163,7 @@ export default function Landing() {
         <div className="text-center mb-10">
           <h2 className="text-3xl md:text-4xl font-bold">Tout ce qu'il vous faut, dans un seul outil</h2>
           <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
-            De la création de la facture au suivi du bénéfice, en passant par les contrats et les abonnements.
+            De la facture au paiement Mobile Money, en passant par les loyers, les transferts, les contrats et les abonnements.
           </p>
         </div>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">

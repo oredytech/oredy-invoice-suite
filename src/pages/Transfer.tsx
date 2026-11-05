@@ -7,6 +7,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { computeFees } from '@/lib/pawapayFees';
 import { toast } from 'sonner';
+import { PAWAPAY_COUNTRIES, countryByCode, fullPhone } from '@/lib/pawapayCountries';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; payout_amount: number | null; payout_currency: string | null; status: string; failure_reason: string | null; created_at: string };
 
@@ -15,7 +17,10 @@ const fmt = (n: number, c: string) => `${n.toLocaleString('fr-FR', { maximumFrac
 export default function Transfer() {
   const { profile } = useOfflineProfile();
   const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [toLocal, setToLocal] = useState('');
+  const [country, setCountry] = useState('COD');
+  const dial = countryByCode(country)?.dial || '243';
+  const to = toLocal.replace(/\D/g, '').length >= 6 ? fullPhone(dial, toLocal) : '';
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<'CDF' | 'USD'>('CDF');
   const [sending, setSending] = useState(false);
@@ -52,7 +57,7 @@ export default function Transfer() {
     setSending(false);
     if (error || !data?.ok) return toast.error(data?.error || "L'envoi a échoué");
     toast.success('Confirmez le paiement sur votre téléphone');
-    setTo(''); setAmount(''); load();
+    setToLocal(''); setAmount(''); load();
   };
 
   const icon = (s: string) => s === 'completed' ? <CheckCircle2 className="w-4 h-4 text-primary" />
@@ -67,7 +72,18 @@ export default function Transfer() {
         <CardContent className="p-5 space-y-4">
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Envoyer à</label>
-            <Input value={to} onChange={(e) => setTo(e.target.value)} placeholder="+243, +237, +250…" inputMode="tel" className="h-12 text-lg" />
+            <Select value={country} onValueChange={setCountry}>
+              <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                {PAWAPAY_COUNTRIES.map((c) => (
+                  <SelectItem key={c.code} value={c.code}>{c.flag} {c.name} (+{c.dial})</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <div className="flex gap-2">
+              <div className="h-12 px-3 rounded-xl border flex items-center font-semibold shrink-0">{countryByCode(country)?.flag} +{dial}</div>
+              <Input value={toLocal} onChange={(e) => setToLocal(e.target.value)} placeholder="Numéro local" inputMode="tel" className="h-12 text-lg" />
+            </div>
           </div>
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Montant</label>
