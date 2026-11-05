@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { ArrowLeft, BookOpen, CheckCircle2, ChevronRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import facelectLogo from '@/assets/facelect-logo.png';
+import dashboard from '@/assets/guide/dashboard.jpg';
+import create from '@/assets/guide/create.jpg';
+import history from '@/assets/guide/history.jpg';
+import debts from '@/assets/guide/debts.jpg';
+import transfer from '@/assets/guide/transfer.jpg';
+import settings from '@/assets/guide/settings.jpg';
+
+// x / y are percentages of the screenshot where the arrow points.
+type Pin = { x: number; y: number; text: string };
+type Lesson = { id: string; title: string; intro: string; image: string; pins: Pin[]; tips?: string[] };
+
+const LESSONS: Lesson[] = [
+  {
+    id: 'parametres', title: '1. Configurer votre entreprise', image: settings,
+    intro: 'Commencez par renseigner votre entreprise : ces informations apparaissent automatiquement sur tous vos documents.',
+    pins: [
+      { x: 30, y: 17.7, text: 'Onglet « Entreprise » : nom, email, téléphone, adresse et informations légales (RCCM, ID Nat., NIF).' },
+      { x: 42, y: 17.7, text: 'Onglet « Paiements » : indiquez votre numéro Mobile Money pour recevoir l’argent de vos clients.' },
+      { x: 54.7, y: 17.7, text: 'Onglet « Rappels » : activez les rappels automatiques des factures impayées.' },
+      { x: 60, y: 47.5, text: 'Remplissez les champs puis enregistrez en bas de la page.' },
+    ],
+    tips: ['Ajoutez votre logo, cachet et signature dans « Modèles de documents ».'],
+  },
+  {
+    id: 'tableau', title: '2. Comprendre le tableau de bord', image: dashboard,
+    intro: 'Le tableau de bord résume toute votre activité : revenus, impayés, dépenses et bénéfice.',
+    pins: [
+      { x: 10, y: 50, text: 'Le menu, rangé par catégories : Documents, Clients, Paiements, Immobilier…' },
+      { x: 34, y: 56, text: 'Les graphiques des 6 derniers mois : revenus encaissés et impayés.' },
+      { x: 30, y: 93, text: 'Les chiffres clés : total facturé, impayés, dépenses, bénéfice net.' },
+      { x: 90, y: 18.6, text: 'Créez une facture en un clic.' },
+      { x: 92, y: 6, text: 'Synchroniser : envoie vers le cloud ce que vous avez saisi sans connexion.' },
+    ],
+    tips: ['FACELECT fonctionne sans internet : tout est enregistré sur votre appareil puis synchronisé.'],
+  },
+  {
+    id: 'facture', title: '3. Créer une facture', image: create,
+    intro: 'Facture, proforma, devis, reçu… choisissez le type, le client et ajoutez vos articles.',
+    pins: [
+      { x: 32, y: 28, text: 'Choisissez le type de document et le modèle (couleurs, logo).' },
+      { x: 40.6, y: 59, text: 'Sélectionnez un client enregistré, ou saisissez un nouveau client.' },
+      { x: 84, y: 10, text: 'Aperçu : voyez le document final avant de l’envoyer.' },
+      { x: 93, y: 10, text: 'Enregistrer le document.' },
+      { x: 79, y: 30, text: 'Télécharger en PDF.' },
+      { x: 79, y: 47, text: 'Partager directement par WhatsApp, Email, Telegram ou SMS avec un lien de paiement.' },
+    ],
+    tips: ['Descendez dans le formulaire pour ajouter les articles, la devise et la langue du document (FR, EN, ES, SW).'],
+  },
+  {
+    id: 'documents', title: '4. Retrouver vos documents', image: history,
+    intro: 'Tous vos documents sont listés ici, avec leur statut de paiement.',
+    pins: [
+      { x: 52, y: 17.5, text: 'Recherchez par numéro ou par client, et filtrez par type.' },
+      { x: 92.7, y: 34.7, text: 'Voir le document.' },
+      { x: 96, y: 34.7, text: 'Partager le document.' },
+      { x: 96, y: 48, text: 'Convertir une proforma en facture payée en un clic.' },
+    ],
+  },
+  {
+    id: 'dettes', title: '5. Suivre les dettes et créances', image: debts,
+    intro: 'Notez ce que vos clients vous doivent, et ce que vous devez aux autres.',
+    pins: [
+      { x: 40, y: 17, text: '« On me doit » pour vos créances, « Je dois » pour vos propres dettes.' },
+      { x: 91.5, y: 7.7, text: 'Ajouter une nouvelle créance ou dette.' },
+      { x: 57, y: 80, text: 'Si le paiement Mobile Money échoue, relancez la demande.' },
+      { x: 34.5, y: 96, text: 'Enregistrer un paiement reçu (cash ou partiel).' },
+    ],
+    tips: ['Le bouton « Demander le paiement » envoie au client un lien Mobile Money par WhatsApp.'],
+  },
+  {
+    id: 'transfert', title: '6. Envoyer de l’argent', image: transfer,
+    intro: 'Envoyez de l’argent Mobile Money vers 20 pays africains, en trois champs.',
+    pins: [
+      { x: 52, y: 17, text: 'État des réseaux : vérifiez qu’Orange, Vodacom, Airtel… fonctionnent avant d’envoyer.' },
+      { x: 60, y: 39, text: 'Choisissez le pays du destinataire.' },
+      { x: 64, y: 45.4, text: 'Tapez son numéro local.' },
+      { x: 55.5, y: 57, text: 'Saisissez le montant et la devise : vous voyez les frais et ce que reçoit le destinataire.' },
+      { x: 60, y: 75, text: 'Envoyer, puis confirmez sur votre téléphone.' },
+    ],
+  },
+];
+
+function Annotated({ lesson }: { lesson: Lesson }) {
+  const [active, setActive] = useState<number | null>(null);
+  return (
+    <div className="grid lg:grid-cols-[1fr_340px] gap-6 items-start">
+      <div className="relative rounded-xl overflow-hidden border shadow-lg bg-muted">
+        <img src={lesson.image} alt={`Capture d’écran : ${lesson.title}`} className="w-full h-auto block" loading="lazy" width={1280} height={800} />
+        {lesson.pins.map((p, i) => {
+          const left = p.x > 70; // arrow comes from the left side when the target is near the right edge
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-label={`Repère ${i + 1}`}
+              onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)} onClick={() => setActive(i)}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+            >
+              <span className={`absolute inset-0 -m-3 rounded-full border-2 border-accent ${active === i ? 'opacity-100' : 'opacity-60'} animate-ping`} />
+              <svg className="absolute pointer-events-none text-accent" width="56" height="40" viewBox="0 0 56 40"
+                style={{ [left ? 'right' : 'left']: 10, bottom: 8, transform: left ? 'scaleX(-1)' : undefined }}>
+                <path d="M52 4 C 30 6, 18 16, 10 32" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
+                <path d="M4 26 L10 34 L17 27" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span className={`relative flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold shadow-lg ring-2 ring-background transition-transform ${active === i ? 'scale-125 bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'}`}
+                style={{ transform: `translate(${left ? -46 : 46}px, -36px)` }}>
+                {i + 1}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <ol className="space-y-2">
+        {lesson.pins.map((p, i) => (
+          <li key={i} onMouseEnter={() => setActive(i)} onMouseLeave={() => setActive(null)}
+            className={`flex gap-3 rounded-xl border p-3 text-sm transition-colors ${active === i ? 'border-primary bg-primary/5' : 'bg-card'}`}>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground text-xs font-bold">{i + 1}</span>
+            <span>{p.text}</span>
+          </li>
+        ))}
+        {lesson.tips?.map((t) => (
+          <li key={t} className="flex gap-2 rounded-xl bg-muted p-3 text-sm text-muted-foreground">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-primary mt-0.5" /> {t}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export default function Guide() {
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b">
+        <div className="container mx-auto flex items-center justify-between py-3 px-4">
+          <Link to="/" className="flex items-center gap-2">
+            <img src={facelectLogo} alt="FACELECT" className="w-8 h-8" />
+            <span className="font-bold text-lg">FACELECT</span>
+          </Link>
+          <div className="flex gap-2">
+            <Link to="/"><Button variant="ghost" size="sm"><ArrowLeft className="w-4 h-4 mr-1" />Accueil</Button></Link>
+            <Link to="/signup"><Button size="sm" className="facelect-gradient text-primary-foreground">Commencer</Button></Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-10 space-y-14 max-w-6xl">
+        <section className="text-center space-y-3">
+          <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-sm text-primary"><BookOpen className="w-4 h-4" />Guide d’utilisation</div>
+          <h1 className="text-3xl md:text-5xl font-bold">Prendre en main FACELECT en 10 minutes</h1>
+          <p className="text-muted-foreground max-w-2xl mx-auto">Suivez les leçons dans l’ordre. Sur chaque capture, les flèches numérotées montrent où cliquer : survolez un numéro pour voir l’explication.</p>
+          <nav aria-label="Sommaire" className="flex flex-wrap justify-center gap-2 pt-4">
+            {LESSONS.map((l) => (
+              <a key={l.id} href={`#${l.id}`} className="inline-flex items-center rounded-xl border px-3 py-1.5 text-sm hover:bg-muted">{l.title}<ChevronRight className="w-3 h-3 ml-1" /></a>
+            ))}
+          </nav>
+        </section>
+
+        {LESSONS.map((l) => (
+          <motion.section key={l.id} id={l.id} className="scroll-mt-20 space-y-4"
+            initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-80px' }}>
+            <div>
+              <h2 className="text-2xl font-bold">{l.title}</h2>
+              <p className="text-muted-foreground">{l.intro}</p>
+            </div>
+            <Annotated lesson={l} />
+          </motion.section>
+        ))}
+
+        <section className="rounded-xl facelect-gradient p-8 text-center text-primary-foreground space-y-3">
+          <h2 className="text-2xl font-bold">Prêt à commencer ?</h2>
+          <p>Créez votre compte gratuitement et envoyez votre première facture aujourd’hui.</p>
+          <Link to="/signup"><Button variant="secondary">Créer mon compte</Button></Link>
+        </section>
+      </main>
+    </div>
+  );
+}

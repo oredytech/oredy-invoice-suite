@@ -67,6 +67,7 @@ export default function Landing() {
             <a href="#features" className="hover:text-primary transition-colors">Fonctionnalités</a>
             <a href="#secteurs" className="hover:text-primary transition-colors">Secteurs</a>
             <a href="#avantages" className="hover:text-primary transition-colors">Avantages</a>
+            <Link to="/guide" className="hover:text-primary transition-colors">Guide</Link>
           </nav>
           <div className="flex items-center gap-2">
             <Link to="/login"><Button variant="ghost" size="sm">Connexion</Button></Link>
@@ -271,6 +272,7 @@ export default function Landing() {
                 <li><a href="#features" className="hover:text-primary">Fonctionnalités</a></li>
                 <li><a href="#secteurs" className="hover:text-primary">Secteurs</a></li>
                 <li><a href="#avantages" className="hover:text-primary">Avantages</a></li>
+                <li><Link to="/guide" className="hover:text-primary">Guide d’utilisation</Link></li>
               </ul>
             </div>
             <div>
