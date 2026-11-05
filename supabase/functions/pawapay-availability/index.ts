@@ -17,16 +17,18 @@ Deno.serve(async (req) => {
     const country = typeof body.country === 'string' && /^[A-Z]{3}$/.test(body.country) ? body.country : '';
     const q = country ? `?country=${country}` : '';
     const [av, conf] = await Promise.all([pawapay(`/v2/availability${q}`), pawapay(`/v2/active-conf${q}`)]);
-    if (body.debug) return json({ av: av.json, conf: conf.json });
     if (!av.ok) return json({ ok: false, error: `pawaPay HTTP ${av.status}` });
     const enabled = new Map<string, Set<string>>();
     if (conf.ok) for (const c of conf.json?.countries || []) for (const p of c.providers || []) {
-      enabled.set(`${c.country}:${p.provider}`, new Set((p.operationTypes || []).map((o: any) => o.operationType ?? o)));
+      const ops = new Set<string>();
+      for (const cur of p.currencies || []) for (const k of Object.keys(cur.operationTypes || {})) ops.add(k);
+      enabled.set(`${c.country}:${p.provider}`, ops);
     }
     const networks: any[] = [];
     for (const c of (Array.isArray(av.json) ? av.json : [])) for (const p of c.providers || []) {
       const ops: Record<string, string> = {};
-      for (const o of p.operationTypes || []) ops[o.operationType] = o.status;
+      const t = p.operationTypes || {};
+      if (Array.isArray(t)) for (const o of t) ops[o.operationType] = o.status; else Object.assign(ops, t);
       const en = enabled.get(`${c.country}:${p.provider}`);
       networks.push({ country: c.country, provider: p.provider, deposit: ops.DEPOSIT || null, payout: ops.PAYOUT || null,
         depositEnabled: conf.ok ? !!en?.has('DEPOSIT') : null, payoutEnabled: conf.ok ? !!en?.has('PAYOUT') : null });
