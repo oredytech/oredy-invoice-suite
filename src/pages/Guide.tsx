@@ -93,7 +93,8 @@ function Annotated({ lesson }: { lesson: Lesson }) {
       <div className="relative rounded-xl overflow-hidden border shadow-lg bg-muted">
         <img src={lesson.image} alt={`Capture d’écran : ${lesson.title}`} className="w-full h-auto block" loading="lazy" width={1280} height={800} />
         {lesson.pins.map((p, i) => {
-          const left = p.x > 70; // arrow comes from the left side when the target is near the right edge
+          const left = p.x > 70; // badge sits on the left when the target is near the right edge
+          const below = p.y < 15; // badge sits below when the target is near the top edge
           return (
             <button
               key={i}
@@ -105,12 +106,12 @@ function Annotated({ lesson }: { lesson: Lesson }) {
             >
               <span className={`absolute inset-0 -m-3 rounded-full border-2 border-accent ${active === i ? 'opacity-100' : 'opacity-60'} animate-ping`} />
               <svg className="absolute pointer-events-none text-accent" width="56" height="40" viewBox="0 0 56 40"
-                style={{ [left ? 'right' : 'left']: 10, bottom: 8, transform: left ? 'scaleX(-1)' : undefined }}>
+                style={{ [left ? 'right' : 'left']: 10, [below ? 'top' : 'bottom']: 8, transform: `scale(${left ? -1 : 1}, ${below ? -1 : 1})` }}>
                 <path d="M52 4 C 30 6, 18 16, 10 32" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" />
                 <path d="M4 26 L10 34 L17 27" stroke="currentColor" strokeWidth="3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
               <span className={`relative flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold shadow-lg ring-2 ring-background transition-transform ${active === i ? 'scale-125 bg-primary text-primary-foreground' : 'bg-accent text-accent-foreground'}`}
-                style={{ transform: `translate(${left ? -46 : 46}px, -36px)` }}>
+                style={{ transform: `translate(${left ? -46 : 46}px, ${below ? 36 : -36}px)` }}>
                 {i + 1}
               </span>
             </button>
