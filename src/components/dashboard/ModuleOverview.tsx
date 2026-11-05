@@ -65,7 +65,7 @@ function RemoteSummary({ kind }: { kind: 'rentals' | 'transfers' | 'school' }) {
       } else if (kind === 'transfers') {
         const [all, pending] = await Promise.all([
           supabase.from('money_transfers').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
-          supabase.from('money_transfers').select('id', { count: 'exact', head: true }).eq('user_id', user.id).in('status', ['pending', 'processing']),
+          supabase.from('money_transfers').select('id', { count: 'exact', head: true }).eq('user_id', user.id).in('status', ['submitted', 'sending']),
         ]);
         if (all.error || pending.error) throw new Error('Chargement indisponible');
         data = { transfers: all.count || 0, pendingTransfers: pending.count || 0 };

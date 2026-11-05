@@ -110,7 +110,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         }`}
                       >
                         <Icon className="w-5 h-5 shrink-0" />
-                        <span className="font-medium truncate">{getLabel(item)}</span>
+                        <span className="min-w-0 font-medium whitespace-normal leading-snug">{getLabel(item)}</span>
                       </Link>
                     );
                   })}
@@ -170,7 +170,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     }`}
                   >
                     <Icon className="w-5 h-5 shrink-0" />
-                    <span className="font-medium text-sm truncate">{getLabel(item)}</span>
+                    <span className="min-w-0 font-medium text-sm whitespace-normal leading-snug">{getLabel(item)}</span>
                   </Link>
                 );
               })}
