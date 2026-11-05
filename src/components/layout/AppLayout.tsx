@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FilePlus, History, LogOut, Palette, Menu, X, Settings, Users, RefreshCw, Package, FileSignature, CreditCard, Trash2, BarChart3, UsersRound, GraduationCap, BookOpen, ClipboardList, DollarSign, Megaphone, School, ClipboardCheck, Receipt, FileCode, Building2, KeyRound, Send } from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
+import { navigationGroups, NavigationItem } from '@/config/navigation';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
 import { OfflineIndicator } from '@/components/pwa/InstallPrompt';
@@ -8,74 +9,6 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
-
-const navGroups = [
-  {
-    label: 'Général',
-    items: [
-      { path: '/', label: 'Tableau de bord', icon: LayoutDashboard },
-      { path: '/create', label: 'Créer un document', icon: FilePlus },
-      { path: '/history', label: 'Historique', icon: History },
-      { path: '/templates', label: 'Mes modèles', icon: Palette },
-    ],
-  },
-  {
-    label: 'Commercial',
-    items: [
-      { path: '/clients', label: 'Clients', icon: Users },
-      { path: '/subscriptions', label: 'Abonnements', icon: RefreshCw },
-      { path: '/stock', label: 'Stocks', icon: Package },
-    ],
-  },
-  {
-    label: 'Finances',
-    items: [
-      { path: '/transfert', label: 'Transfert d\'argent', icon: Send },
-      { path: '/debts', label: 'Dettes', icon: CreditCard },
-      { path: '/expenses', label: 'Dépenses & Bénéfices', icon: Receipt },
-      { path: '/reports', label: 'Rapports', icon: BarChart3 },
-    ],
-  },
-  {
-    label: 'Immobilier',
-    items: [
-      { path: '/rentals', label: 'Gestion des loyers', icon: Building2 },
-      { path: '/mon-loyer', label: 'Mon loyer (locataire)', icon: KeyRound },
-    ],
-  },
-  {
-    label: 'Contrats',
-    items: [
-      { path: '/contracts', label: 'Contrats', icon: FileSignature },
-      { path: '/contract-templates', label: 'Modèles de contrats', icon: FileCode },
-    ],
-  },
-  {
-    label: 'École',
-    items: [
-      { path: '/school', label: 'Année scolaire', icon: School },
-      { path: '/school/students', label: 'Élèves', icon: GraduationCap },
-      { path: '/school/classes', label: 'Classes', icon: Users },
-      { path: '/school/enrollment', label: 'Inscriptions', icon: ClipboardCheck },
-      { path: '/school/subjects', label: 'Matières', icon: BookOpen },
-      { path: '/school/teachers', label: 'Enseignants', icon: UsersRound },
-      { path: '/school/grades', label: 'Notes & Bulletins', icon: ClipboardList },
-      { path: '/school/fees', label: 'Frais scolaires', icon: DollarSign },
-      { path: '/school/announcements', label: 'Annonces', icon: Megaphone },
-    ],
-  },
-  {
-    label: 'Administration',
-    items: [
-      { path: '/settings', label: 'Paramètres', icon: Settings },
-      { path: '/team', label: 'Équipe', icon: UsersRound },
-      { path: '/trash', label: 'Corbeille', icon: Trash2 },
-    ],
-  },
-];
-
-type NavItem = { path: string; label: string; icon: typeof LayoutDashboard };
-
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -85,18 +18,18 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { isNavVisible, sectorConfig } = usePermissions();
+  const { isNavVisible, canAccess, sectorConfig } = usePermissions();
   
   useSubscriptionReminders();
 
   const groups = useMemo(() => {
-    return navGroups
-      .map(g => ({ ...g, items: g.items.filter(item => isNavVisible(item.path)) }))
+    return navigationGroups
+      .map(g => ({ ...g, items: g.items.filter(item => (item.path === '/dashboard' || isNavVisible(item.path)) && (!item.feature || canAccess(item.feature))) }))
       .filter(g => g.items.length > 0);
-  }, [isNavVisible]);
+  }, [isNavVisible, canAccess]);
 
   // Update client label based on sector
-  const getLabel = (item: NavItem) => {
+  const getLabel = (item: NavigationItem) => {
     if (item.path === '/clients' && sectorConfig) {
       return sectorConfig.clientLabel;
     }
@@ -123,6 +56,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
           <Button
             variant="ghost"
             size="icon"
+            aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="text-white hover:bg-white/10"
           >
@@ -153,7 +88,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               </div>
             </div>
 
-            <nav className="flex-1 p-4 space-y-4 overflow-y-auto">
+            <nav aria-label="Outils" className="flex-1 p-4 space-y-4 overflow-y-auto">
               {groups.map((group) => (
                 <div key={group.label} className="space-y-1">
                   <p className="px-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
@@ -167,7 +102,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         key={item.path}
                         to={item.path}
                         onClick={() => setMobileMenuOpen(false)}
-                        className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ${
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ${
                           isActive
                             ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
                             : 'text-sidebar-foreground/80 hover:bg-sidebar-accent'
@@ -213,7 +149,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
         </div>
 
-        <nav className="flex-1 p-3 space-y-4 overflow-y-auto">
+        <nav aria-label="Outils" className="flex-1 p-3 space-y-4 overflow-y-auto">
           {groups.map((group) => (
             <div key={group.label} className="space-y-1">
               <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
@@ -226,6 +162,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                   <Link
                     key={item.path}
                     to={item.path}
+                    aria-current={isActive ? 'page' : undefined}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
                       isActive
                         ? 'bg-sidebar-primary text-sidebar-primary-foreground shadow-lg'
