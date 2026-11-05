@@ -1,3 +1,5 @@
+import { configuredOperation } from './pawapayConfiguration.ts';
+
 // Shared pawaPay helpers (single FACELECT account, production).
 export const PAWAPAY_BASE = Deno.env.get('PAWAPAY_BASE_URL') || 'https://api.pawapay.io';
 // Fee rules shared (copied) with supabase/functions/_shared/pawapay.ts — keep in sync.
@@ -77,13 +79,12 @@ export function msg(text: string) {
   return s.length >= 4 ? s : 'FACELECT';
 }
 
-/** True if the FACELECT pawaPay account can do `op` (PAYOUT/DEPOSIT) with this provider. Fails open if config can't be read. */
-export async function providerEnabled(country: string, provider: string, op: 'PAYOUT' | 'DEPOSIT') {
-  const r = await pawapay(`/v2/active-conf?country=${country}&operationType=${op}`);
-  if (!r.ok) return true;
-  const countries = r.json?.countries || [];
-  const c = countries.find((x: any) => x.country === country);
-  return !!c?.providers?.some((p: any) => p.provider === provider);
+/** Verify operation and currency, never collect funds with unknown permissions. */
+export async function providerEnabled(country: string, provider: string, op: 'PAYOUT' | 'DEPOSIT', currency?: string) {
+  const r = await pawapay(`/v2/active-conf?country=${encodeURIComponent(country)}`);
+  const enabled = r.ok ? configuredOperation(r.json, country, provider, op, currency) : null;
+  if (enabled === null) throw new Error('Impossible de vérifier les autorisations pawaPay. Aucun prélèvement lancé ; réessayez plus tard.');
+  return enabled;
 }
 
 /** Return the money to the sender when the payout can't be done. */
