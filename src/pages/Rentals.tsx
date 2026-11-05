@@ -30,7 +30,18 @@ const today = () => new Date().toISOString().slice(0, 10);
 
 export default function Rentals() {
   const { user, isOnline } = useOfflineAuth();
-  const { profile } = useOfflineProfile();
+  const { profile, updateProfile } = useOfflineProfile();
+  const [payoutPhone, setPayoutPhone] = useState('');
+  const [savingPayout, setSavingPayout] = useState(false);
+  useEffect(() => { setPayoutPhone((profile as any)?.payoutPhone || ''); }, [(profile as any)?.payoutPhone]);
+  const savePayout = async () => {
+    const digits = payoutPhone.replace(/\D/g, '');
+    if (digits.length < 9) { toast.error('Numéro invalide (ex. 243812345678)'); return; }
+    setSavingPayout(true);
+    try { await updateProfile({ payoutPhone: digits } as any); toast.success('Numéro de réception enregistré'); }
+    catch { toast.error('Impossible d’enregistrer le numéro'); }
+    setSavingPayout(false);
+  };
   const { uploadFile, uploading } = useFileUpload();
   const landlordName = (profile as any)?.company_name || (profile as any)?.companyName || user?.email || 'Le Bailleur';
 
@@ -250,9 +261,18 @@ export default function Rentals() {
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" className="rounded-xl" onClick={() => setPropDlg({ name: '', property_type: 'appartement', currency: 'USD', default_rent: 0 })}><Plus className="w-4 h-4 mr-1" />Bien</Button>
-          <Button className="rounded-xl" disabled={!properties.length} onClick={() => newLease(properties[0]?.id)}><Plus className="w-4 h-4 mr-1" />Bail</Button>
+          <Button className="rounded-xl" disabled={!properties.length} onClick={() => newLease(properties[0]?.id)}><Plus className="w-4 h-4 mr-1" />Ajouter un locataire</Button>
         </div>
       </div>
+
+      <Card className="rounded-xl border-primary/30"><CardContent className="p-4 flex flex-col sm:flex-row sm:items-end gap-3">
+        <div className="flex-1">
+          <Label className="flex items-center gap-1"><Smartphone className="w-4 h-4" />Mon numéro Mobile Money pour recevoir les loyers</Label>
+          <p className="text-xs text-muted-foreground mb-1">Les loyers payés par vos locataires via le lien de paiement arrivent directement sur ce numéro.</p>
+          <Input value={payoutPhone} onChange={(e) => setPayoutPhone(e.target.value)} placeholder="243..." inputMode="tel" />
+        </div>
+        <Button className="rounded-xl" onClick={savePayout} disabled={savingPayout}>{savingPayout ? 'Enregistrement…' : 'Enregistrer'}</Button>
+      </CardContent></Card>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
@@ -462,7 +482,7 @@ export default function Rentals() {
             <div className="flex items-center gap-2"><Switch checked={leaseDlg.auto_renew} onCheckedChange={(v) => setLeaseDlg({ ...leaseDlg, auto_renew: v })} /><Label>Renouvellement prévu à l'échéance</Label></div>
             <div><Label>Contrat de bail</Label>
               <Textarea rows={8} value={leaseDlg.terms || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, terms: e.target.value })} placeholder="Laissez vide pour générer automatiquement le contrat type." /></div>
-            <p className="text-xs text-muted-foreground">Si le locataire a un compte FACELECT avec cet email, il verra ce bail dans « Mon loyer ».</p>
+            <p className="text-xs text-muted-foreground">Le locataire n’a pas besoin de compte FACELECT : avec son email et son numéro WhatsApp, il reçoit les rappels avant l’échéance et en cas de retard, avec le lien de paiement Mobile Money. S’il a un compte avec cet email, il verra aussi ce bail dans « Mon loyer ».</p>
           </div>}
           <DialogFooter><Button className="rounded-xl" onClick={saveLease}>Enregistrer</Button></DialogFooter>
         </DialogContent>
