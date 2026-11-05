@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 import { Wifi, WifiOff } from 'lucide-react';
 import { SECTORS } from '@/config/sectors';
 import { supabase } from '@/integrations/supabase/client';
+import { UsageModesPicker } from '@/components/UsageModesPicker';
+import type { UsageMode } from '@/config/usageModes';
 import facelctLogo from '@/assets/facelect-logo.png';
 
 export default function Signup() {
@@ -19,17 +21,24 @@ export default function Signup() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [sector, setSector] = useState('');
   const [loading, setLoading] = useState(false);
+  const [modes, setModes] = useState<UsageMode[]>(() => (new URLSearchParams(window.location.search).get('mode') === 'tenant' ? ['tenant'] : []));
+  const needsSector = modes.includes('billing') || modes.includes('school');
+  const goNext = () => { const n = localStorage.getItem('post-auth-redirect'); localStorage.removeItem('post-auth-redirect'); navigate(n || '/'); };
 
   useEffect(() => {
     if (user && !authLoading) {
-      navigate('/');
+      goNext();
     }
   }, [user, authLoading, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!sector) {
+    if (!modes.length) {
+      toast.error('Choisissez au moins une utilisation de FACELECT');
+      return;
+    }
+    if (needsSector && !sector) {
       toast.error('Veuillez choisir votre secteur d\'activité');
       return;
     }
@@ -45,6 +54,8 @@ export default function Signup() {
     }
 
     setLoading(true);
+    const finalSector = needsSector ? sector : (modes.includes('school') ? 'ecole' : 'entreprise');
+    localStorage.setItem('pending-usage-modes', JSON.stringify(modes));
 
     try {
       const { error } = await signUp(email, password);
@@ -56,11 +67,11 @@ export default function Signup() {
         if (isOnline) {
           const { data: { user: newUser } } = await supabase.auth.getUser();
           if (newUser) {
-            await supabase.from('profiles').update({ sector }).eq('user_id', newUser.id);
+            await supabase.from('profiles').update({ sector: finalSector, usage_modes: modes }).eq('user_id', newUser.id);
           }
         }
         toast.success(isOnline ? 'Compte créé avec succès !' : 'Compte créé en mode hors ligne !');
-        navigate('/');
+        goNext();
       }
     } catch (error: any) {
       toast.error(error.message || "Erreur lors de l'inscription");
@@ -105,8 +116,14 @@ export default function Signup() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Sector Selection */}
             <div className="space-y-2">
+              <Label className="text-sm font-medium">Que voulez-vous faire avec FACELECT ?</Label>
+              <p className="text-xs text-muted-foreground">Choisissez une ou plusieurs options. Vous verrez uniquement ce qui vous concerne (modifiable plus tard).</p>
+              <UsageModesPicker value={modes} onChange={setModes} />
+            </div>
+
+            {/* Sector Selection */}
+            {needsSector && <div className="space-y-2">
               <Label className="text-sm font-medium">Secteur d'activité</Label>
               <div className="grid grid-cols-2 gap-2">
                 {SECTORS.map((s) => (
@@ -130,7 +147,7 @@ export default function Signup() {
                   {SECTORS.find(s => s.key === sector)?.description}
                 </p>
               )}
-            </div>
+            </div>}
 
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm">Email</Label>
