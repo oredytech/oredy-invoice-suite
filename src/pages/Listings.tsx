@@ -1,3 +1,4 @@
+import { SiteFooter } from '@/components/public/SiteFooter';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
@@ -24,6 +25,7 @@ export default function Listings() {
           <Link to="/signup"><Button className="rounded-xl">Publier mon bien</Button></Link>
         </div>
       </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -237,6 +237,7 @@ export default function Guide() {
           <Link to="/signup"><Button variant="secondary">Créer mon compte</Button></Link>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
