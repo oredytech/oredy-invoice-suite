@@ -11,6 +11,27 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import facelectLogo from '@/assets/facelect-logo.png';
 import heroImg from '@/assets/landing-hero.png';
+import shotDashboard from '@/assets/guide/dashboard.jpg';
+import shotCreate from '@/assets/guide/create.jpg';
+import shotHistory from '@/assets/guide/history.jpg';
+import shotDebts from '@/assets/guide/debts.jpg';
+import shotTransfer from '@/assets/guide/transfer.jpg';
+import shotSettings from '@/assets/guide/settings.jpg';
+
+const steps = [
+  { n: '1', title: 'Créez votre compte', desc: 'Gratuit, en moins d’une minute. Ajoutez votre logo et vos informations.' },
+  { n: '2', title: 'Faites votre facture', desc: 'Choisissez un client, ajoutez les articles : le total se calcule tout seul.' },
+  { n: '3', title: 'Envoyez et encaissez', desc: 'Partagez par WhatsApp ou email. Votre client paie par Mobile Money.' },
+];
+
+const showcases = [
+  { img: shotCreate, tag: 'Factures', title: 'Une facture professionnelle en 2 minutes', desc: 'Remplissez le nom du client et les articles. FACELECT calcule, numérote et met en page pour vous.', points: ['8 types : facture, devis, proforma, reçu…', 'En français, anglais, espagnol ou swahili', 'PDF prêt à imprimer ou à partager'], bg: 'bg-background' },
+  { img: shotDashboard, tag: 'Tableau de bord', title: 'Voyez d’un coup d’œil où en est votre argent', desc: 'Ce que vous avez encaissé, ce qu’on vous doit, vos dépenses et votre bénéfice, avec des graphiques simples.', points: ['Revenus et dépenses par mois', 'Raccourcis vers chaque activité', 'Objectifs mensuels'], bg: 'bg-primary/5' },
+  { img: shotDebts, tag: 'Dettes & rappels', title: 'Ne perdez plus jamais un paiement', desc: 'Notez qui vous doit et ce que vous devez. Relancez en un clic, avec un lien pour payer.', points: ['Relances WhatsApp et email', 'Rappels automatiques des impayés', 'Historique de chaque modification'], bg: 'bg-secondary/10' },
+  { img: shotTransfer, tag: 'Mobile Money', title: 'Recevez et envoyez de l’argent facilement', desc: 'Vos clients paient avec M-Pesa, Airtel, Orange ou MTN. Envoyez aussi de l’argent vers 20 pays africains.', points: ['Argent versé sur votre numéro', 'État des réseaux en direct', 'Conversion de devise automatique'], bg: 'bg-accent/40' },
+  { img: shotHistory, tag: 'Documents', title: 'Tous vos documents bien rangés', desc: 'Retrouvez n’importe quelle facture en quelques secondes, même sans internet.', points: ['Recherche et filtres', 'Fonctionne hors ligne', 'Synchronisé dès le retour de la connexion'], bg: 'bg-muted/60' },
+  { img: shotSettings, tag: 'Votre entreprise', title: 'Votre image sur chaque document', desc: 'Logo, couleurs, RCCM, ID Nat., NIF : saisis une fois, affichés partout automatiquement.', points: ['Modèles personnalisables', 'Mentions légales à jour', 'Équipe avec permissions'], bg: 'bg-primary/10' },
+];
 
 const features = [
   { icon: FileText, title: '8 types de documents', desc: 'Factures, proformas, devis, reçus, bons, avoirs — avec numérotation automatique.' },
@@ -146,9 +167,48 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* How it works */}
+      <section className="facelect-gradient text-white">
+        <div className="container mx-auto px-4 py-14">
+          <h2 className="text-2xl md:text-3xl font-bold text-center mb-2">Comment ça marche ?</h2>
+          <p className="text-center opacity-90 mb-10">Trois étapes, c’est tout.</p>
+          <div className="grid md:grid-cols-3 gap-5">
+            {steps.map((st) => (
+              <div key={st.n} className="rounded-2xl bg-white/10 backdrop-blur p-6 border border-white/20">
+                <div className="w-10 h-10 rounded-full bg-white text-primary font-bold flex items-center justify-center mb-3">{st.n}</div>
+                <h3 className="font-semibold text-lg mb-1">{st.title}</h3>
+                <p className="text-sm opacity-90">{st.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Showcases with screenshots */}
+      {showcases.map((sc, i) => (
+        <section key={sc.title} className={sc.bg}>
+          <div className="container mx-auto px-4 py-14 md:py-20 grid md:grid-cols-2 gap-10 items-center">
+            <motion.div initial={{ opacity: 0, x: i % 2 ? 30 : -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className={i % 2 ? 'md:order-2' : ''}>
+              <span className="inline-block px-3 py-1 rounded-full bg-primary/15 text-primary text-xs font-semibold mb-3">{sc.tag}</span>
+              <h2 className="text-2xl md:text-4xl font-bold leading-tight mb-3">{sc.title}</h2>
+              <p className="text-muted-foreground mb-5">{sc.desc}</p>
+              <ul className="space-y-2">
+                {sc.points.map((pt) => (
+                  <li key={pt} className="flex items-start gap-2 text-sm"><CheckCircle2 className="w-5 h-5 text-primary shrink-0" />{pt}</li>
+                ))}
+              </ul>
+            </motion.div>
+            <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }} className="relative">
+              <div className="absolute -inset-3 bg-gradient-to-tr from-primary/20 to-secondary/20 rounded-3xl blur-xl" />
+              <img src={sc.img} alt={sc.title} loading="lazy" className="relative w-full rounded-2xl border shadow-2xl bg-card" />
+            </motion.div>
+          </div>
+        </section>
+      ))}
+
       {/* Sectors */}
-      <section id="secteurs" className="container mx-auto px-4 py-12">
-        <h2 className="text-2xl md:text-3xl font-bold text-center mb-2">Conçu pour votre secteur</h2>
+      <section id="secteurs" className="bg-muted/40">
+        <div className="container mx-auto px-4 py-12"><h2 className="text-2xl md:text-3xl font-bold text-center mb-2">Conçu pour votre secteur</h2>
         <p className="text-center text-muted-foreground mb-8">Une interface qui s'adapte à votre activité</p>
         <div className="flex flex-wrap justify-center gap-3">
           {sectors.map((s) => (
@@ -158,12 +218,13 @@ export default function Landing() {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
       {/* Features */}
-      <section id="features" className="container mx-auto px-4 py-16">
+      <section id="features" className="bg-background"><div className="container mx-auto px-4 py-16">
         <div className="text-center mb-10">
-          <h2 className="text-3xl md:text-4xl font-bold">Tout ce qu'il vous faut, dans un seul outil</h2>
+          <h2 className="text-3xl md:text-4xl font-bold">Et bien plus encore</h2>
           <p className="mt-3 text-muted-foreground max-w-2xl mx-auto">
             De la facture au paiement Mobile Money, en passant par les loyers, les transferts, les contrats et les abonnements.
           </p>
@@ -191,6 +252,7 @@ export default function Landing() {
               </motion.div>
             );
           })}
+        </div>
         </div>
       </section>
 
@@ -242,7 +304,7 @@ export default function Landing() {
       </section>
 
       {/* CTA */}
-      <section className="container mx-auto px-4 py-16 text-center">
+      <section className="bg-secondary/10"><div className="container mx-auto px-4 py-16 text-center">
         <h2 className="text-3xl md:text-5xl font-bold mb-4">Prêt à passer au numérique ?</h2>
         <p className="text-muted-foreground mb-8 max-w-xl mx-auto">
           Créez votre compte en moins d'une minute et émettez votre première facture aujourd'hui.
@@ -252,10 +314,11 @@ export default function Landing() {
             Démarrer gratuitement <ArrowRight className="w-5 h-5" />
           </Button>
         </Link>
+        </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t mt-10 bg-muted/30">
+      <footer className="bg-foreground text-background">
         <div className="container mx-auto px-4 py-12">
           <div className="grid md:grid-cols-4 gap-8 mb-8">
             <div className="md:col-span-2">
@@ -263,30 +326,29 @@ export default function Landing() {
                 <img src={facelectLogo} alt="FACELECT" className="w-8 h-8" />
                 <span className="font-bold text-lg">FACELECT</span>
               </div>
-              <p className="text-sm text-muted-foreground max-w-md">
+              <p className="text-sm text-background/70 max-w-md">
                 Facturation électronique tout-en-un, conçue pour l'Afrique. Multi-devises, multi-secteurs, 100% hors ligne.
               </p>
             </div>
             <div>
               <h4 className="font-semibold text-sm mb-3">Produit</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#features" className="hover:text-primary">Fonctionnalités</a></li>
-                <li><a href="#secteurs" className="hover:text-primary">Secteurs</a></li>
-                <li><a href="#avantages" className="hover:text-primary">Avantages</a></li>
-                <li><Link to="/guide" className="hover:text-primary">Guide d’utilisation</Link></li>
+              <ul className="space-y-2 text-sm text-background/70">
+                <li><a href="#features" className="hover:text-background">Fonctionnalités</a></li>
+                <li><a href="#secteurs" className="hover:text-background">Secteurs</a></li>
+                <li><a href="#avantages" className="hover:text-background">Avantages</a></li>
+                <li><Link to="/guide" className="hover:text-background">Guide d’utilisation</Link></li>
               </ul>
             </div>
             <div>
               <h4 className="font-semibold text-sm mb-3">Compte</h4>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><Link to="/login" className="hover:text-primary">Connexion</Link></li>
-                <li><Link to="/signup" className="hover:text-primary">Inscription</Link></li>
+              <ul className="space-y-2 text-sm text-background/70">
+                <li><Link to="/login" className="hover:text-background">Connexion</Link></li>
+                <li><Link to="/signup" className="hover:text-background">Inscription</Link></li>
               </ul>
             </div>
           </div>
-          <div className="border-t pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+          <div className="border-t border-background/20 pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-background/70">
             <span>© {new Date().getFullYear()} FACELECT — Facture Électronique. Tous droits réservés.</span>
-            <span>Conçu avec ❤️ pour les entrepreneurs africains.</span>
           </div>
         </div>
       </footer>
