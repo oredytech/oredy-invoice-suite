@@ -514,6 +514,9 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           <p className="text-gray-400" style={{ fontSize: '8px' }}>{t.thankYou}</p>
         </div>
       )}
+      <p style={{ textAlign: 'center', fontSize: '7px', color: '#9ca3af', padding: '2px 0' }}>
+        Créé avec FACELECT · facelect.com
+      </p>
     </div>
   );
 }
