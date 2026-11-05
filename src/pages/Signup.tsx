@@ -27,7 +27,7 @@ export default function Signup() {
     const m = p.get('mode');
     return (['tenant', 'landlord', 'billing', 'school', 'transfer'].includes(m || '') ? [m as UsageMode] : []);
   });
-  const needsSector = modes.includes('billing') || modes.includes('school');
+  const needsSector = modes.includes('billing');
   const goNext = () => { const n = localStorage.getItem('post-auth-redirect'); localStorage.removeItem('post-auth-redirect'); navigate(n || '/'); };
 
   useEffect(() => {
