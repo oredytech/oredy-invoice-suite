@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { OfflineAuthProvider } from "@/contexts/OfflineAuthContext";
 import { useOfflineAuth } from "@/contexts/OfflineAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
@@ -11,7 +11,6 @@ import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
-import Home from "@/pages/Home";
 import Landing from "@/pages/Landing";
 import CreateInvoice from "@/pages/CreateInvoice";
 import EditInvoice from "@/pages/EditInvoice";
@@ -87,11 +86,7 @@ function HomeRoute() {
     );
   }
   if (!user) return <Landing />;
-  return (
-    <AppLayout>
-      <Home />
-    </AppLayout>
-  );
+  return <Navigate to="/dashboard" replace />;
 }
 
 function App() {

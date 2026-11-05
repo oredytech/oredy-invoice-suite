@@ -3,7 +3,6 @@ import { Home, LayoutDashboard, FilePlus, History, Palette, Users, RefreshCw, Pa
 export type NavigationItem = { path: string; label: string; icon: typeof Home; feature?: string };
 export const navigationGroups: { label: string; items: NavigationItem[] }[] = [
   { label: 'Vue d’ensemble', items: [
-    { path: '/', label: 'Accueil', icon: Home },
     { path: '/dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
     { path: '/reports', label: 'Rapports', icon: BarChart3, feature: 'reports' },
   ] },
