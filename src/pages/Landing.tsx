@@ -89,6 +89,7 @@ export default function Landing() {
               <a href="#features" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Fonctionnalités</a>
               <a href="#secteurs" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Secteurs</a>
               <a href="#avantages" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Avantages</a>
+              <Link to="/guide" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-muted">Guide d’utilisation</Link>
               <Link to="/signup" onClick={() => setMobileMenuOpen(false)} className="rounded-lg px-3 py-2 font-medium text-primary hover:bg-muted">Commencer gratuitement</Link>
             </div>
           </nav>
