@@ -31,8 +31,11 @@ Deno.serve(async (req) => {
     const payoutCurrency = pickCurrency(rec.country, currency);
     const raw = await convertAmount(f.net, currency, payoutCurrency);
     const payoutAmount = DECIMAL_CURRENCIES.includes(payoutCurrency) ? Math.floor(raw * 100) / 100 : Math.floor(raw);
-    if (!(await providerEnabled(rec.country, rec.provider, 'PAYOUT'))) {
-      return json({ ok: false, error: `Les envois vers ${rec.provider.replace(/_/g, ' ')} ne sont pas encore ouverts. Choisissez un autre numéro.` });
+    if (!(await providerEnabled(rec.country, rec.provider, 'PAYOUT', payoutCurrency))) {
+      return json({ ok: false, error: `Le compte FACELECT n'est pas autorisé par pawaPay à verser en ${payoutCurrency} vers ${rec.provider.replace(/_/g, ' ')}. Aucun prélèvement lancé.` });
+    }
+    if (!(await providerEnabled(sender.country, sender.provider, 'DEPOSIT', currency))) {
+      return json({ ok: false, error: `Le prélèvement en ${currency} sur ce réseau n'est pas autorisé par pawaPay. Aucun prélèvement lancé.` });
     }
     const extra = { payoutAmount, payoutCurrency, recipientCountry: rec.country, recipientProvider: rec.provider };
     if (preview) return json({ ok: true, ...f, currency, ...extra });

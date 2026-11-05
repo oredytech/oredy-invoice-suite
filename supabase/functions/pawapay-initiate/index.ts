@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { fees, pickCurrency, convertAmount, msg, pawapay, predictProvider } from '../_shared/pawapay.ts';
+import { fees, pickCurrency, convertAmount, msg, pawapay, predictProvider, providerEnabled } from '../_shared/pawapay.ts';
 
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -35,6 +35,15 @@ Deno.serve(async (req) => {
     const base = await convertAmount(Number(pr.amount), (pr.currency || currency), currency);
     const f = fees(base, currency);
     const net = f.net, commission = f.fees, total = f.total;
+
+    // A collected deposit is not a successful seller payout. Check both legs first.
+    const recipient = await predictProvider(profile.payout_phone);
+    if (!(await providerEnabled(recipient.country, recipient.provider, 'PAYOUT', currency))) {
+      return json({ ok: false, error: `Le versement en ${currency} au vendeur n'est pas autorisé sur le compte pawaPay de FACELECT. Aucun prélèvement lancé.` });
+    }
+    if (!(await providerEnabled(payer.country, payer.provider, 'DEPOSIT', currency))) {
+      return json({ ok: false, error: `Le prélèvement en ${currency} sur ce réseau n'est pas autorisé par pawaPay. Aucun prélèvement lancé.` });
+    }
 
     const depositId = crypto.randomUUID();
     const r = await pawapay('/v2/deposits', 'POST', {
