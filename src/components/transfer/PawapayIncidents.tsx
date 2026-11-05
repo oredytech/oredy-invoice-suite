@@ -36,7 +36,8 @@ export function PawapayIncidents({ country }: { country: string }) {
 
   useEffect(() => { load(); const t = setInterval(load, 5 * 60_000); return () => clearInterval(t); }, []);
 
-  const cname = countryByCode(country)?.name?.toLowerCase() || '';
+  const EN: Record<string, string> = { COD: 'drc', CMR: 'cameroon', RWA: 'rwanda', KEN: 'kenya', UGA: 'uganda', TZA: 'tanzania', ZMB: 'zambia', MWI: 'malawi', MOZ: 'mozambique', GHA: 'ghana', NGA: 'nigeria', SEN: 'senegal', CIV: 'ivory', BEN: 'benin', COG: 'congo-brazzaville', GAB: 'gabon', SLE: 'sierra leone', ETH: 'ethiopia', LSO: 'lesotho', BFA: 'burkina' };
+  const cname = EN[country] || countryByCode(country)?.name?.toLowerCase() || '';
   const now = Date.now();
   const recent = items.filter((i) => !done(i.status) || now - new Date(i.date).getTime() < 3 * 86400_000);
   const sorted = [...recent].sort((a, b) => Number(!!cname && b.title.toLowerCase().includes(cname)) - Number(!!cname && a.title.toLowerCase().includes(cname)));
