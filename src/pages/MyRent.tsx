@@ -44,7 +44,7 @@ export default function MyRent() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold flex items-center gap-2"><KeyRound className="w-6 h-6 text-primary" />Espace locataire</h1>
-      <Tabs defaultValue={leases.length ? 'leases' : 'search'}>
+      <Tabs key={loading ? 'loading' : 'ready'} defaultValue={leases.length ? 'leases' : 'search'}>
         <TabsList className="w-full sm:w-auto overflow-x-auto justify-start">
           <TabsTrigger value="leases">Mon logement</TabsTrigger>
           <TabsTrigger value="search">Trouver un logement</TabsTrigger>
