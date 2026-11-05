@@ -9,6 +9,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import FeatureGuard from "@/components/auth/FeatureGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
+import TeamAccess from "@/pages/TeamAccess";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
@@ -108,6 +109,7 @@ function App() {
               <Route path="/welcome" element={<Landing />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/login" element={<Login />} />
+              <Route path="/acces" element={<TeamAccess />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
