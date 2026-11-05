@@ -29,6 +29,9 @@ const StatusBadge = ({ s }: { s: string }) => <Badge variant={STATUS[s]?.variant
 const CB_LABEL: Record<string, string> = { all: 'Tous', processed: 'Traité', ignored: 'Ignoré', error: 'Erreur', rejected: 'Rejeté', received: 'Reçu' };
 const CB_TYPE: Record<string, string> = { deposit: 'Dépôt', payout: 'Versement', refund: 'Remboursement', unknown: 'Inconnu' };
 
+// Sender was charged once a payout was attempted or the transfer progressed past the deposit.
+const debited = (t: any) => !!t.pawapay_payout_id || ['sending', 'completed', 'refunded'].includes(t.status);
+
 async function call(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke('admin-actions', { body });
   if (error) throw new Error(error.message);
@@ -46,6 +49,7 @@ export default function AdminConsole() {
   const [w, setW] = useState({ amount: '', currency: 'CDF', phone: '' });
   const [busy, setBusy] = useState(false);
   const [cbFilter, setCbFilter] = useState('all');
+  const [retrying, setRetrying] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -77,6 +81,14 @@ export default function AdminConsole() {
     if (s && reason === null) return;
     try { await call({ action: s ? 'suspend' : 'unsuspend', userId: u.id, reason }); toast({ title: s ? 'Utilisateur suspendu' : 'Suspension levée' }); load(); }
     catch (e) { toast({ title: 'Erreur', description: (e as Error).message, variant: 'destructive' }); }
+  };
+
+  const retry = async (t: any) => {
+    if (!window.confirm(`Renvoyer ${fmt(t.payout_amount ?? t.amount, t.payout_currency || t.currency)} à ${t.recipient_phone} ?`)) return;
+    setRetrying(t.id);
+    try { await call({ action: 'retry_payout', transferId: t.id }); toast({ title: 'Envoi relancé', description: 'Le statut se mettra à jour à la confirmation de pawaPay.' }); load(); }
+    catch (e) { toast({ title: 'Renvoi impossible', description: (e as Error).message, variant: 'destructive' }); load(); }
+    finally { setRetrying(null); }
   };
 
   const withdraw = async () => {
@@ -138,12 +150,24 @@ export default function AdminConsole() {
                 <div className="min-w-0">
                   <p className="font-medium break-all">{t.sender_phone} → {t.recipient_phone} {t.recipient_country ? `(${t.recipient_country})` : ''}</p>
                   <p className="text-xs text-muted-foreground break-all">{emailOf.get(t.user_id) || t.user_id} · {date(t.created_at)}</p>
+                  <div className="flex flex-wrap gap-1 mt-1 text-xs">
+                    <Badge variant={debited(t) ? 'default' : 'outline'}>{debited(t) ? 'Envoyeur débité' : 'Envoyeur non débité'}</Badge>
+                    <Badge variant={t.status === 'completed' ? 'default' : t.status === 'refunded' ? 'outline' : 'secondary'}>
+                      {t.status === 'completed' ? 'Destinataire a reçu' : t.status === 'refunded' ? 'Rendu à l’envoyeur' : debited(t) ? 'Destinataire n’a pas reçu' : 'Pas encore envoyé'}
+                    </Badge>
+                  </div>
                   {t.failure_reason && <p className="text-xs text-destructive break-words">{t.failure_reason}</p>}
                 </div>
-                <div className="text-right">
+                <div className="text-right space-y-1">
                   <p className="font-semibold">{fmt(t.amount, t.currency)}</p>
+                  {t.payout_currency && t.payout_currency !== t.currency && <p className="text-xs">reçoit {fmt(t.payout_amount, t.payout_currency)}</p>}
                   <p className="text-xs text-muted-foreground">frais {fmt(t.fee_amount, t.currency)}</p>
                   <StatusBadge s={t.status} />
+                  {(t.status === 'failed' || t.status === 'sending') && (
+                    <Button size="sm" variant="outline" className="block ml-auto" disabled={retrying === t.id} onClick={() => retry(t)}>
+                      {retrying === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Renvoyer au destinataire'}
+                    </Button>
+                  )}
                 </div>
               </CardContent></Card>
             ))}

@@ -97,6 +97,42 @@ Deno.serve(async (req) => {
       return json(okP ? { ok: true } : { error: reason });
     }
 
+    if (action === 'retry_payout') {
+      const id = String(body.transferId || '');
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Transfert invalide' }, 400);
+      const { data: t } = await admin.from('money_transfers').select('*').eq('id', id).maybeSingle();
+      if (!t) return json({ error: 'Transfert introuvable' }, 404);
+      if (t.status === 'completed') return json({ error: 'Le destinataire a déjà reçu cet argent' });
+      if (t.status === 'refunded') return json({ error: 'Cet argent a déjà été remboursé à l’envoyeur' });
+      const dep = await pawapay(`/v2/deposits/${t.pawapay_deposit_id}`);
+      if (dep.json?.data?.status !== 'COMPLETED') return json({ error: 'L’envoyeur n’a pas été débité : rien à reverser' });
+      if (t.pawapay_payout_id) {
+        const prev = await pawapay(`/v2/payouts/${t.pawapay_payout_id}`);
+        const ps = prev.json?.data?.status;
+        if (ps === 'COMPLETED') {
+          await admin.from('money_transfers').update({ status: 'completed', payout_status: 'completed', failure_reason: null }).eq('id', t.id);
+          return json({ error: 'pawaPay confirme que le destinataire a déjà reçu l’argent (statut mis à jour)' });
+        }
+        if (ps && ps !== 'FAILED') return json({ error: `Un envoi est encore en cours chez pawaPay (${ps}). Réessayez plus tard.` });
+      }
+      let rec;
+      try { rec = await predictProvider(t.recipient_phone); } catch (e) { return json({ error: (e as Error).message }); }
+      const payoutId = crypto.randomUUID();
+      const p = await pawapay('/v2/payouts', 'POST', {
+        payoutId, amount: String(t.payout_amount ?? t.amount), currency: t.payout_currency || t.currency,
+        recipient: { type: 'MMO', accountDetails: { phoneNumber: rec.phoneNumber, provider: rec.provider } },
+        customerMessage: 'FACELECT',
+      });
+      const okP = p.ok && p.json?.status !== 'REJECTED';
+      const reason = okP ? null : (p.json?.failureReason?.failureMessage || `pawaPay HTTP ${p.status}`);
+      await admin.from('money_transfers').update({
+        pawapay_payout_id: payoutId, status: okP ? 'sending' : 'failed', payout_status: okP ? 'submitted' : 'failed',
+        failure_reason: okP ? null : `Renvoi manuel refusé : ${reason}`, updated_at: new Date().toISOString(),
+      }).eq('id', t.id);
+      await log('retry_payout', t.user_id, { transferId: t.id, recipient: rec.phoneNumber, ok: okP, reason });
+      return json(okP ? { ok: true } : { error: reason });
+    }
+
     return json({ error: 'Action inconnue' }, 400);
   } catch (e) {
     return json({ error: (e as Error).message }, 500);
