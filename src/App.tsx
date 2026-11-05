@@ -12,6 +12,7 @@ import Login from "@/pages/Login";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
+import Guide from './pages/Guide';
 import CreateInvoice from "@/pages/CreateInvoice";
 import EditInvoice from "@/pages/EditInvoice";
 import History from "@/pages/History";
@@ -100,6 +101,7 @@ function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/welcome" element={<Landing />} />
+              <Route path="/guide" element={<Guide />} />
               <Route path="/login" element={<Login />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/accept-invitation" element={<AcceptInvitation />} />

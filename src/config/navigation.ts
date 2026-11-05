@@ -44,5 +44,6 @@ export const navigationGroups: { label: string; items: NavigationItem[] }[] = [
     { path: '/team', label: 'Équipe', icon: UsersRound },
     { path: '/settings', label: 'Paramètres', icon: Settings, feature: 'settings' },
     { path: '/trash', label: 'Corbeille', icon: Trash2 },
+    { path: '/guide', label: 'Guide d’utilisation', icon: BookOpen },
   ] },
 ];
