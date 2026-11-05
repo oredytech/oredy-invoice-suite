@@ -78,6 +78,13 @@
       "when": 1793908218197,
       "tag": "0010_rental_listings_and_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793911112083,
+      "tag": "0011_migration",
+      "breakpoints": true
     }
   ]
 }

@@ -1589,6 +1589,8 @@ export type Database = {
           payout_phone: string | null
           primary_currency: string
           rccm: string | null
+          referral_code: string | null
+          referred_by: string | null
           reminder_days_threshold: number
           reminder_repeat_days: number
           sector: string | null
@@ -1626,6 +1628,8 @@ export type Database = {
           payout_phone?: string | null
           primary_currency?: string
           rccm?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
           reminder_days_threshold?: number
           reminder_repeat_days?: number
           sector?: string | null
@@ -1663,6 +1667,8 @@ export type Database = {
           payout_phone?: string | null
           primary_currency?: string
           rccm?: string | null
+          referral_code?: string | null
+          referred_by?: string | null
           reminder_days_threshold?: number
           reminder_repeat_days?: number
           sector?: string | null
@@ -2614,6 +2620,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_referral: { Args: { p_code: string }; Returns: boolean }
       create_lease_payment_request: {
         Args: { p_months?: number; p_token: string }
         Returns: string
@@ -2661,6 +2668,14 @@ export type Database = {
       is_contract_owner: {
         Args: { _contract_id: string; _user_id: string }
         Returns: boolean
+      }
+      my_referral_stats: {
+        Args: never
+        Returns: {
+          active: number
+          code: string
+          total: number
+        }[]
       }
       sign_contract_with_token: {
         Args: { p_signature: string; p_token: string }
