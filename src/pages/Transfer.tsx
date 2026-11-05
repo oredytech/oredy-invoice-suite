@@ -8,6 +8,7 @@ import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { computeFees } from '@/lib/pawapayFees';
 import { toast } from 'sonner';
 import { PAWAPAY_COUNTRIES, countryByCode, fullPhone } from '@/lib/pawapayCountries';
+import { NetworkStatus } from '@/components/transfer/NetworkStatus';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; payout_amount: number | null; payout_currency: string | null; status: string; failure_reason: string | null; created_at: string };
@@ -67,6 +68,7 @@ export default function Transfer() {
   return (
     <div className="max-w-md mx-auto space-y-5 p-4">
       <h1 className="text-2xl font-bold flex items-center gap-2"><Send className="w-6 h-6 text-primary" /> Transfert d'argent</h1>
+      <NetworkStatus country={country} />
 
       <Card className="rounded-xl">
         <CardContent className="p-5 space-y-4">
