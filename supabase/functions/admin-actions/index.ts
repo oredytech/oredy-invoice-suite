@@ -97,6 +97,46 @@ Deno.serve(async (req) => {
       return json(okP ? { ok: true } : { error: reason });
     }
 
+    if (action === 'broadcast') {
+      const subject = String(body.subject || '').trim().slice(0, 200);
+      const message = String(body.message || '').trim().slice(0, 10000);
+      const audience = String(body.audience || 'all');
+      const test = body.test === true;
+      if (subject.length < 3 || message.length < 10) return json({ error: 'Objet (3 caractères min.) et message (10 caractères min.) requis' }, 400);
+      const users: any[] = [];
+      for (let page = 1; page <= 20; page++) {
+        const { data } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+        users.push(...(data?.users || []));
+        if (!data || data.users.length < 1000) break;
+      }
+      const { data: profiles } = await admin.from('profiles').select('user_id, is_suspended, last_seen_at, company_name');
+      const pm = new Map((profiles || []).map((p: any) => [p.user_id, p]));
+      const since = Date.now() - 30 * 86400000;
+      let recipients = users.filter((u) => u.email && u.email_confirmed_at && !pm.get(u.id)?.is_suspended);
+      if (audience === 'active') recipients = recipients.filter((u) => { const l = pm.get(u.id)?.last_seen_at || u.last_sign_in_at; return l && new Date(l).getTime() > since; });
+      if (audience === 'inactive') recipients = recipients.filter((u) => { const l = pm.get(u.id)?.last_seen_at || u.last_sign_in_at; return !l || new Date(l).getTime() <= since; });
+      if (test) recipients = [{ email: user.email }];
+      if (!recipients.length) return json({ error: 'Aucun destinataire pour ce public' });
+      const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#1f2937">
+        <div style="background:linear-gradient(90deg,#2563eb,#10b981);color:#fff;padding:16px 20px;border-radius:12px;font-weight:bold;font-size:20px">FACELECT</div>
+        <h2 style="margin:24px 0 12px">${esc(subject)}</h2>
+        <div style="line-height:1.6;white-space:pre-wrap">${esc(message)}</div>
+        <p style="margin-top:32px;font-size:12px;color:#6b7280">Vous recevez ce message car vous avez un compte FACELECT.</p></div>`;
+      const key = Deno.env.get('RESEND_API_KEY')!, lk = Deno.env.get('LOVABLE_API_KEY')!;
+      let sent = 0; const errors: string[] = [];
+      for (let i = 0; i < recipients.length; i += 100) {
+        const batch = recipients.slice(i, i + 100).map((u) => ({ from: 'FACELECT <no-reply@facelect.com>', to: [u.email], subject, html }));
+        const r = await fetch('https://connector-gateway.lovable.dev/resend/emails/batch', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${lk}`, 'X-Connection-Api-Key': key },
+          body: JSON.stringify(batch),
+        });
+        if (r.ok) sent += batch.length; else errors.push(`${r.status} ${(await r.text()).slice(0, 200)}`);
+      }
+      await log('broadcast', null, { subject, audience: test ? 'test' : audience, total: recipients.length, sent, errors });
+      return json({ ok: errors.length === 0, sent, total: recipients.length, errors });
+    }
+
     if (action === 'retry_payout') {
       const id = String(body.transferId || '');
       if (!/^[0-9a-f-]{36}$/i.test(id)) return json({ error: 'Transfert invalide' }, 400);

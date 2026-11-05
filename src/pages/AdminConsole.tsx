@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, RefreshCw, ShieldCheck, Copy } from 'lucide-react';
@@ -49,6 +50,7 @@ export default function AdminConsole() {
   const [w, setW] = useState({ amount: '', currency: 'CDF', phone: '' });
   const [busy, setBusy] = useState(false);
   const [cbFilter, setCbFilter] = useState('all');
+  const [mail, setMail] = useState({ audience: 'all', subject: '', message: '' });
   const [retrying, setRetrying] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -81,6 +83,18 @@ export default function AdminConsole() {
     if (s && reason === null) return;
     try { await call({ action: s ? 'suspend' : 'unsuspend', userId: u.id, reason }); toast({ title: s ? 'Utilisateur suspendu' : 'Suspension levée' }); load(); }
     catch (e) { toast({ title: 'Erreur', description: (e as Error).message, variant: 'destructive' }); }
+  };
+
+  const broadcast = async (test: boolean) => {
+    if (!test && !window.confirm('Envoyer ce message à tous les destinataires choisis ?')) return;
+    setBusy(true);
+    try {
+      const r = await call({ action: 'broadcast', ...mail, test });
+      toast({ title: test ? 'Test envoyé à votre adresse' : `${r.sent} / ${r.total} emails envoyés`, description: r.errors?.length ? r.errors[0] : undefined, variant: r.errors?.length ? 'destructive' : undefined });
+      if (!test && !r.errors?.length) setMail({ ...mail, subject: '', message: '' });
+      load();
+    } catch (e) { toast({ title: 'Envoi impossible', description: (e as Error).message, variant: 'destructive' }); }
+    finally { setBusy(false); }
   };
 
   const retry = async (t: any) => {
@@ -131,6 +145,7 @@ export default function AdminConsole() {
           <TabsTrigger value="payments">Paiements</TabsTrigger>
           <TabsTrigger value="users">Utilisateurs</TabsTrigger>
           <TabsTrigger value="commissions">Commissions</TabsTrigger>
+          <TabsTrigger value="emails">Emails</TabsTrigger>
           <TabsTrigger value="callbacks">Callbacks pawaPay</TabsTrigger>
           <TabsTrigger value="log">Journal</TabsTrigger>
           <TabsTrigger value="setup">Liens pawaPay</TabsTrigger>
@@ -247,6 +262,23 @@ export default function AdminConsole() {
               </CardContent></Card>
             ))}
           </div>
+        </TabsContent>
+
+        <TabsContent value="emails">
+          <Card className="rounded-xl"><CardContent className="p-4 space-y-3">
+            <p className="text-sm text-muted-foreground">Envoyez un message par email aux inscrits FACELECT (les comptes suspendus et non confirmés sont exclus).</p>
+            <div className="flex flex-wrap gap-2">
+              {[['all', 'Tous les inscrits'], ['active', 'Actifs (30 jours)'], ['inactive', 'Inactifs (30 jours +)']].map(([v, l]) => (
+                <Button key={v} size="sm" variant={mail.audience === v ? 'default' : 'outline'} onClick={() => setMail({ ...mail, audience: v })}>{l}</Button>
+              ))}
+            </div>
+            <Input placeholder="Objet" value={mail.subject} onChange={(e) => setMail({ ...mail, subject: e.target.value })} maxLength={200} />
+            <Textarea placeholder="Votre message…" rows={8} value={mail.message} onChange={(e) => setMail({ ...mail, message: e.target.value })} maxLength={10000} />
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" disabled={busy} onClick={() => broadcast(true)}>M’envoyer un test</Button>
+              <Button disabled={busy} onClick={() => broadcast(false)}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Envoyer</Button>
+            </div>
+          </CardContent></Card>
         </TabsContent>
 
         <TabsContent value="callbacks" className="space-y-2">
