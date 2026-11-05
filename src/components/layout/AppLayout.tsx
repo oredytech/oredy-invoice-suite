@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, X, ShieldCheck } from 'lucide-react';
+import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { navigationGroups, NavigationItem } from '@/config/navigation';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
@@ -21,12 +22,26 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { isNavVisible, canAccess, sectorConfig } = usePermissions();
   
   useSubscriptionReminders();
+  const { isAdmin, suspended } = useAdminStatus();
 
   const groups = useMemo(() => {
-    return navigationGroups
+    const base = navigationGroups
       .map(g => ({ ...g, items: g.items.filter(item => (item.path === '/dashboard' || isNavVisible(item.path)) && (!item.feature || canAccess(item.feature))) }))
       .filter(g => g.items.length > 0);
-  }, [isNavVisible, canAccess]);
+    return isAdmin ? [{ label: 'Super administrateur', items: [{ path: '/admin', label: 'Console admin', icon: ShieldCheck }] }, ...base] : base;
+  }, [isNavVisible, canAccess, isAdmin]);
+
+  if (suspended) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+        <div className="max-w-md w-full rounded-xl border bg-card p-6 text-center space-y-3">
+          <h1 className="text-xl font-bold">Compte suspendu</h1>
+          <p className="text-muted-foreground text-sm">Votre compte FACELECT a été suspendu par l'administrateur.{suspended.reason ? ` Motif : ${suspended.reason}` : ''}</p>
+          <Button onClick={signOut} variant="outline">Déconnexion</Button>
+        </div>
+      </div>
+    );
+  }
 
   // Update client label based on sector
   const getLabel = (item: NavigationItem) => {
