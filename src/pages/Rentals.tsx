@@ -27,6 +27,17 @@ import {
 
 type Row = Record<string, any>;
 const today = () => new Date().toISOString().slice(0, 10);
+export const addMonths = (iso: string, m: number) => {
+  const [y, mo, d] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(y, mo - 1 + m + 1, 0)).getUTCDate();
+  const dt = new Date(Date.UTC(y, mo - 1 + m, Math.min(d, last)));
+  return dt.toISOString().slice(0, 10);
+};
+const guaranteeMonths = (l: Row) => {
+  if (l.guarantee_months !== undefined) return l.guarantee_months;
+  const rent = Number(l.rent_amount || 0), dep = Number(l.deposit_amount || 0);
+  return rent > 0 && dep > 0 ? Math.round(dep / rent) : 0;
+};
 
 export default function Rentals() {
   const { user, isOnline } = useOfflineAuth();
@@ -463,8 +474,15 @@ export default function Rentals() {
               <div><Label>Loyer mensuel</Label><Input type="number" value={leaseDlg.rent_amount} onChange={(e) => setLeaseDlg({ ...leaseDlg, rent_amount: e.target.value })} /></div>
               <div><Label>Devise</Label><CurrencySelect value={leaseDlg.currency} onChange={(v) => setLeaseDlg({ ...leaseDlg, currency: v })} /></div>
               <div><Label>Jour d'échéance</Label><Input type="number" min={1} max={31} value={leaseDlg.due_day} onChange={(e) => setLeaseDlg({ ...leaseDlg, due_day: e.target.value })} /></div>
-              <div><Label>Garantie</Label><Input type="number" value={leaseDlg.deposit_amount} onChange={(e) => setLeaseDlg({ ...leaseDlg, deposit_amount: e.target.value })} /></div>
-              <div><Label>Début</Label><Input type="date" value={leaseDlg.start_date} onChange={(e) => setLeaseDlg({ ...leaseDlg, start_date: e.target.value })} /></div>
+              <div><Label>Garantie (mois)</Label><Input type="number" min={0} value={guaranteeMonths(leaseDlg)} onChange={(e) => {
+                const m = Math.max(0, Number(e.target.value) || 0);
+                setLeaseDlg({ ...leaseDlg, guarantee_months: m, deposit_amount: m * Number(leaseDlg.rent_amount || 0), end_date: m && leaseDlg.start_date ? addMonths(leaseDlg.start_date, m) : leaseDlg.end_date });
+              }} /></div>
+              <div><Label>Montant garantie</Label><Input type="number" value={leaseDlg.deposit_amount} onChange={(e) => setLeaseDlg({ ...leaseDlg, deposit_amount: e.target.value, guarantee_months: undefined })} /></div>
+              <div><Label>Début</Label><Input type="date" value={leaseDlg.start_date} onChange={(e) => {
+                const m = guaranteeMonths(leaseDlg);
+                setLeaseDlg({ ...leaseDlg, start_date: e.target.value, end_date: m && e.target.value ? addMonths(e.target.value, m) : leaseDlg.end_date });
+              }} /></div>
               <div><Label>Fin</Label><Input type="date" value={leaseDlg.end_date || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, end_date: e.target.value })} /></div>
             </div>
             <div className="grid grid-cols-2 gap-2">
