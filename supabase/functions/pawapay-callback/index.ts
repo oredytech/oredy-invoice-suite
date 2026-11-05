@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
           payout_status: st.toLowerCase(),
           payout_failure_reason: r.json?.data?.failureReason?.failureMessage || null,
         }).eq('pawapay_payout_id', body.payoutId);
+        await admin.from('admin_withdrawals').update({
+          status: st === 'COMPLETED' ? 'completed' : st === 'FAILED' ? 'failed' : 'submitted',
+          failure_reason: r.json?.data?.failureReason?.failureMessage || null, updated_at: new Date().toISOString(),
+        }).eq('pawapay_payout_id', body.payoutId);
         const { data: t } = await admin.from('money_transfers').select('*').eq('pawapay_payout_id', body.payoutId).maybeSingle();
         if (t && t.status !== 'refunded' && t.status !== 'completed') {
           let status = st === 'COMPLETED' ? 'completed' : st === 'FAILED' ? 'failed' : 'sending';
@@ -33,6 +37,9 @@ Deno.serve(async (req) => {
       }
       return ok();
     }
+
+    // ---------- REFUND ---------- (status already recorded when the refund was requested)
+    if (body.refundId) return ok();
 
     // ---------- DEPOSIT ----------
     if (!body.depositId || !uuid.test(body.depositId)) return new Response('missing id', { status: 400, headers: corsHeaders });
