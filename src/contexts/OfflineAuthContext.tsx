@@ -438,15 +438,19 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
             if (item.action === 'delete') {
               await supabase.from('subscriptions').delete().eq('id', item.data.id);
             } else {
-              await supabase.from('subscriptions').upsert({
+              const { error } = await supabase.from('subscriptions').upsert({
                 id: item.data.id, user_id: user.id, client_name: item.data.clientName,
-                client_id: item.data.clientId, service_name: item.data.serviceName,
+                client_id: item.data.clientId || null, service_name: item.data.serviceName,
                 frequency: item.data.frequency, amount: item.data.amount, currency: item.data.currency,
                 start_date: item.data.startDate, next_due_date: item.data.nextDueDate,
                 end_date: item.data.endDate, payment_method: item.data.paymentMethod,
                 is_active: item.data.isActive, auto_renew: item.data.autoRenew,
+                generated_count: item.data.generatedCount,
+                last_generated_at: item.data.lastGeneratedAt,
+                updated_at: item.data.updatedAt,
                 notes: item.data.notes,
               });
+              if (error) throw error;
             }
           } else if (item.type === 'contract') {
             if (item.action === 'delete') {
