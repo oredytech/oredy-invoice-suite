@@ -12,6 +12,7 @@ import transfer from '@/assets/guide/transfer.jpg';
 import settings from '@/assets/guide/settings.jpg';
 import rentals from '@/assets/guide/rentals.jpg';
 import templates from '@/assets/guide/templates.jpg';
+import templateEditor from '@/assets/guide/template-editor.jpg';
 
 // x / y are percentages of the screenshot where the arrow points.
 type Pin = { x: number; y: number; text: string };
@@ -122,6 +123,30 @@ const LESSONS: Lesson[] = [
       'Ajoutez votre logo, signature et cachet une seule fois : ils apparaissent sur chaque document.',
       'Définissez un préfixe de numérotation (ex. FAC-) pour des numéros de factures suivis automatiquement.',
       'Les modifications du modèle se répercutent sur toutes les factures qui l’utilisent.',
+    ],
+  },
+  {
+    id: 'edition-modele', title: '9. Éditer un modèle pas à pas', image: templateEditor,
+    intro: 'En cliquant sur « Nouveau modèle » ou sur le crayon d’un modèle, l’éditeur s’ouvre. À gauche vous réglez, à droite vous voyez le résultat en direct.',
+    pins: [
+      { x: 8.8, y: 20.6, text: '« Général » : nom, type de document, titre, logo, signature, cachet et filigrane.' },
+      { x: 20, y: 20.6, text: '« Couleurs » : choisissez la couleur principale, secondaire, d’accent et le fond de l’en-tête.' },
+      { x: 31.3, y: 20.6, text: '« Mise en page » : format (A4, A5, ticket 80 mm), disposition de l’en-tête, courbes décoratives, mentions légales.' },
+      { x: 42.5, y: 20.6, text: '« Pied de page » : site web, téléphone et email affichés en bas de chaque document.' },
+      { x: 14, y: 31.8, text: 'Donnez un nom au modèle (obligatoire) pour le retrouver facilement.' },
+      { x: 37.3, y: 31.8, text: 'Type de document : facture, proforma, reçu, devis… Un modèle par type.' },
+      { x: 25.8, y: 42.8, text: 'Titre en-tête : le nom affiché en haut du document (souvent le nom de votre entreprise).' },
+      { x: 14, y: 60.9, text: '« Télécharger » : ajoutez votre logo (PNG ou JPG).' },
+      { x: 37.4, y: 60.9, text: 'Ajoutez votre signature scannée ; elle apparaît en bas des documents.' },
+      { x: 10.5, y: 69.8, text: 'Glissez pour agrandir ou réduire le logo et la signature.' },
+      { x: 25.8, y: 78.8, text: 'Cachet / Sceau : ajoutez le tampon de l’entreprise, il peut se superposer à la signature.' },
+      { x: 46.7, y: 87, text: 'Filigrane : activez un texte ou un logo transparent en fond (ex. « PAYÉ », « COPIE »).' },
+      { x: 74, y: 56, text: 'Aperçu en temps réel : chaque changement s’affiche ici immédiatement. Enregistrez en bas de la fenêtre.' },
+    ],
+    tips: [
+      'Dans « Mise en page », réglez aussi le préfixe et le prochain numéro de facture (ex. FAC-0001).',
+      'Activez « Par défaut » pour que ce modèle soit utilisé automatiquement à chaque nouveau document de ce type.',
+      'Un modèle modifié met à jour l’aspect de toutes les factures qui l’utilisent.',
     ],
   },
 ];
