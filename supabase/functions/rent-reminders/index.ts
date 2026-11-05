@@ -36,8 +36,8 @@ Deno.serve(async (req) => {
     const now = new Date();
     const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const { data: leases, error } = await admin.from('leases')
-      .select('id, user_id, property_id, tenant_name, tenant_email, rent_amount, currency, due_day, start_date, end_date, public_token')
-      .eq('status', 'active').not('tenant_email', 'is', null);
+      .select('id, user_id, property_id, tenant_name, tenant_email, tenant_phone, rent_amount, currency, due_day, start_date, end_date, public_token')
+      .eq('status', 'active');
     if (error) throw error;
 
     let sent = 0, skipped = 0, errors = 0;
@@ -73,6 +73,37 @@ Deno.serve(async (req) => {
         }
       }
       if (!kind) { skipped++; continue; }
+
+      // Landlord alert on overdue rent (email + in-app), once every 7 days
+      if (kind === 'overdue') {
+        const { data: lastL } = await admin.from('rent_reminders_log').select('sent_at')
+          .eq('lease_id', l.id).eq('kind', 'landlord_overdue').eq('status', 'sent').order('sent_at', { ascending: false }).limit(1).maybeSingle();
+        const daysL = lastL ? (now.getTime() - new Date((lastL as any).sent_at).getTime()) / 86400000 : 999;
+        if (daysL >= OVERDUE_REPEAT - 0.1) {
+          const { data: owner } = await admin.auth.admin.getUserById(l.user_id);
+          const ownerEmail = owner?.user?.email;
+          const { data: propL } = await admin.from('properties').select('name').eq('id', l.property_id).maybeSingle();
+          const amt = money(Number(l.rent_amount) * months, l.currency);
+          const pname = (propL as any)?.name || 'votre bien';
+          const waText = encodeURIComponent(`Bonjour ${l.tenant_name || ''}, votre loyer pour « ${pname} » est en retard (${months} mois, ${amt}). Merci de régulariser : ${site}/loyer/${l.public_token}`);
+          const phone = String(l.tenant_phone || '').replace(/\D/g, '');
+          const waUrl = phone ? `https://wa.me/${phone}?text=${waText}` : null;
+          await admin.from('notifications').insert({ user_id: l.user_id, title: 'Loyer en retard', message: `${l.tenant_name} — ${pname} : ${months} mois impayé(s), ${amt}`, type: 'rent_overdue', related_id: l.id });
+          let st = 'sent', err: string | null = null;
+          if (ownerEmail) {
+            const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
+              <p>Bonjour,</p><p>Le loyer de <strong>${l.tenant_name}</strong> pour « ${pname} » est en retard : <strong>${months} mois</strong>, soit <strong>${amt}</strong>.</p>
+              ${l.tenant_email ? '<p>Un rappel avec lien de paiement Mobile Money a été envoyé automatiquement au locataire par email.</p>' : ''}
+              ${waUrl ? `<p style="text-align:center;margin:24px 0"><a href="${waUrl}" style="background:#16a34a;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Relancer sur WhatsApp</a></p>` : ''}
+              <p><a href="${site}/rentals">Ouvrir mes loyers dans FACELECT</a></p></div>`;
+            const r = await fetch(`${GATEWAY_URL}/emails`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}`, 'X-Connection-Api-Key': RESEND_API_KEY },
+              body: JSON.stringify({ from: 'FACELECT <no-reply@facelect.com>', to: [ownerEmail], subject: `Loyer en retard : ${l.tenant_name} (${months} mois)`, html }) });
+            if (!r.ok) { st = 'failed'; err = `Resend ${r.status}: ${await r.text()}`; }
+          }
+          await admin.from('rent_reminders_log').insert({ user_id: l.user_id, lease_id: l.id, period, kind: 'landlord_overdue', recipient_email: ownerEmail || null, status: st, error_message: err });
+        }
+      }
+      if (!l.tenant_email) { skipped++; continue; }
 
       const { data: last } = await admin.from('rent_reminders_log').select('sent_at')
         .eq('lease_id', l.id).eq('kind', kind).eq('status', 'sent')
