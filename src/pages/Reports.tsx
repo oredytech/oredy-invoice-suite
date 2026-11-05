@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import TransfersReport from '@/components/reports/TransfersReport';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 
@@ -333,11 +334,12 @@ export default function Reports() {
 
       {/* Tabs for different reports */}
       <Tabs defaultValue="sales" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-4 max-w-lg">
+        <TabsList className="grid w-full grid-cols-5 max-w-2xl">
           <TabsTrigger value="sales">Ventes</TabsTrigger>
           <TabsTrigger value="debts">Dettes</TabsTrigger>
           <TabsTrigger value="stock">Stock</TabsTrigger>
           <TabsTrigger value="subscriptions">Abonnements</TabsTrigger>
+          <TabsTrigger value="transfers">Transferts</TabsTrigger>
         </TabsList>
 
         {/* Sales Tab */}
@@ -595,6 +597,9 @@ export default function Reports() {
               </CardContent>
             </Card>
           </div>
+        </TabsContent>
+        <TabsContent value="transfers">
+          <TransfersReport from={startDate} />
         </TabsContent>
       </Tabs>
     </div>
