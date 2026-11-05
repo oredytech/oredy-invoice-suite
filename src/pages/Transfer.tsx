@@ -69,8 +69,20 @@ export default function Transfer() {
   return (
     <div className="max-w-md mx-auto space-y-5 p-4">
       <h1 className="text-2xl font-bold flex items-center gap-2"><Send className="w-6 h-6 text-primary" /> Transfert d'argent</h1>
-      <NetworkStatus country={country} />
-      <PawapayIncidents country={country} />
+      <div className="space-y-2">
+        {[
+          { label: 'État des réseaux Mobile Money', node: <NetworkStatus country={country} /> },
+          { label: 'Incidents & maintenances pawaPay', node: <PawapayIncidents country={country} /> },
+        ].map((s) => (
+          <details key={s.label} className="group rounded-xl border bg-card">
+            <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium">
+              {s.label}
+              <span className="text-muted-foreground transition-transform group-open:rotate-180">▾</span>
+            </summary>
+            <div className="px-2 pb-2">{s.node}</div>
+          </details>
+        ))}
+      </div>
 
       <Card className="rounded-xl">
         <CardContent className="p-5 space-y-4">
