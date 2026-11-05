@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import { Wifi, WifiOff } from 'lucide-react';
+import { Wifi, WifiOff, ArrowLeft } from 'lucide-react';
 import { SECTORS } from '@/config/sectors';
 import { supabase } from '@/integrations/supabase/client';
 import { UsageModesPicker } from '@/components/UsageModesPicker';
@@ -36,8 +36,17 @@ export default function Signup() {
     }
   }, [user, authLoading, navigate]);
 
+  const [step, setStep] = useState<1 | 2>(1);
+  const goStep2 = () => {
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast.error('Entrez une adresse email valide'); return; }
+    if (password.length < 6) { toast.error('Le mot de passe doit contenir au moins 6 caractères'); return; }
+    if (password !== confirmPassword) { toast.error('Les mots de passe ne correspondent pas'); return; }
+    setStep(2);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (step === 1) { goStep2(); return; }
 
     if (!modes.length) {
       toast.error('Choisissez au moins une utilisation de FACELECT');
@@ -98,6 +107,9 @@ export default function Signup() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-facelect-gradient p-4">
       <div className="w-full max-w-md">
+        <Link to="/welcome" className="inline-flex items-center gap-1 text-sm text-primary-foreground/90 hover:text-primary-foreground mb-3">
+          <ArrowLeft className="h-4 w-4" /> Retour à l’accueil
+        </Link>
         <div className="bg-card rounded-2xl shadow-2xl p-6 sm:p-8 border border-border/50 backdrop-blur-sm">
           {/* Online/Offline Badge */}
           <div className="flex justify-center mb-4">
@@ -123,39 +135,8 @@ export default function Signup() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Que voulez-vous faire avec FACELECT ?</Label>
-              <p className="text-xs text-muted-foreground">Choisissez une ou plusieurs options. Vous verrez uniquement ce qui vous concerne (modifiable plus tard).</p>
-              <UsageModesPicker value={modes} onChange={setModes} />
-            </div>
-
-            {/* Sector Selection */}
-            {needsSector && <div className="space-y-2">
-              <Label className="text-sm font-medium">Secteur d'activité</Label>
-              <div className="grid grid-cols-2 gap-2">
-                {SECTORS.map((s) => (
-                  <button
-                    key={s.key}
-                    type="button"
-                    onClick={() => setSector(s.key)}
-                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left text-sm transition-all ${
-                      sector === s.key
-                        ? 'border-primary bg-primary/10 ring-2 ring-primary/30'
-                        : 'border-border hover:border-primary/50 hover:bg-muted/50'
-                    }`}
-                  >
-                    <span className="text-lg">{s.icon}</span>
-                    <span className="font-medium text-foreground">{s.label}</span>
-                  </button>
-                ))}
-              </div>
-              {sector && (
-                <p className="text-xs text-muted-foreground">
-                  {SECTORS.find(s => s.key === sector)?.description}
-                </p>
-              )}
-            </div>}
-
+            <p className="text-xs font-medium text-muted-foreground text-center">Étape {step} sur 2 · {step === 1 ? 'Vos identifiants' : 'Vos besoins'}</p>
+            {step === 1 && <>
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm">Email</Label>
               <Input
@@ -195,9 +176,52 @@ export default function Signup() {
               />
             </div>
 
-            <Button type="submit" className="w-full btn-facelect py-5" disabled={loading}>
-              {loading ? 'Création...' : 'Créer mon compte'}
-            </Button>
+            </>}
+            {step === 2 && <>
+            <div className="space-y-2">
+              <Label className="text-sm font-medium">Que voulez-vous faire avec FACELECT ?</Label>
+              <p className="text-xs text-muted-foreground">Choisissez une ou plusieurs options. Vous verrez uniquement ce qui vous concerne (modifiable plus tard).</p>
+              <UsageModesPicker value={modes} onChange={setModes} />
+            </div>
+
+            {/* Sector Selection */}
+            {needsSector && <div className="space-y-2">
+              <Label className="text-sm font-medium">Secteur d'activité</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {SECTORS.map((s) => (
+                  <button
+                    key={s.key}
+                    type="button"
+                    onClick={() => setSector(s.key)}
+                    className={`flex items-center gap-2 p-2.5 rounded-xl border text-left text-sm transition-all ${
+                      sector === s.key
+                        ? 'border-primary bg-primary/10 ring-2 ring-primary/30'
+                        : 'border-border hover:border-primary/50 hover:bg-muted/50'
+                    }`}
+                  >
+                    <span className="text-lg">{s.icon}</span>
+                    <span className="font-medium text-foreground">{s.label}</span>
+                  </button>
+                ))}
+              </div>
+              {sector && (
+                <p className="text-xs text-muted-foreground">
+                  {SECTORS.find(s => s.key === sector)?.description}
+                </p>
+              )}
+            </div>}
+
+            </>}
+            {step === 1 ? (
+              <Button type="button" className="w-full btn-facelect py-5" onClick={goStep2}>Continuer</Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" className="py-5" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" />Retour</Button>
+                <Button type="submit" className="flex-1 btn-facelect py-5" disabled={loading}>
+                  {loading ? 'Création...' : 'Créer mon compte'}
+                </Button>
+              </div>
+            )}
           </form>
 
           <p className="text-center text-xs sm:text-sm text-muted-foreground mt-5">
