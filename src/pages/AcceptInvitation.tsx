@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { toast } from 'sonner';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import facelctLogo from '@/assets/facelect-logo.png';
@@ -81,7 +81,7 @@ export default function AcceptInvitation() {
               <img src={facelctLogo} alt="FACELECT" className="w-12 h-12 object-contain" />
             </div>
           </div>
-          <CardTitle>Invitation d'équipe</CardTitle>
+          <h1 className="text-2xl font-semibold leading-none break-words">Invitation d'équipe FACELECT</h1>
         </CardHeader>
         <CardContent className="text-center space-y-4">
           {status === 'loading' && (

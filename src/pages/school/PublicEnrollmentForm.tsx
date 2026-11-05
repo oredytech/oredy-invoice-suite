@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -63,6 +63,7 @@ export default function PublicEnrollmentForm() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
+        <h1 className="sr-only">Formulaire d'inscription</h1>
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
@@ -74,7 +75,7 @@ export default function PublicEnrollmentForm() {
         <Card className="max-w-md w-full text-center py-12">
           <CardContent>
             <GraduationCap className="w-16 h-16 mx-auto text-muted-foreground mb-4" />
-            <h2 className="text-xl font-bold mb-2">Formulaire introuvable</h2>
+            <h1 className="text-xl font-bold mb-2">Formulaire introuvable</h1>
             <p className="text-muted-foreground">Les inscriptions ne sont pas ouvertes ou le lien est incorrect.</p>
           </CardContent>
         </Card>
@@ -88,7 +89,7 @@ export default function PublicEnrollmentForm() {
         <Card className="max-w-md w-full text-center py-12">
           <CardContent>
             <CheckCircle2 className="w-16 h-16 mx-auto text-green-500 mb-4" />
-            <h2 className="text-xl font-bold mb-2">Inscription envoyée !</h2>
+            <h1 className="text-xl font-bold mb-2">Inscription envoyée !</h1>
             <p className="text-muted-foreground">Votre demande d'inscription a été soumise avec succès. L'établissement examinera votre dossier et vous contactera.</p>
           </CardContent>
         </Card>
@@ -106,8 +107,10 @@ export default function PublicEnrollmentForm() {
                 <GraduationCap className="w-8 h-8 text-primary" />
               </div>
             </div>
-            <CardTitle className="text-2xl">{config.school_name}</CardTitle>
-            <CardDescription>Formulaire d'inscription</CardDescription>
+            <h1 className="text-2xl font-semibold leading-none break-words">
+              {config.school_name}
+              <span className="block mt-2 text-sm font-normal leading-normal text-muted-foreground">Formulaire d'inscription</span>
+            </h1>
             {config.welcome_message && (
               <p className="text-sm text-muted-foreground mt-2">{config.welcome_message}</p>
             )}
@@ -115,12 +118,13 @@ export default function PublicEnrollmentForm() {
           <CardContent>
             {config.admission_conditions && (
               <div className="mb-6 p-4 rounded-lg bg-muted border">
-                <h4 className="font-semibold text-sm mb-1">Conditions d'admissibilité</h4>
+                <h2 className="font-semibold text-sm mb-1">Conditions d'admissibilité</h2>
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">{config.admission_conditions}</p>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              <h2 className="text-lg font-semibold">Informations d'inscription</h2>
               {config.required_fields.map(fieldKey => (
                 <div key={fieldKey}>
                   <Label>{FIELD_LABELS[fieldKey] || fieldKey} {['first_name', 'last_name', 'parent_name', 'parent_phone'].includes(fieldKey) && '*'}</Label>
@@ -155,7 +159,7 @@ export default function PublicEnrollmentForm() {
 
               {config.required_documents.length > 0 && (
                 <div className="border-t pt-4">
-                  <h4 className="font-semibold text-sm mb-2">Documents à fournir</h4>
+                  <h2 className="font-semibold text-sm mb-2">Documents à fournir</h2>
                   <p className="text-xs text-muted-foreground mb-3">Veuillez préparer les documents suivants. Ils seront demandés lors de la finalisation.</p>
                   <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1">
                     {config.required_documents.map(doc => <li key={doc}>{doc}</li>)}
