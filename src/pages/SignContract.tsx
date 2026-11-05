@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { CheckCircle2, FileText, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import SignaturePad from '@/components/contracts/SignaturePad';
@@ -71,6 +71,7 @@ export default function SignContract() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 to-secondary/5">
+        <h1 className="sr-only">Signature du contrat</h1>
         <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
       </div>
     );
@@ -82,7 +83,7 @@ export default function SignContract() {
         <Card className="max-w-md w-full border-0 shadow-xl">
           <CardContent className="flex flex-col items-center py-12">
             <AlertCircle className="w-16 h-16 text-destructive mb-4" />
-            <p className="text-lg font-semibold mb-2">Erreur</p>
+            <h1 className="text-lg font-semibold mb-2">Signature du contrat indisponible</h1>
             <p className="text-muted-foreground text-center">{error}</p>
           </CardContent>
         </Card>
@@ -96,7 +97,7 @@ export default function SignContract() {
         <Card className="max-w-md w-full border-0 shadow-xl">
           <CardContent className="flex flex-col items-center py-12">
             <CheckCircle2 className="w-16 h-16 text-green-500 mb-4" />
-            <p className="text-xl font-bold mb-2">Contrat signé !</p>
+            <h1 className="text-xl font-bold mb-2">Contrat signé !</h1>
             <p className="text-muted-foreground text-center">
               Merci {signatory?.name}, votre signature a été enregistrée.
             </p>
@@ -113,10 +114,10 @@ export default function SignContract() {
           <CardHeader className="bg-gradient-to-r from-primary/10 to-secondary/10">
             <div className="flex items-center justify-between">
               <div>
-                <CardTitle className="text-2xl flex items-center gap-3">
+                <h1 className="text-2xl font-semibold leading-none flex items-center gap-3 break-words">
                   <FileText className="w-6 h-6 text-primary" />
-                  {contract?.title}
-                </CardTitle>
+                  {contract?.title || 'Signature du contrat'}
+                </h1>
                 <p className="text-muted-foreground mt-1">
                   Signataire : <span className="font-semibold">{signatory?.name}</span> ({signatory?.role})
                 </p>
@@ -130,7 +131,7 @@ export default function SignContract() {
             </div>
 
             <div className="border-t pt-6">
-              <h3 className="text-lg font-semibold mb-4">Votre signature</h3>
+              <h2 className="text-lg font-semibold mb-4">Votre signature</h2>
               <SignaturePad onSign={handleSign} />
             </div>
           </CardContent>
