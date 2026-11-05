@@ -1600,6 +1600,7 @@ export type Database = {
           suspended_reason: string | null
           tax_number: string | null
           updated_at: string
+          usage_modes: string[] | null
           user_id: string
           vat_number: string | null
         }
@@ -1636,6 +1637,7 @@ export type Database = {
           suspended_reason?: string | null
           tax_number?: string | null
           updated_at?: string
+          usage_modes?: string[] | null
           user_id: string
           vat_number?: string | null
         }
@@ -1672,6 +1674,7 @@ export type Database = {
           suspended_reason?: string | null
           tax_number?: string | null
           updated_at?: string
+          usage_modes?: string[] | null
           user_id?: string
           vat_number?: string | null
         }
@@ -1680,39 +1683,54 @@ export type Database = {
       properties: {
         Row: {
           address: string | null
+          available_from: string | null
+          bedrooms: number | null
           city: string | null
+          contact_phone: string | null
           created_at: string
           currency: string
           default_rent: number
           description: string | null
           id: string
+          is_listed: boolean
           name: string
+          photos: Json
           property_type: string
           updated_at: string
           user_id: string
         }
         Insert: {
           address?: string | null
+          available_from?: string | null
+          bedrooms?: number | null
           city?: string | null
+          contact_phone?: string | null
           created_at?: string
           currency?: string
           default_rent?: number
           description?: string | null
           id?: string
+          is_listed?: boolean
           name: string
+          photos?: Json
           property_type?: string
           updated_at?: string
           user_id: string
         }
         Update: {
           address?: string | null
+          available_from?: string | null
+          bedrooms?: number | null
           city?: string | null
+          contact_phone?: string | null
           created_at?: string
           currency?: string
           default_rent?: number
           description?: string | null
           id?: string
+          is_listed?: boolean
           name?: string
+          photos?: Json
           property_type?: string
           updated_at?: string
           user_id?: string
@@ -1856,6 +1874,56 @@ export type Database = {
             columns: ["lease_id"]
             isOneToOne: false
             referencedRelation: "leases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rental_applications: {
+        Row: {
+          applicant_email: string
+          applicant_id: string
+          applicant_name: string
+          applicant_phone: string | null
+          created_at: string
+          id: string
+          message: string | null
+          owner_id: string
+          property_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          applicant_email: string
+          applicant_id: string
+          applicant_name: string
+          applicant_phone?: string | null
+          created_at?: string
+          id?: string
+          message?: string | null
+          owner_id: string
+          property_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          applicant_email?: string
+          applicant_id?: string
+          applicant_name?: string
+          applicant_phone?: string | null
+          created_at?: string
+          id?: string
+          message?: string | null
+          owner_id?: string
+          property_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rental_applications_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
             referencedColumns: ["id"]
           },
         ]
@@ -2559,6 +2627,7 @@ export type Database = {
         Returns: Json
       }
       get_lease_portal: { Args: { p_token: string }; Returns: Json }
+      get_public_listings: { Args: never; Returns: Json }
       get_public_merchant_info: {
         Args: { p_token: string }
         Returns: {
