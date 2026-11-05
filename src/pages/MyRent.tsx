@@ -5,46 +5,92 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { toast } from 'sonner';
 import { formatMoney, overduePeriods, nextDueDate } from '@/lib/rentals';
+import { APP_STATUS } from '@/lib/listings';
+import { ListingsBrowser } from '@/components/listings/ListingsBrowser';
 import { KeyRound } from 'lucide-react';
 
 export default function MyRent() {
   const { user } = useOfflineAuth();
   const [leases, setLeases] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
+  const [apps, setApps] = useState<any[]>([]);
+  const [props, setProps] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const load = async () => {
     if (!user?.email) return;
-    (async () => {
-      // RLS returns only leases where tenant_email matches the signed-in account
-      const { data } = await supabase.from('leases').select('*').ilike('tenant_email', user.email).neq('user_id', user.id);
-      const ids = (data || []).map((l) => l.id);
-      const { data: pays } = ids.length ? await supabase.from('rent_payments').select('*').in('lease_id', ids) : { data: [] };
-      setLeases(data || []); setPayments(pays || []); setLoading(false);
-    })();
-  }, [user?.email]);
+    const [{ data }, { data: a }] = await Promise.all([
+      supabase.from('leases').select('*').ilike('tenant_email', user.email).neq('user_id', user.id),
+      supabase.from('rental_applications').select('*').eq('applicant_id', user.id).order('created_at', { ascending: false }),
+    ]);
+    const ids = (data || []).map((l) => l.id);
+    const { data: pays } = ids.length ? await supabase.from('rent_payments').select('*').in('lease_id', ids) : { data: [] };
+    const { data: listings } = await supabase.rpc('get_public_listings' as any);
+    const names: Record<string, string> = {};
+    ((listings as any) || []).forEach((p: any) => { names[p.id] = p.name; });
+    setLeases(data || []); setPayments(pays || []); setApps(a || []); setProps(names); setLoading(false);
+  };
+  useEffect(() => { load(); }, [user?.email]);
+
+  const withdraw = async (id: string) => {
+    const { error } = await supabase.from('rental_applications').update({ status: 'withdrawn' }).eq('id', id);
+    if (error) return toast.error(error.message);
+    toast.success('Candidature retirée'); load();
+  };
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold flex items-center gap-2"><KeyRound className="w-6 h-6 text-primary" />Mon loyer</h1>
-      <p className="text-sm text-muted-foreground">Les logements que vous louez, liés à votre email ({user?.email}).</p>
-      {loading ? <p className="text-muted-foreground">Chargement…</p> : !leases.length ? (
-        <Card className="rounded-xl"><CardContent className="p-6 text-sm text-muted-foreground">Aucun bail trouvé. Demandez à votre bailleur d'enregistrer votre email sur votre bail.</CardContent></Card>
-      ) : leases.map((l) => {
-        const paid = payments.filter((p) => p.lease_id === l.id).map((p) => p.period);
-        const overdue = overduePeriods(l, paid);
-        return (
-          <Card key={l.id} className="rounded-xl"><CardContent className="p-4 space-y-2">
-            <div className="flex justify-between gap-2 flex-wrap">
-              <div className="font-semibold">{formatMoney(l.rent_amount, l.currency)} / mois</div>
-              {overdue.length ? <Badge variant="destructive">{overdue.length} mois en retard</Badge> : <Badge variant="secondary">À jour</Badge>}
-            </div>
-            <div className="text-sm text-muted-foreground">Prochaine échéance : {nextDueDate(l, paid).toLocaleDateString('fr-FR')}</div>
-            <Button asChild className="rounded-xl"><Link to={`/loyer/${l.public_token}`}>Payer, signer, quittances</Link></Button>
-          </CardContent></Card>
-        );
-      })}
+      <h1 className="text-2xl font-bold flex items-center gap-2"><KeyRound className="w-6 h-6 text-primary" />Espace locataire</h1>
+      <Tabs defaultValue={leases.length ? 'leases' : 'search'}>
+        <TabsList className="w-full sm:w-auto overflow-x-auto justify-start">
+          <TabsTrigger value="leases">Mon logement</TabsTrigger>
+          <TabsTrigger value="search">Trouver un logement</TabsTrigger>
+          <TabsTrigger value="apps">Mes candidatures{apps.length ? ` (${apps.length})` : ''}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="leases" className="space-y-3 mt-4">
+          <p className="text-sm text-muted-foreground">Les baux liés à votre email ({user?.email}).</p>
+          {loading ? <p className="text-muted-foreground">Chargement…</p> : !leases.length ? (
+            <Card className="rounded-xl"><CardContent className="p-6 text-sm text-muted-foreground">Aucun bail pour le moment. Cherchez un logement dans l'onglet « Trouver un logement », ou demandez à votre bailleur d'enregistrer votre email sur votre bail.</CardContent></Card>
+          ) : leases.map((l) => {
+            const paid = payments.filter((p) => p.lease_id === l.id).map((p) => p.period);
+            const overdue = overduePeriods(l, paid);
+            const last = payments.filter((p) => p.lease_id === l.id).sort((a, b) => b.paid_at.localeCompare(a.paid_at)).slice(0, 3);
+            return (
+              <Card key={l.id} className="rounded-xl"><CardContent className="p-4 space-y-2">
+                <div className="flex justify-between gap-2 flex-wrap">
+                  <div className="font-semibold">{formatMoney(l.rent_amount, l.currency)} / mois</div>
+                  {overdue.length ? <Badge variant="destructive">{overdue.length} mois en retard</Badge> : <Badge variant="secondary">À jour</Badge>}
+                </div>
+                <div className="text-sm text-muted-foreground">Prochaine échéance : {nextDueDate(l, paid).toLocaleDateString('fr-FR')} · Bail {l.tenant_signed_at ? 'signé' : 'à signer'}</div>
+                {last.length > 0 && <div className="text-xs text-muted-foreground">Derniers paiements : {last.map((p) => `${p.period} (${formatMoney(p.amount, p.currency)})`).join(' · ')}</div>}
+                <Button asChild className="rounded-xl"><Link to={`/loyer/${l.public_token}`}>Payer, signer, quittances</Link></Button>
+              </CardContent></Card>
+            );
+          })}
+        </TabsContent>
+
+        <TabsContent value="search" className="mt-4"><ListingsBrowser /></TabsContent>
+
+        <TabsContent value="apps" className="space-y-2 mt-4">
+          {!apps.length ? <p className="text-sm text-muted-foreground">Vous n'avez encore postulé à aucun logement.</p> : apps.map((a) => (
+            <Card key={a.id} className="rounded-xl"><CardContent className="p-4 flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <Link to={`/logements/${a.property_id}`} className="font-medium hover:underline">{props[a.property_id] || 'Logement (plus publié)'}</Link>
+                <div className="text-xs text-muted-foreground">Envoyée le {new Date(a.created_at).toLocaleDateString('fr-FR')}</div>
+                {a.status === 'accepted' && <div className="text-xs text-primary mt-1">Le bailleur va vous contacter et créer votre bail.</div>}
+              </div>
+              <div className="flex items-center gap-2">
+                <Badge variant={APP_STATUS[a.status]?.variant}>{APP_STATUS[a.status]?.label || a.status}</Badge>
+                {a.status === 'pending' && <Button size="sm" variant="ghost" onClick={() => withdraw(a.id)}>Retirer</Button>}
+              </div>
+            </CardContent></Card>
+          ))}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
