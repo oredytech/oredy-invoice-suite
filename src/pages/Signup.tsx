@@ -36,7 +36,7 @@ export default function Signup() {
     }
   }, [user, authLoading, navigate]);
 
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const goStep2 = () => {
     if (!/^\S+@\S+\.\S+$/.test(email)) { toast.error('Entrez une adresse email valide'); return; }
     if (password.length < 6) { toast.error('Le mot de passe doit contenir au moins 6 caractères'); return; }
@@ -47,6 +47,10 @@ export default function Signup() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (step === 1) { goStep2(); return; }
+    if (step === 2) {
+      if (!modes.length) { toast.error('Choisissez au moins une utilisation de FACELECT'); return; }
+      if (needsSector) { setStep(3); return; }
+    }
 
     if (!modes.length) {
       toast.error('Choisissez au moins une utilisation de FACELECT');
@@ -135,7 +139,7 @@ export default function Signup() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <p className="text-xs font-medium text-muted-foreground text-center">Étape {step} sur 2 · {step === 1 ? 'Vos identifiants' : 'Vos besoins'}</p>
+            <p className="text-xs font-medium text-muted-foreground text-center">Étape {step} sur {needsSector ? 3 : 2} · {step === 1 ? 'Vos identifiants' : step === 2 ? 'Vos besoins' : 'Votre secteur'}</p>
             {step === 1 && <>
             <div className="space-y-2">
               <Label htmlFor="email" className="text-sm">Email</Label>
@@ -185,7 +189,9 @@ export default function Signup() {
             </div>
 
             {/* Sector Selection */}
-            {needsSector && <div className="space-y-2">
+            </>}
+            {step === 3 && needsSector && <>
+            <div className="space-y-2">
               <Label className="text-sm font-medium">Secteur d'activité</Label>
               <div className="grid grid-cols-2 gap-2">
                 {SECTORS.map((s) => (
@@ -216,9 +222,9 @@ export default function Signup() {
               <Button type="button" className="w-full btn-facelect py-5" onClick={goStep2}>Continuer</Button>
             ) : (
               <div className="flex gap-2">
-                <Button type="button" variant="outline" className="py-5" onClick={() => setStep(1)}><ArrowLeft className="h-4 w-4 mr-1" />Retour</Button>
+                <Button type="button" variant="outline" className="py-5" onClick={() => setStep(step === 3 ? 2 : 1)}><ArrowLeft className="h-4 w-4 mr-1" />Retour</Button>
                 <Button type="submit" className="flex-1 btn-facelect py-5" disabled={loading}>
-                  {loading ? 'Création...' : 'Créer mon compte'}
+                  {loading ? 'Création...' : step === 2 && needsSector ? 'Continuer' : 'Créer mon compte'}
                 </Button>
               </div>
             )}
