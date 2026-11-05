@@ -63,21 +63,21 @@ export function SyncPromptDialog() {
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3 py-2">
-          <Button onClick={handlePush} disabled={isSyncing || syncing} className="justify-start gap-3 h-auto py-3 bg-gradient-to-r from-primary to-secondary text-white">
+          <Button onClick={handlePush} disabled={isSyncing || syncing} className="justify-start gap-3 h-auto py-3 whitespace-normal bg-gradient-to-r from-primary to-secondary text-white">
             <CloudUpload className="w-5 h-5 shrink-0" />
             <div className="text-left">
               <div className="font-semibold">Envoyer vers le cloud</div>
               <div className="text-xs opacity-90">Mes données locales écrasent le cloud</div>
             </div>
           </Button>
-          <Button onClick={handlePull} disabled={isSyncing || syncing} variant="outline" className="justify-start gap-3 h-auto py-3">
+          <Button onClick={handlePull} disabled={isSyncing || syncing} variant="outline" className="justify-start gap-3 h-auto py-3 whitespace-normal">
             <CloudDownload className="w-5 h-5 shrink-0" />
             <div className="text-left">
               <div className="font-semibold">Récupérer depuis le cloud</div>
               <div className="text-xs text-muted-foreground">Met à jour cet appareil avec les données du cloud</div>
             </div>
           </Button>
-          <Button onClick={() => setOpen(false)} variant="ghost" className="justify-start gap-3 h-auto py-3">
+          <Button onClick={() => setOpen(false)} variant="ghost" className="justify-start gap-3 h-auto py-3 whitespace-normal">
             <X className="w-5 h-5 shrink-0" />
             <div className="text-left">
               <div className="font-semibold">Plus tard</div>
