@@ -209,16 +209,22 @@ export function useSubscriptions() {
         try {
           const updateData: any = {};
           if (data.clientName !== undefined) updateData.client_name = data.clientName;
+          if (data.clientId !== undefined) updateData.client_id = data.clientId || null;
           if (data.serviceName !== undefined) updateData.service_name = data.serviceName;
           if (data.frequency !== undefined) updateData.frequency = data.frequency;
           if (data.amount !== undefined) updateData.amount = data.amount;
           if (data.currency !== undefined) updateData.currency = data.currency;
+          if (data.startDate !== undefined) updateData.start_date = data.startDate;
+          if (data.endDate !== undefined) updateData.end_date = data.endDate || null;
+          if (data.notes !== undefined) updateData.notes = data.notes;
+          if (data.paymentMethod !== undefined) updateData.payment_method = data.paymentMethod;
           if (data.nextDueDate !== undefined) updateData.next_due_date = data.nextDueDate;
           if (data.isActive !== undefined) updateData.is_active = data.isActive;
           if (data.autoRenew !== undefined) updateData.auto_renew = data.autoRenew;
           if (data.generatedCount !== undefined) updateData.generated_count = data.generatedCount;
           if (data.lastGeneratedAt !== undefined) updateData.last_generated_at = data.lastGeneratedAt;
-          await supabase.from('subscriptions').update(updateData).eq('id', id);
+          const { error } = await supabase.from('subscriptions').update(updateData).eq('id', id);
+          if (error) throw error;
         } catch (e) { await addToSyncQueue('subscription', 'update', updated); }
       } else {
         await addToSyncQueue('subscription', 'update', updated);
