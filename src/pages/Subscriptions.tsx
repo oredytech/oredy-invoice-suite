@@ -1,16 +1,19 @@
-import { useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   RefreshCw, Plus, Trash2, Play, Pause, Mail, Eye, Users,
-  CalendarClock, ChevronDown, ChevronUp, Send,
+  CalendarClock, ChevronDown, ChevronUp, Send, Pencil, MessageCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { Checkbox } from '@/components/ui/checkbox';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { cashRenewal, whatsappReminderUrl } from '@/lib/subscriptionPayments';
 import { useSubscriptions, calculateDueDate, countPeriods, periodLabel, Subscription } from '@/hooks/useSubscriptions';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 import { useSubscriptionServices, SubscriptionService } from '@/hooks/useSubscriptionServices';
 import { useClients } from '@/hooks/useClients';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
-import { RecurrenceFrequency, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
+import { RecurrenceFrequency, ALL_CURRENCIES, CURRENCY_CONFIG, Currency } from '@/types/invoice';
 import { ClientSelector } from '@/components/invoice/ClientSelector';
 import { ServicesCatalog } from '@/components/subscriptions/ServicesCatalog';
 import { Button } from '@/components/ui/button';
@@ -39,7 +42,7 @@ const FREQ_LABELS: Record<RecurrenceFrequency, string> = {
 export default function Subscriptions() {
   const {
     subscriptions, loading, createSubscription, deleteSubscription, toggleActive,
-    getUniqueServices, getSubscriptionsForClient,
+    getUniqueServices, updateSubscription,
   } = useSubscriptions();
   const { services: catalogServices, createService } = useSubscriptionServices();
   const { clients } = useClients();
@@ -52,6 +55,14 @@ export default function Subscriptions() {
   const [emailTarget, setEmailTarget] = useState<Subscription | null>(null);
   const [emailMessage, setEmailMessage] = useState('');
 
+  const { invoices, addInvoice } = useOfflineInvoices();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [reminderChannel, setReminderChannel] = useState<'email' | 'whatsapp'>('email');
+  const [paymentTarget, setPaymentTarget] = useState<Subscription | null>(null);
+  const [cashConfirmed, setCashConfirmed] = useState(false);
+  const paymentLock = useRef(false);
+
   // Form state
   const [clientName, setClientName] = useState('');
   const [clientId, setClientId] = useState<string | undefined>();
@@ -63,19 +74,18 @@ export default function Subscriptions() {
   const [dueDate, setDueDate] = useState(calculateDueDate(new Date().toISOString().split('T')[0], 'monthly'));
   const [notes, setNotes] = useState('');
 
-  // Recalcule l'échéance proposée quand le début ou la fréquence change
-  useEffect(() => {
-    setDueDate(calculateDueDate(startDate, frequency));
-  }, [startDate, frequency]);
 
   const companyName = profile?.companyName || 'Notre entreprise';
 
   const handleCreate = async () => {
-    if (!clientName || !serviceName) {
+    if (!clientName.trim() || !serviceName.trim() || amount <= 0 || !startDate || !dueDate) {
       toast.error('Remplissez les champs obligatoires');
       return;
     }
 
+    if (saving) return;
+    setSaving(true);
+    try {
     // Auto-add new service to catalog if it doesn't exist
     const existsInCatalog = catalogServices.some(
       s => s.name.toLowerCase().trim() === serviceName.toLowerCase().trim()
@@ -92,7 +102,7 @@ export default function Subscriptions() {
 
     const nextDueDate = dueDate || calculateDueDate(startDate, frequency);
 
-    await createSubscription({
+    const data = {
       clientName,
       clientId,
       serviceName,
@@ -104,13 +114,20 @@ export default function Subscriptions() {
       isActive: true,
       autoRenew: true,
       notes,
-    });
-
-    setShowDialog(false);
-    resetForm();
+    };
+    const saved = editingId
+      ? await updateSubscription(editingId, { ...data, clientId: clientId || '' })
+      : await createSubscription(data);
+    if (saved) {
+      setShowDialog(false);
+      resetForm();
+      if (editingId) toast.success('Abonnement modifié');
+    }
+    } finally { setSaving(false); }
   };
 
   const resetForm = () => {
+    setEditingId(null);
     setClientName('');
     setClientId(undefined);
     setServiceName('');
@@ -118,11 +135,50 @@ export default function Subscriptions() {
     setAmount(0);
     setCurrency('USD');
     setStartDate(new Date().toISOString().split('T')[0]);
-    setDueDate('');
+    setDueDate(calculateDueDate(new Date().toISOString().split('T')[0], 'monthly'));
     setNotes('');
   };
 
-  const openEmailDialog = async (sub: Subscription) => {
+  const openEdit = (sub: Subscription) => {
+    setEditingId(sub.id);
+    setClientName(sub.clientName); setClientId(sub.clientId);
+    setServiceName(sub.serviceName); setFrequency(sub.frequency);
+    setAmount(sub.amount); setCurrency(sub.currency);
+    setStartDate(sub.startDate); setDueDate(sub.nextDueDate); setNotes(sub.notes || '');
+    setShowDialog(true);
+  };
+
+  const recordCash = async () => {
+    if (!paymentTarget || !cashConfirmed || paymentLock.current) return;
+    paymentLock.current = true; setSaving(true);
+    try {
+      const sub = paymentTarget;
+      const renewal = cashRenewal(sub, new Date().toISOString());
+      const periodKey = `Abonnement ${sub.id} — échéance ${sub.nextDueDate}`;
+      const existing = invoices.find(i => i.note === periodKey && i.paymentStatus === 'paid');
+      const currencyCode = ALL_CURRENCIES.find(c => c === sub.currency);
+      if (!currencyCode) throw new Error('Devise invalide');
+      const maxNumber = Math.max(0, ...invoices.map(i => Number(i.invoiceNumber.replace(/\D/g, '')) || 0));
+      const invoice = existing || await addInvoice({
+        documentType: 'facture', invoiceNumber: String(maxNumber + 1).padStart(6, '0'),
+        clientName: sub.clientName, currency: currencyCode,
+        paymentStatus: 'paid', date: new Date().toISOString().split('T')[0],
+        paymentMethod: 'Espèces', note: periodKey, total: sub.amount,
+        items: [{ id: crypto.randomUUID(), designation: sub.serviceName,
+          description: `Renouvellement du ${sub.nextDueDate}`, priceHT: sub.amount, quantity: 1, sortOrder: 0 }],
+      });
+      if (!invoice) return;
+      if (await updateSubscription(sub.id, renewal)) {
+        toast.success('Paiement en espèces enregistré et abonnement renouvelé');
+        setPaymentTarget(null); setCashConfirmed(false);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Erreur lors du paiement');
+    } finally { paymentLock.current = false; setSaving(false); }
+  };
+
+  const openEmailDialog = async (sub: Subscription, channel: 'email' | 'whatsapp' = 'email') => {
+    setReminderChannel(channel);
     setEmailTarget(sub);
     const freqLabel = FREQ_LABELS[sub.frequency].toLowerCase();
 
@@ -147,8 +203,13 @@ export default function Subscriptions() {
 
   const sendEmail = () => {
     if (!emailTarget) return;
-    const clientObj = clients.find(c => c.name.toLowerCase() === emailTarget.clientName.toLowerCase());
+    const clientObj = clients.find(c => c.id === emailTarget.clientId) || clients.find(c => c.name.toLowerCase() === emailTarget.clientName.toLowerCase());
     const email = clientObj?.email;
+    if (reminderChannel === 'whatsapp') {
+      window.open(whatsappReminderUrl(clientObj?.phone, emailMessage), '_blank', 'noopener,noreferrer');
+      setShowEmailDialog(false);
+      return;
+    }
     if (email) {
       window.open(`mailto:${email}?subject=Renouvellement - ${emailTarget.serviceName}&body=${encodeURIComponent(emailMessage)}`, '_blank');
       toast.success('Email ouvert dans votre client mail');
@@ -177,7 +238,7 @@ export default function Subscriptions() {
             Gérez vos services et abonnements récurrents
           </p>
         </div>
-        <Button onClick={() => setShowDialog(true)} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
+        <Button onClick={() => { resetForm(); setShowDialog(true); }} className="gap-2 bg-gradient-to-r from-primary to-secondary text-white">
           <Plus className="w-4 h-4" />
           Nouvel abonnement
         </Button>
@@ -297,7 +358,17 @@ export default function Subscriptions() {
                                 </div>
                               </div>
                               <div className="flex gap-2 flex-wrap">
-                                <Button variant="outline" size="sm" onClick={() => openEmailDialog(sub)} className="gap-1">
+                                <Button variant="outline" size="icon" aria-label={`Modifier ${sub.clientName}`} title="Modifier l'abonnement" onClick={() => openEdit(sub)}>
+                                  <Pencil className="w-4 h-4" />
+                                </Button>
+                                <div className="flex items-center gap-2">
+                                  <Checkbox id={`cash-${sub.id}`} checked={false} disabled={saving} onCheckedChange={() => { setPaymentTarget(sub); setCashConfirmed(false); }} />
+                                  <Label htmlFor={`cash-${sub.id}`}>Payé en espèces</Label>
+                                </div>
+                                <Button variant="outline" size="icon" aria-label={`Rappel WhatsApp pour ${sub.clientName}`} title="Partager le rappel sur WhatsApp" onClick={() => openEmailDialog(sub, 'whatsapp')}>
+                                  <MessageCircle className="w-4 h-4" />
+                                </Button>
+                                <Button variant="outline" size="sm" aria-label={`Rappel email pour ${sub.clientName}`} onClick={() => openEmailDialog(sub)} className="gap-1">
                                   <Mail className="w-3 h-3" />
                                   <span className="hidden sm:inline">Email</span>
                                 </Button>
@@ -325,7 +396,7 @@ export default function Subscriptions() {
           <CardContent>
             <RefreshCw className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
             <p className="text-muted-foreground mb-4">Aucun abonnement enregistré</p>
-            <Button onClick={() => setShowDialog(true)} variant="outline" className="gap-2">
+            <Button onClick={() => { resetForm(); setShowDialog(true); }} variant="outline" className="gap-2">
               <Plus className="w-4 h-4" />
               Créer un abonnement
             </Button>
@@ -339,7 +410,7 @@ export default function Subscriptions() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <CalendarClock className="w-5 h-5 text-primary" />
-              Nouvel abonnement
+              {editingId ? 'Modifier l’abonnement' : 'Nouvel abonnement'}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
@@ -382,6 +453,7 @@ export default function Subscriptions() {
                     setAmount(svc.defaultPrice);
                     setCurrency(svc.defaultCurrency);
                     setFrequency(svc.defaultFrequency as RecurrenceFrequency);
+                    setDueDate(calculateDueDate(startDate, svc.defaultFrequency as RecurrenceFrequency));
                   }
                 }}
               >
@@ -408,7 +480,7 @@ export default function Subscriptions() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Fréquence</Label>
-                <Select value={frequency} onValueChange={(v) => setFrequency(v as RecurrenceFrequency)}>
+                <Select value={frequency} onValueChange={(v) => { setFrequency(v as RecurrenceFrequency); setDueDate(calculateDueDate(startDate, v as RecurrenceFrequency)); }}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Object.entries(FREQ_LABELS).map(([k, v]) => (
@@ -419,7 +491,7 @@ export default function Subscriptions() {
               </div>
               <div className="space-y-2">
                 <Label>Date de début</Label>
-                <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <Input type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); setDueDate(calculateDueDate(e.target.value, frequency)); }} />
               </div>
             </div>
 
@@ -478,9 +550,23 @@ export default function Subscriptions() {
 
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="outline" onClick={() => setShowDialog(false)}>Annuler</Button>
-              <Button onClick={handleCreate} className="bg-gradient-to-r from-primary to-secondary text-white">Créer</Button>
+              <Button onClick={handleCreate} disabled={saving} className="btn-facelect">{saving ? 'Enregistrement...' : editingId ? 'Enregistrer' : 'Créer'}</Button>
             </div>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(paymentTarget)} onOpenChange={(open) => { if (!saving && !open) setPaymentTarget(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Paiement en espèces</DialogTitle></DialogHeader>
+          <p>{paymentTarget?.clientName} — {paymentTarget?.serviceName}</p>
+          <p className="font-semibold">{paymentTarget?.amount.toLocaleString()} {paymentTarget?.currency}</p>
+          <p className="text-sm text-muted-foreground">Échéance réglée : {paymentTarget?.nextDueDate}. Une facture payée sera enregistrée et l’échéance avancera d’une période.</p>
+          <div className="flex items-center gap-3">
+            <Checkbox id="confirm-cash" checked={cashConfirmed} disabled={saving} onCheckedChange={value => setCashConfirmed(value === true)} />
+            <Label htmlFor="confirm-cash">Je confirme avoir reçu le paiement en espèces</Label>
+          </div>
+          <Button disabled={!cashConfirmed || saving} onClick={recordCash}>{saving ? 'Enregistrement...' : 'Confirmer le paiement'}</Button>
         </DialogContent>
       </Dialog>
 
@@ -490,7 +576,7 @@ export default function Subscriptions() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Mail className="w-5 h-5 text-primary" />
-              Email de rappel - {emailTarget?.clientName}
+              Rappel {reminderChannel === 'whatsapp' ? 'WhatsApp' : 'email'} - {emailTarget?.clientName}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
