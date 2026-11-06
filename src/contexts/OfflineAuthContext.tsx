@@ -441,6 +441,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
               const { error } = await supabase.from('subscriptions').upsert({
                 id: item.data.id, user_id: user.id, client_name: item.data.clientName,
                 client_id: item.data.clientId || null, service_name: item.data.serviceName,
+                service_instance: item.data.serviceInstance || '',
                 frequency: item.data.frequency, amount: item.data.amount, currency: item.data.currency,
                 start_date: item.data.startDate, next_due_date: item.data.nextDueDate,
                 end_date: item.data.endDate, payment_method: item.data.paymentMethod,

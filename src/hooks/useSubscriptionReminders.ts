@@ -2,6 +2,7 @@ import { useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useSubscriptions } from '@/hooks/useSubscriptions';
+import { serviceTitle } from '../../supabase/functions/_shared/subscriptionReminderRules';
 
 /**
  * Client-side subscription reminder checker.
@@ -22,6 +23,7 @@ export function useSubscriptionReminders() {
     const reminders: { title: string; message: string; type: string; subscriptionId: string }[] = [];
 
     for (const sub of subscriptions) {
+      const title = serviceTitle(sub.serviceName, sub.serviceInstance);
       if (!sub.isActive) continue;
 
       const dueDate = new Date(sub.nextDueDate);
@@ -31,28 +33,28 @@ export function useSubscriptionReminders() {
       if (diffDays < 0) {
         reminders.push({
           title: `⚠️ Abonnement en retard`,
-          message: `L'abonnement "${sub.serviceName}" de ${sub.clientName} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${title}" de ${sub.clientName} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}`,
           type: 'overdue',
           subscriptionId: sub.id,
         });
       } else if (diffDays === 0) {
         reminders.push({
           title: `📅 Échéance aujourd'hui`,
-          message: `L'abonnement "${sub.serviceName}" de ${sub.clientName} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${title}" de ${sub.clientName} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}`,
           type: 'reminder',
           subscriptionId: sub.id,
         });
       } else if (diffDays <= 3) {
         reminders.push({
           title: `🔔 Échéance dans ${diffDays} jour(s)`,
-          message: `L'abonnement "${sub.serviceName}" de ${sub.clientName} expire le ${dueDate.toLocaleDateString('fr-FR')}. Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${title}" de ${sub.clientName} expire le ${dueDate.toLocaleDateString('fr-FR')}. Montant: ${sub.amount} ${sub.currency}`,
           type: 'reminder',
           subscriptionId: sub.id,
         });
       } else if (diffDays <= 7 && diffDays > 3) {
         reminders.push({
           title: `📋 Rappel d'abonnement`,
-          message: `L'abonnement "${sub.serviceName}" de ${sub.clientName} expire dans ${diffDays} jours (${dueDate.toLocaleDateString('fr-FR')}). Montant: ${sub.amount} ${sub.currency}`,
+          message: `L'abonnement "${title}" de ${sub.clientName} expire dans ${diffDays} jours (${dueDate.toLocaleDateString('fr-FR')}). Montant: ${sub.amount} ${sub.currency}`,
           type: 'reminder',
           subscriptionId: sub.id,
         });

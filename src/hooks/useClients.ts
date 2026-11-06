@@ -9,6 +9,7 @@ import {
   deleteClientOffline,
   bulkSaveClients,
   addToSyncQueue,
+  getSyncQueue, reconcileClientMerge,
 } from '@/lib/offlineDatabase';
 
 export function useClients() {
@@ -55,7 +56,7 @@ export function useClients() {
         const { data } = await supabase
           .from('invoices')
           .select('client_name, total, payment_status, invoice_date')
-          .eq('user_id', user!.id);
+          .eq('user_id', user?.id || '');
         invoicesData = data || [];
       } catch { /* ignore */ }
     }
@@ -219,5 +220,22 @@ export function useClients() {
     return clients.find(c => c.name.toLowerCase() === name.toLowerCase());
   };
 
-  return { clients, loading, createClient, updateClient, deleteClient, getClientByName, refetch: fetchClients };
+  const mergeClients = async (keepId: string, duplicateId: string, confirmed: boolean) => {
+    if (!user || user.isOffline || !isOnline || !confirmed || keepId === duplicateId) {
+      toast.error('Connexion et confirmation requises'); return false;
+    }
+    const keep = clients.find(c => c.id === keepId);
+    if (!keep) return false;
+    const queue = await getSyncQueue();
+    if (queue.some(q => q.data?.userId === user.id || [keepId, duplicateId].includes(q.data?.id))) {
+      toast.error('Synchronisez vos modifications avant de fusionner'); return false;
+    }
+    const { error } = await supabase.rpc('merge_clients', { p_keep: keepId, p_duplicate: duplicateId, p_confirm: confirmed });
+    if (error) { toast.error(error.message); return false; }
+    await reconcileClientMerge(user.id, keepId, duplicateId, keep.name);
+    await fetchClients();
+    toast.success('Clients fusionnés, documents conservés');
+    return true;
+  };
+  return { clients, loading, createClient, updateClient, deleteClient, mergeClients, getClientByName, refetch: fetchClients };
 }

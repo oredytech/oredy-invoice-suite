@@ -328,6 +328,26 @@ export async function clearSyncQueue(): Promise<void> {
   await db.clear('syncQueue');
 }
 
+export async function reconcileClientMerge(userId: string, keepId: string, duplicateId: string, keepName: string): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(['clients', 'invoices', 'debts', 'subscriptions', 'contracts', 'syncQueue'], 'readwrite');
+  const duplicate = await tx.objectStore('clients').get(duplicateId);
+  for (const name of ['invoices', 'debts', 'subscriptions', 'contracts']) {
+    const store = tx.objectStore(name);
+    for (const row of await store.getAll()) {
+      if (row.userId === userId && (row.clientId === duplicateId || (!row.clientId && duplicate && row.clientName?.toLowerCase() === duplicate.name.toLowerCase()))) {
+        await store.put({ ...row, clientId: keepId, clientName: keepName });
+      }
+    }
+  }
+  await tx.objectStore('clients').delete(duplicateId);
+  for (const item of await tx.objectStore('syncQueue').getAll()) {
+    if (item.type === 'client' && item.data.id === duplicateId) await tx.objectStore('syncQueue').delete(item.id);
+    else if (item.data.userId === userId && item.data.clientId === duplicateId) await tx.objectStore('syncQueue').put({ ...item, data: { ...item.data, clientId: keepId, clientName: keepName } });
+  }
+  await tx.done;
+}
+
 export async function getSyncQueueCount(): Promise<number> {
   const db = await getDB();
   return db.count('syncQueue');
