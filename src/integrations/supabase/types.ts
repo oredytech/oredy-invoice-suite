@@ -1106,8 +1106,10 @@ export type Database = {
           recipient_country: string | null
           recipient_name: string | null
           recipient_phone: string
+          rent_period: string | null
           sender_phone: string
           status: string
+          tenant_rental_id: string | null
           total_amount: number
           updated_at: string
           user_id: string
@@ -1127,8 +1129,10 @@ export type Database = {
           recipient_country?: string | null
           recipient_name?: string | null
           recipient_phone: string
+          rent_period?: string | null
           sender_phone: string
           status?: string
+          tenant_rental_id?: string | null
           total_amount: number
           updated_at?: string
           user_id: string
@@ -1148,13 +1152,23 @@ export type Database = {
           recipient_country?: string | null
           recipient_name?: string | null
           recipient_phone?: string
+          rent_period?: string | null
           sender_phone?: string
           status?: string
+          tenant_rental_id?: string | null
           total_amount?: number
           updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "money_transfers_tenant_rental_id_fkey"
+            columns: ["tenant_rental_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_rentals"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       monthly_goals: {
         Row: {
@@ -2324,6 +2338,71 @@ export type Database = {
         }
         Relationships: []
       }
+      subscription_dispatch_tokens: {
+        Row: {
+          expires_at: string
+          id: string
+        }
+        Insert: {
+          expires_at?: string
+          id?: string
+        }
+        Update: {
+          expires_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      subscription_reminders_log: {
+        Row: {
+          created_at: string
+          due_date: string
+          error_message: string | null
+          id: string
+          milestone: string
+          payment_token: string | null
+          recipient_email: string | null
+          status: string
+          subscription_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          due_date: string
+          error_message?: string | null
+          id?: string
+          milestone: string
+          payment_token?: string | null
+          recipient_email?: string | null
+          status?: string
+          subscription_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          due_date?: string
+          error_message?: string | null
+          id?: string
+          milestone?: string
+          payment_token?: string | null
+          recipient_email?: string | null
+          status?: string
+          subscription_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscription_reminders_log_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       subscription_services: {
         Row: {
           created_at: string
@@ -2380,6 +2459,7 @@ export type Database = {
           next_due_date: string
           notes: string | null
           payment_method: string | null
+          service_instance: string
           service_name: string
           start_date: string
           updated_at: string
@@ -2401,6 +2481,7 @@ export type Database = {
           next_due_date: string
           notes?: string | null
           payment_method?: string | null
+          service_instance?: string
           service_name: string
           start_date: string
           updated_at?: string
@@ -2422,6 +2503,7 @@ export type Database = {
           next_due_date?: string
           notes?: string | null
           payment_method?: string | null
+          service_instance?: string
           service_name?: string
           start_date?: string
           updated_at?: string
@@ -2597,6 +2679,63 @@ export type Database = {
         }
         Relationships: []
       }
+      tenant_rentals: {
+        Row: {
+          address: string | null
+          created_at: string
+          currency: string
+          due_day: number
+          end_date: string | null
+          id: string
+          landlord_email: string | null
+          landlord_name: string
+          landlord_phone: string
+          name: string
+          notes: string | null
+          payments: Json
+          rent_amount: number
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          created_at?: string
+          currency?: string
+          due_day?: number
+          end_date?: string | null
+          id?: string
+          landlord_email?: string | null
+          landlord_name: string
+          landlord_phone: string
+          name: string
+          notes?: string | null
+          payments?: Json
+          rent_amount: number
+          start_date: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          created_at?: string
+          currency?: string
+          due_day?: number
+          end_date?: string | null
+          id?: string
+          landlord_email?: string | null
+          landlord_name?: string
+          landlord_phone?: string
+          name?: string
+          notes?: string | null
+          payments?: Json
+          rent_amount?: number
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -2621,6 +2760,10 @@ export type Database = {
     }
     Functions: {
       apply_referral: { Args: { p_code: string }; Returns: boolean }
+      consume_subscription_dispatch: {
+        Args: { p_id: string }
+        Returns: boolean
+      }
       create_lease_payment_request: {
         Args: { p_months?: number; p_token: string }
         Returns: string
@@ -2668,6 +2811,10 @@ export type Database = {
       is_contract_owner: {
         Args: { _contract_id: string; _user_id: string }
         Returns: boolean
+      }
+      merge_clients: {
+        Args: { p_confirm?: boolean; p_duplicate: string; p_keep: string }
+        Returns: Json
       }
       my_referral_stats: {
         Args: never
