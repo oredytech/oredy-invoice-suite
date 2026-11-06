@@ -1,4 +1,9 @@
 # Abonnements
+- [ ] Ajouter le logement suivi par le locataire et le numéro de paiement du bailleur sans compte obligatoire.
+- [ ] Fusionner les clients en doublon uniquement après confirmation, en conservant leurs liens.
+- [ ] Ajouter le nom précis du service aux abonnements et aux messages.
+- [ ] Envoyer les rappels à un mois, 15 et 7 jours, puis 3 et 1 jours, avec identité de l’entreprise.
+- [ ] Tester et vérifier les nouveaux parcours.
 - [x] Permettre la modification des abonnements existants.
 - [x] Enregistrer un règlement en espèces et renouveler l’échéance.
 - [x] Partager un rappel avec lien de paiement sur WhatsApp.

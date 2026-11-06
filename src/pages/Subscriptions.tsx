@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { cashRenewal, whatsappReminderUrl } from '@/lib/subscriptionPayments';
+import { renewalMessage, serviceTitle } from '../../supabase/functions/_shared/subscriptionReminderRules';
 import { useSubscriptions, calculateDueDate, countPeriods, periodLabel, Subscription } from '@/hooks/useSubscriptions';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
@@ -67,6 +68,7 @@ export default function Subscriptions() {
   const [clientName, setClientName] = useState('');
   const [clientId, setClientId] = useState<string | undefined>();
   const [serviceName, setServiceName] = useState('');
+  const [serviceInstance, setServiceInstance] = useState('');
   const [frequency, setFrequency] = useState<RecurrenceFrequency>('monthly');
   const [amount, setAmount] = useState(0);
   const [currency, setCurrency] = useState('USD');
@@ -106,6 +108,7 @@ export default function Subscriptions() {
       clientName,
       clientId,
       serviceName,
+      serviceInstance: serviceInstance.trim(),
       frequency,
       amount,
       currency,
@@ -131,6 +134,7 @@ export default function Subscriptions() {
     setClientName('');
     setClientId(undefined);
     setServiceName('');
+    setServiceInstance('');
     setFrequency('monthly');
     setAmount(0);
     setCurrency('USD');
@@ -143,6 +147,7 @@ export default function Subscriptions() {
     setEditingId(sub.id);
     setClientName(sub.clientName); setClientId(sub.clientId);
     setServiceName(sub.serviceName); setFrequency(sub.frequency);
+    setServiceInstance(sub.serviceInstance || '');
     setAmount(sub.amount); setCurrency(sub.currency);
     setStartDate(sub.startDate); setDueDate(sub.nextDueDate); setNotes(sub.notes || '');
     setShowDialog(true);
@@ -164,7 +169,7 @@ export default function Subscriptions() {
         clientName: sub.clientName, currency: currencyCode,
         paymentStatus: 'paid', date: new Date().toISOString().split('T')[0],
         paymentMethod: 'Espèces', note: periodKey, total: sub.amount,
-        items: [{ id: crypto.randomUUID(), designation: sub.serviceName,
+        items: [{ id: crypto.randomUUID(), designation: serviceTitle(sub.serviceName, sub.serviceInstance),
           description: `Renouvellement du ${sub.nextDueDate}`, priceHT: sub.amount, quantity: 1, sortOrder: 0 }],
       });
       if (!invoice) return;
@@ -189,14 +194,14 @@ export default function Subscriptions() {
         amount: sub.amount,
         currency: sub.currency,
         reference: `ABO-${sub.serviceName}`,
-        description: `Renouvellement ${freqLabel} — ${sub.serviceName}`,
+        description: `Renouvellement ${freqLabel} — ${serviceTitle(sub.serviceName, sub.serviceInstance)}`,
         recipientName: companyName,
       });
       if (pr) payLink = buildPaymentUrl(pr.public_token || pr.id);
     }
 
     setEmailMessage(
-      `Cher client de "${companyName}",\n\nVotre abonnement ${freqLabel} "${sub.serviceName}" arrive à sa fin en date du ${new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}.\n\nMontant à régler : ${sub.amount.toLocaleString()} ${sub.currency}\n\nPensez à renouveler pour éviter la coupure et la suspension de votre service.\n\nCliquez sur le lien suivant pour payer votre renouvellement :\n${payLink || '(lien de paiement indisponible — reconnectez-vous à Internet)'}\n\nMerci de nous faire confiance.\n\n${companyName}`
+      renewalMessage({ company: companyName, service: sub.serviceName, instance: sub.serviceInstance, frequency: sub.frequency, due: sub.nextDueDate, amount: sub.amount, currency: sub.currency, paymentUrl: payLink || '(lien de paiement indisponible — reconnectez-vous à Internet)', contacts: [profile?.companyPhone || '', profile?.companyEmail || '', profile?.companyWebsite || '', profile?.companyAddress || '', profile?.rccm ? `RCCM : ${profile.rccm}` : '', profile?.idNat ? `ID NAT : ${profile.idNat}` : '', profile?.taxNumber ? `N° fiscal : ${profile.taxNumber}` : ''].filter(Boolean) })
     );
     setShowEmailDialog(true);
   };
@@ -350,6 +355,7 @@ export default function Subscriptions() {
                                   )}
                                 </div>
                                 <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                                  {sub.serviceInstance && <span className="w-full break-words font-medium text-foreground">{serviceTitle(sub.serviceName, sub.serviceInstance)}</span>}
                                   <span>Début: {new Date(sub.startDate).toLocaleDateString('fr-FR')}</span>
                                   <span>Échéance: {new Date(sub.nextDueDate).toLocaleDateString('fr-FR')}</span>
                                   <span>{FREQ_LABELS[sub.frequency]}</span>
@@ -475,6 +481,11 @@ export default function Subscriptions() {
                   className="mt-2"
                 />
               )}
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="service-instance">Nom du service</Label>
+              <Input id="service-instance" value={serviceInstance} onChange={e => setServiceInstance(e.target.value)} placeholder="Ex. mishapivoice.tv" maxLength={255} />
             </div>
 
             <div className="grid grid-cols-2 gap-4">

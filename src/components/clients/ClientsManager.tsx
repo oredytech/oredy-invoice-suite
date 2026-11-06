@@ -21,6 +21,10 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { possibleDuplicate, canMerge } from '@/lib/clientMerge';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
+import { Checkbox } from '@/components/ui/checkbox';
+import { serviceTitle } from '../../../supabase/functions/_shared/subscriptionReminderRules';
 
 interface ClientFormData {
   name: string;
@@ -41,7 +45,14 @@ const emptyFormData: ClientFormData = {
 };
 
 export default function ClientsManager() {
-  const { clients, loading, createClient, updateClient, deleteClient } = useClients();
+  const { clients, loading, createClient, updateClient, deleteClient, mergeClients } = useClients();
+  const { isOnline, user } = useOfflineAuth();
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [keepId, setKeepId] = useState('');
+  const [duplicateId, setDuplicateId] = useState('');
+  const [mergeConfirmed, setMergeConfirmed] = useState(false);
+  const [merging, setMerging] = useState(false);
+  const duplicatePairs = clients.flatMap((a, i) => clients.slice(i + 1).filter(b => possibleDuplicate(a, b)).map(b => [a, b]));
   const { getSubscriptionsForClient, createSubscription, updateSubscription, deleteSubscription, subscriptions } = useSubscriptions();
   const [searchQuery, setSearchQuery] = useState('');
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -52,6 +63,7 @@ export default function ClientsManager() {
   // Subscription form state for client edit
   const [showSubForm, setShowSubForm] = useState(false);
   const [subServiceName, setSubServiceName] = useState('');
+  const [subServiceInstance, setSubServiceInstance] = useState('');
   const [subFrequency, setSubFrequency] = useState<RecurrenceFrequency>('monthly');
   const [subAmount, setSubAmount] = useState(0);
   const [subCurrency, setSubCurrency] = useState('USD');
@@ -116,6 +128,22 @@ export default function ClientsManager() {
 
   return (
     <div className="space-y-6">
+      {duplicatePairs.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+        <span className="text-sm text-muted-foreground">{duplicatePairs.length} doublon(s) possible(s)</span>
+        <Button variant="outline" onClick={() => { setMergeOpen(true); setMergeConfirmed(false); }}>Examiner les doublons</Button>
+      </div>}
+      <Dialog open={mergeOpen} onOpenChange={setMergeOpen}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader><DialogTitle>Fusionner deux clients</DialogTitle></DialogHeader>
+          <Label>Client à conserver</Label>
+          <Select value={keepId} onValueChange={v => { setKeepId(v); setMergeConfirmed(false); }}><SelectTrigger><SelectValue placeholder="Choisir le client" /></SelectTrigger><SelectContent>{clients.map(c => <SelectItem key={c.id} value={c.id}>{c.name} · {c.email || c.phone || c.id.slice(0, 6)}</SelectItem>)}</SelectContent></Select>
+          <Label>Doublon à fusionner</Label>
+          <Select value={duplicateId} onValueChange={v => { setDuplicateId(v); setMergeConfirmed(false); }}><SelectTrigger><SelectValue placeholder="Choisir le doublon" /></SelectTrigger><SelectContent>{clients.filter(c => c.id !== keepId).map(c => <SelectItem key={c.id} value={c.id}>{c.name} · {c.email || c.phone || c.id.slice(0, 6)}</SelectItem>)}</SelectContent></Select>
+          <p className="text-sm text-muted-foreground">Les coordonnées du client conservé sont prioritaires. Ses champs vides sont complétés par le doublon. Les notes et documents sont conservés ; le doublon est retiré du carnet.</p>
+          <div className="flex gap-2 items-start"><Checkbox id="merge-confirm" checked={mergeConfirmed} onCheckedChange={v => setMergeConfirmed(v === true)} /><Label htmlFor="merge-confirm">J’autorise la fusion de ces deux clients</Label></div>
+          <Button disabled={merging || !canMerge(mergeConfirmed, isOnline && !user?.isOffline, keepId, duplicateId)} onClick={async () => { setMerging(true); try { if (await mergeClients(keepId, duplicateId, mergeConfirmed)) setMergeOpen(false); } finally { setMerging(false); } }}>{merging ? 'Fusion…' : 'Confirmer la fusion'}</Button>
+        </DialogContent>
+      </Dialog>
       {/* Header */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="relative flex-1 max-w-md">
@@ -202,7 +230,7 @@ export default function ClientsManager() {
                   {getSubscriptionsForClient(selectedClient.name).map(sub => (
                     <div key={sub.id} className="p-3 rounded-lg bg-muted/30 border text-sm space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="font-medium">{sub.serviceName}</span>
+                        <span className="font-medium break-words">{serviceTitle(sub.serviceName, sub.serviceInstance)}</span>
                         <div className="flex items-center gap-2">
                           <Badge variant={sub.isActive ? 'default' : 'secondary'} className="text-[10px]">
                             {sub.isActive ? 'Actif' : 'Pausé'}
@@ -230,6 +258,7 @@ export default function ClientsManager() {
                         <Label>Service *</Label>
                         <Input value={subServiceName} onChange={(e) => setSubServiceName(e.target.value)} placeholder="Ex: Hébergement, Maintenance..." />
                       </div>
+                      <div className="grid gap-2"><Label>Nom du service</Label><Input value={subServiceInstance} onChange={e => setSubServiceInstance(e.target.value)} placeholder="Ex. mishapivoice.tv" maxLength={255} /></div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="grid gap-2">
                           <Label>Fréquence</Label>
@@ -275,6 +304,7 @@ export default function ClientsManager() {
                             clientName: selectedClient.name,
                             clientId: selectedClient.id,
                             serviceName: subServiceName,
+                            serviceInstance: subServiceInstance,
                             frequency: subFrequency,
                             amount: subAmount,
                             currency: subCurrency,
@@ -285,6 +315,7 @@ export default function ClientsManager() {
                           });
                           setShowSubForm(false);
                           setSubServiceName('');
+                          setSubServiceInstance('');
                           setSubAmount(0);
                         }} className="bg-gradient-to-r from-primary to-secondary text-white">
                           Ajouter l'abonnement
@@ -411,7 +442,7 @@ export default function ClientsManager() {
                             variant={sub.isActive ? 'default' : 'secondary'}
                             className="text-[10px] gap-1"
                           >
-                            {sub.serviceName}
+                            {serviceTitle(sub.serviceName, sub.serviceInstance)}
                             {sub.isActive && (
                               <span className="text-[9px] opacity-75">
                                 • {new Date(sub.nextDueDate).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })}

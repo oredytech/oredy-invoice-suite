@@ -17,6 +17,7 @@ export interface Subscription {
   clientId?: string;
   clientName: string;
   serviceName: string;
+  serviceInstance?: string;
   frequency: RecurrenceFrequency;
   amount: number;
   currency: string;
@@ -94,6 +95,7 @@ function mapSub(s: any): Subscription {
     clientId: s.client_id || s.clientId,
     clientName: s.client_name || s.clientName,
     serviceName: s.service_name || s.serviceName,
+    serviceInstance: s.service_instance ?? s.serviceInstance ?? '',
     frequency: (s.frequency || 'monthly') as RecurrenceFrequency,
     amount: Number(s.amount ?? 0),
     currency: s.currency || 'USD',
@@ -171,16 +173,18 @@ export function useSubscriptions() {
 
       if (isOnline && !user.isOffline) {
         try {
-          await supabase.from('subscriptions').insert({
+          const { error } = await supabase.from('subscriptions').insert({
             id: newSub.id, user_id: user.id,
             client_id: data.clientId, client_name: data.clientName,
             service_name: data.serviceName, frequency: data.frequency,
+            service_instance: data.serviceInstance || '',
             amount: data.amount, currency: data.currency,
             start_date: data.startDate, next_due_date: data.nextDueDate,
             end_date: data.endDate || null, payment_method: data.paymentMethod || null,
             is_active: data.isActive, auto_renew: data.autoRenew,
             notes: data.notes || null,
           });
+          if (error) throw error;
         } catch (e) { await addToSyncQueue('subscription', 'create', newSub); }
       } else {
         await addToSyncQueue('subscription', 'create', newSub);
@@ -211,6 +215,7 @@ export function useSubscriptions() {
           if (data.clientName !== undefined) updateData.client_name = data.clientName;
           if (data.clientId !== undefined) updateData.client_id = data.clientId || null;
           if (data.serviceName !== undefined) updateData.service_name = data.serviceName;
+          if (data.serviceInstance !== undefined) updateData.service_instance = data.serviceInstance;
           if (data.frequency !== undefined) updateData.frequency = data.frequency;
           if (data.amount !== undefined) updateData.amount = data.amount;
           if (data.currency !== undefined) updateData.currency = data.currency;
