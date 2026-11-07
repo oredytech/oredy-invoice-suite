@@ -92,6 +92,13 @@
       "when": 1793950615124,
       "tag": "0012_tenant_rentals_client_merge_subscription_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794030412817,
+      "tag": "0013_protect_tenant_rent_payment_period",
+      "breakpoints": true
     }
   ]
 }
