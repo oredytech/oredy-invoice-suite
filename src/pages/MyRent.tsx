@@ -11,6 +11,7 @@ import { formatMoney, overduePeriods, nextDueDate } from '@/lib/rentals';
 import { APP_STATUS } from '@/lib/listings';
 import { ListingsBrowser } from '@/components/listings/ListingsBrowser';
 import { KeyRound } from 'lucide-react';
+import { TenantManagedRentals } from '@/components/rentals/TenantManagedRentals';
 
 export default function MyRent() {
   const { user } = useOfflineAuth();
@@ -44,7 +45,7 @@ export default function MyRent() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold flex items-center gap-2"><KeyRound className="w-6 h-6 text-primary" />Espace locataire</h1>
-      <Tabs key={loading ? 'loading' : 'ready'} defaultValue={leases.length ? 'leases' : 'search'}>
+      <Tabs defaultValue="leases">
         <TabsList className="w-full sm:w-auto overflow-x-auto justify-start">
           <TabsTrigger value="leases">Mon logement</TabsTrigger>
           <TabsTrigger value="search">Trouver un logement</TabsTrigger>
@@ -52,9 +53,10 @@ export default function MyRent() {
         </TabsList>
 
         <TabsContent value="leases" className="space-y-3 mt-4">
-          <p className="text-sm text-muted-foreground">Les baux liés à votre email ({user?.email}).</p>
+          <TenantManagedRentals />
+          {leases.length > 0 && <h2 className="font-semibold">Baux enregistrés par mes bailleurs</h2>}
           {loading ? <p className="text-muted-foreground">Chargement…</p> : !leases.length ? (
-            <Card className="rounded-xl"><CardContent className="p-6 text-sm text-muted-foreground">Aucun bail pour le moment. Cherchez un logement dans l'onglet « Trouver un logement », ou demandez à votre bailleur d'enregistrer votre email sur votre bail.</CardContent></Card>
+            null
           ) : leases.map((l) => {
             const paid = payments.filter((p) => p.lease_id === l.id).map((p) => p.period);
             const overdue = overduePeriods(l, paid);
