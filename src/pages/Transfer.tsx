@@ -11,12 +11,20 @@ import { PAWAPAY_COUNTRIES, countryByCode, fullPhone } from '@/lib/pawapayCountr
 import { NetworkStatus } from '@/components/transfer/NetworkStatus';
 import { PawapayIncidents } from '@/components/transfer/PawapayIncidents';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useSearchParams } from 'react-router-dom';
+import { useTenantRentals } from '@/hooks/useTenantRentals';
 
 type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; payout_amount: number | null; payout_currency: string | null; status: string; failure_reason: string | null; created_at: string };
 
 const fmt = (n: number, c: string) => `${n.toLocaleString('fr-FR', { maximumFractionDigits: c === 'USD' ? 2 : 0 })} ${c}`;
 
 export default function Transfer() {
+  const [params] = useSearchParams();
+  const rentalId = params.get('loyer');
+  const rentPeriod = params.get('periode');
+  const { rentals } = useTenantRentals();
+  const rental = rentals.find(r => r.id === rentalId);
+  const rentalBody = rentalId ? { tenantRentalId: rentalId, rentPeriod } : {};
   const { profile } = useOfflineProfile();
   const [from, setFrom] = useState('');
   const [toLocal, setToLocal] = useState('');
@@ -24,11 +32,19 @@ export default function Transfer() {
   const dial = countryByCode(country)?.dial || '243';
   const to = toLocal.replace(/\D/g, '').length >= 6 ? fullPhone(dial, toLocal) : '';
   const [amount, setAmount] = useState('');
-  const [currency, setCurrency] = useState<'CDF' | 'USD'>('CDF');
+  const [currency, setCurrency] = useState('CDF');
   const [sending, setSending] = useState(false);
   const [list, setList] = useState<Tr[]>([]);
 
   useEffect(() => { if (!from && (profile as any)?.payoutPhone) setFrom((profile as any).payoutPhone); }, [profile]);
+  useEffect(() => {
+    if (!rental) return;
+    const target = countryByCode('COD');
+    const digits = rental.landlord_phone.replace(/\D/g, '');
+    const found = PAWAPAY_COUNTRIES.find(c => digits.startsWith(c.dial)) || target;
+    if (!found) return;
+    setCountry(found.code); setToLocal(digits.slice(found.dial.length)); setAmount(String(rental.rent_amount)); setCurrency(rental.currency);
+  }, [rental?.id]);
 
   const load = async () => {
     const { data } = await supabase.from('money_transfers').select('*').order('created_at', { ascending: false }).limit(20);
@@ -43,21 +59,22 @@ export default function Transfer() {
     setQuote(null);
     if (from.length < 8 || to.length < 8 || n <= 0) return;
     const t = setTimeout(async () => {
-      const { data } = await supabase.functions.invoke('pawapay-transfer', { body: { senderPhone: from, recipientPhone: to, amount: n, currency, preview: true } });
+      const { data, error } = await supabase.functions.invoke('pawapay-transfer', { body: { senderPhone: from, recipientPhone: to, amount: n, currency, preview: true, ...rentalBody } });
       if (data?.ok) setQuote({ payoutAmount: data.payoutAmount, payoutCurrency: data.payoutCurrency });
       else if (data?.error) setQuote({ payoutAmount: 0, payoutCurrency: '', error: data.error });
+      else if (error) { const details = error.context instanceof Response ? await error.context.json().catch(() => null) : null; setQuote({ payoutAmount: 0, payoutCurrency: '', error: details?.error || 'Vérification du paiement indisponible' }); }
     }, 700);
     return () => clearTimeout(t);
-  }, [from, to, n, currency]);
+  }, [from, to, n, currency, rentalId, rentPeriod]);
 
   const send = async () => {
     if (from.length < 8 || to.length < 8 || n <= 0) return toast.error('Remplissez les numéros et le montant');
     setSending(true);
     const { data, error } = await supabase.functions.invoke('pawapay-transfer', {
-      body: { senderPhone: from, recipientPhone: to, amount: n, currency },
+      body: { senderPhone: from, recipientPhone: to, amount: n, currency, ...rentalBody },
     });
     setSending(false);
-    if (error || !data?.ok) return toast.error(data?.error || "L'envoi a échoué");
+    if (error || !data?.ok) { const details = error?.context instanceof Response ? await error.context.json().catch(() => null) : null; return toast.error(data?.error || details?.error || "L'envoi a échoué"); }
     toast.success('Confirmez le paiement sur votre téléphone');
     setToLocal(''); setAmount(''); load();
   };
@@ -69,6 +86,7 @@ export default function Transfer() {
   return (
     <div className="max-w-md mx-auto space-y-5 p-4">
       <h1 className="text-2xl font-bold flex items-center gap-2"><Send className="w-6 h-6 text-primary" /> Transfert d'argent</h1>
+      {rentalId && <p className="text-sm break-words">Loyer : {rental?.name || 'Logement indisponible'} · {rentPeriod} · {rental?.landlord_name}</p>}
       <div className="space-y-2">
         {[
           { label: 'État des réseaux Mobile Money', node: <NetworkStatus country={country} /> },
@@ -88,7 +106,7 @@ export default function Transfer() {
         <CardContent className="p-5 space-y-4">
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Envoyer à</label>
-            <Select value={country} onValueChange={setCountry}>
+            <Select value={country} onValueChange={setCountry} disabled={!!rentalId}>
               <SelectTrigger className="h-12 rounded-xl"><SelectValue /></SelectTrigger>
               <SelectContent className="max-h-72">
                 {PAWAPAY_COUNTRIES.map((c) => (
@@ -98,16 +116,16 @@ export default function Transfer() {
             </Select>
             <div className="flex gap-2">
               <div className="h-12 px-3 rounded-xl border flex items-center font-semibold shrink-0">{countryByCode(country)?.flag} +{dial}</div>
-              <Input value={toLocal} onChange={(e) => setToLocal(e.target.value)} placeholder="Numéro local" inputMode="tel" className="h-12 text-lg" />
+              <Input value={toLocal} readOnly={!!rentalId} onChange={(e) => setToLocal(e.target.value)} placeholder="Numéro local" inputMode="tel" className="h-12 text-lg" />
             </div>
           </div>
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Montant</label>
             <div className="flex gap-2">
-              <Input value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" inputMode="decimal" className="h-12 text-2xl font-bold" />
+              <Input value={amount} readOnly={!!rentalId} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" inputMode="decimal" className="h-12 text-2xl font-bold" />
               <div className="flex rounded-xl border overflow-hidden shrink-0">
-                {(['CDF', 'USD'] as const).map((c) => (
-                  <button key={c} onClick={() => setCurrency(c)} className={`px-3 text-sm font-semibold ${currency === c ? 'bg-primary text-primary-foreground' : 'bg-background'}`}>{c}</button>
+                {(rentalId ? [currency] : ['CDF', 'USD']).map((c) => (
+                  <Button key={c} variant={currency === c ? 'default' : 'ghost'} disabled={!!rentalId} onClick={() => setCurrency(c)} className="px-3 text-sm font-semibold rounded-none">{c}</Button>
                 ))}
               </div>
             </div>
@@ -124,7 +142,7 @@ export default function Transfer() {
               {quote?.error && <div className="text-destructive text-xs pt-1">{quote.error}</div>}
             </div>
           )}
-          <Button onClick={send} disabled={sending} className="w-full h-12 text-base rounded-xl">
+          <Button onClick={send} disabled={sending || !!quote?.error || (!!rentalId && !rental)} className="w-full h-12 text-base rounded-xl">
             {sending ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Send className="w-5 h-5 mr-2" /> Envoyer</>}
           </Button>
         </CardContent>

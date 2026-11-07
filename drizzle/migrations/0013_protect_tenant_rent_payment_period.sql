@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX money_transfers_one_active_rent_period ON public.money_transfers(tenant_rental_id,rent_period) WHERE tenant_rental_id IS NOT NULL AND status IN ('submitted','sending','completed');
