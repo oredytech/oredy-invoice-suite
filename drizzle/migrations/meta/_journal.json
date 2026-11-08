@@ -99,6 +99,13 @@
       "when": 1794030412817,
       "tag": "0013_protect_tenant_rent_payment_period",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794121878218,
+      "tag": "0014_team_roles_fixed_charges_stock",
+      "breakpoints": true
     }
   ]
 }
