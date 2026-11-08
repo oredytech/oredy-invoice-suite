@@ -750,7 +750,9 @@ export type Database = {
           invoice_id: string | null
           notes: string | null
           payment_method: string | null
+          period: string | null
           receipt_url: string | null
+          recurring_expense_id: string | null
           supplier: string | null
           updated_at: string
           user_id: string
@@ -768,7 +770,9 @@ export type Database = {
           invoice_id?: string | null
           notes?: string | null
           payment_method?: string | null
+          period?: string | null
           receipt_url?: string | null
+          recurring_expense_id?: string | null
           supplier?: string | null
           updated_at?: string
           user_id: string
@@ -786,7 +790,9 @@ export type Database = {
           invoice_id?: string | null
           notes?: string | null
           payment_method?: string | null
+          period?: string | null
           receipt_url?: string | null
+          recurring_expense_id?: string | null
           supplier?: string | null
           updated_at?: string
           user_id?: string
@@ -797,6 +803,13 @@ export type Database = {
             columns: ["invoice_id"]
             isOneToOne: false
             referencedRelation: "invoices"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expenses_recurring_expense_id_fkey"
+            columns: ["recurring_expense_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_expenses"
             referencedColumns: ["id"]
           },
         ]
@@ -1508,6 +1521,7 @@ export type Database = {
       products: {
         Row: {
           category: string | null
+          cost_price: number | null
           created_at: string
           currency: string
           deleted_at: string | null
@@ -1519,12 +1533,14 @@ export type Database = {
           price: number
           quantity_in_stock: number
           sku: string | null
+          supplier: string | null
           unit: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           category?: string | null
+          cost_price?: number | null
           created_at?: string
           currency?: string
           deleted_at?: string | null
@@ -1536,12 +1552,14 @@ export type Database = {
           price?: number
           quantity_in_stock?: number
           sku?: string | null
+          supplier?: string | null
           unit?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           category?: string | null
+          cost_price?: number | null
           created_at?: string
           currency?: string
           deleted_at?: string | null
@@ -1553,6 +1571,7 @@ export type Database = {
           price?: number
           quantity_in_stock?: number
           sku?: string | null
+          supplier?: string | null
           unit?: string | null
           updated_at?: string
           user_id?: string
@@ -1800,6 +1819,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      recurring_expenses: {
+        Row: {
+          amount: number
+          category: string | null
+          created_at: string
+          currency: string
+          due_day: number
+          end_month: string | null
+          id: string
+          is_active: boolean
+          name: string
+          notes: string | null
+          start_month: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          currency?: string
+          due_day?: number
+          end_month?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          notes?: string | null
+          start_month: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          category?: string | null
+          created_at?: string
+          currency?: string
+          due_day?: number
+          end_month?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          notes?: string | null
+          start_month?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       rent_payments: {
         Row: {
@@ -2645,6 +2712,7 @@ export type Database = {
           owner_id: string
           permissions: Json
           role: string
+          role_id: string | null
           updated_at: string
         }
         Insert: {
@@ -2660,6 +2728,7 @@ export type Database = {
           owner_id: string
           permissions?: Json
           role?: string
+          role_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -2675,6 +2744,45 @@ export type Database = {
           owner_id?: string
           permissions?: Json
           role?: string
+          role_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "team_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_roles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          owner_id: string
+          permissions: Json
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          owner_id: string
+          permissions?: Json
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          owner_id?: string
+          permissions?: Json
           updated_at?: string
         }
         Relationships: []

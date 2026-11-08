@@ -22,3 +22,9 @@
 - [x] Documenter les autres écarts financiers et les réglages nécessaires dans le rapport d’audit.
 - [ ] Vérifier la réception réelle : bloquée par l’absence d’activation PAYOUT sur le compte pawaPay (revérifié le 8 nov. 2026 : 0/23 réseaux) ; aucun mouvement réel lancé.
 - [x] Corriger les erreurs d’affichage de l’espace locataire.
+# Équipe, stock et charges fixes
+- [ ] Corriger l'affichage des devises dans « Mon logement loué ».
+- [ ] Catégories de rôles d'équipe (Administrateur, Éditeur, Lecteur + personnalisées) avec accès définis par l'utilisateur ; invitation par catégorie.
+- [ ] Renforcer le stock : prix d'achat, marge, fournisseur, filtres, inventaire, export, dépense d'approvisionnement.
+- [ ] Charges fixes mensuelles personnalisables dans Dépenses & Bénéfices, incluses dans le bénéfice.
+- [ ] Tests des règles et vérification des écrans.
