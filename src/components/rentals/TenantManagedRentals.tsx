@@ -12,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ALL_CURRENCIES } from '@/types/invoice';
+import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { toast } from 'sonner';
 export function TenantManagedRentals() {
   const { user, isOnline } = useOfflineAuth();
@@ -68,7 +68,7 @@ export function TenantManagedRentals() {
     })}
     <Dialog open={!!draft} onOpenChange={open => { if (!open) setDraft(null); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>Mon logement loué</DialogTitle></DialogHeader>{draft && <form className="space-y-3" onSubmit={e => { e.preventDefault(); void submit(); }}>
       {([['name','Nom du logement'],['address','Adresse'],['landlord_name','Nom du bailleur'],['landlord_phone','Numéro Mobile Money / WhatsApp du bailleur'],['landlord_email','Email du bailleur']] as const).map(([key,label]) => <div key={key}><Label htmlFor={`rental-${key}`}>{label}</Label><Input id={`rental-${key}`} value={draft[key] || ''} onChange={e => setDraft({ ...draft, [key]: e.target.value })} type={key === 'landlord_email' ? 'email' : key === 'landlord_phone' ? 'tel' : 'text'} /></div>)}
-      <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="rent-amount">Loyer mensuel</Label><Input id="rent-amount" type="number" min="0.01" step="any" value={draft.rent_amount || ''} onChange={e => setDraft({ ...draft, rent_amount: Number(e.target.value) })} /></div><div><Label>Devise</Label><Select value={draft.currency} onValueChange={currency => setDraft({ ...draft, currency })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ALL_CURRENCIES.map(c => <SelectItem key={c.code} value={c.code}>{c.code} — {c.name}</SelectItem>)}</SelectContent></Select></div></div>
+      <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="rent-amount">Loyer mensuel</Label><Input id="rent-amount" type="number" min="0.01" step="any" value={draft.rent_amount || ''} onChange={e => setDraft({ ...draft, rent_amount: Number(e.target.value) })} /></div><div><Label>Devise</Label><Select value={draft.currency} onValueChange={currency => setDraft({ ...draft, currency })}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ALL_CURRENCIES.map(code => <SelectItem key={code} value={code}>{code} — {CURRENCY_CONFIG[code].name}</SelectItem>)}</SelectContent></Select></div></div>
       <div><Label htmlFor="due-day">Jour d’échéance (1 à 31)</Label><Input id="due-day" type="number" min="1" max="31" value={draft.due_day} onChange={e => setDraft({ ...draft, due_day: Number(e.target.value) })} /></div>
       <div className="grid grid-cols-2 gap-3"><div><Label htmlFor="rent-start">Début du bail</Label><Input id="rent-start" type="date" value={draft.start_date} onChange={e => setDraft({ ...draft, start_date: e.target.value })} /></div><div><Label htmlFor="rent-end">Fin du bail</Label><Input id="rent-end" type="date" value={draft.end_date || ''} onChange={e => setDraft({ ...draft, end_date: e.target.value || null })} /></div></div>
       <Button type="submit" disabled={busy} className="w-full">Enregistrer le logement</Button>
