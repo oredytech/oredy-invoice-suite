@@ -17,14 +17,14 @@ export function useTenantRentals() {
     if (!isOnline || user.isOffline) return;
     for (const row of local.filter(row => row.pending)) {
       const { pending, ...payload } = row;
-      const { error } = await supabase.from('tenant_rentals').upsert(payload);
+      const { error } = await supabase.from('tenant_rentals').upsert(payload as never);
       if (!error) await db.put('rentals', payload);
     }
     const { data, error } = await supabase.from('tenant_rentals').select('*').eq('user_id', user.id);
     if (error) return;
     for (const row of data || []) {
       const current: Stored | undefined = await db.get('rentals', row.id);
-      if (!current?.pending) await db.put('rentals', row);
+      if (!current?.pending) await db.put('rentals', row as unknown as TenantRental);
     }
     setRentals((await db.getAll('rentals')).filter((row: Stored) => row.user_id === user.id));
   }, [user?.id, user?.isOffline, isOnline]);
