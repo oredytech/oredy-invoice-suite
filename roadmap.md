@@ -20,4 +20,5 @@
 - [x] Comparer les versements FACELECT aux exigences pawaPay et aux erreurs réelles.
 - [x] Corriger, déployer et tester le contrôle avant prélèvement par opération/devise (11 tests ; 25 combinaisons réelles).
 - [x] Documenter les autres écarts financiers et les réglages nécessaires dans le rapport d’audit.
-- [ ] Vérifier la réception réelle : bloquée par l’absence d’activation PAYOUT sur le compte pawaPay ; aucun mouvement réel lancé.
+- [ ] Vérifier la réception réelle : bloquée par l’absence d’activation PAYOUT sur le compte pawaPay (revérifié le 8 nov. 2026 : 0/23 réseaux) ; aucun mouvement réel lancé.
+- [x] Corriger les erreurs d’affichage de l’espace locataire.
