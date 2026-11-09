@@ -15,6 +15,7 @@ export interface FixedCharge {
 }
 
 export interface ExpenseLike {
+  id?: string;
   amount: number;
   currency: string;
   expenseDate: string;
