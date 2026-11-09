@@ -18,6 +18,8 @@ export interface Expense {
   paymentMethod?: string | null;
   receiptUrl?: string | null;
   notes?: string | null;
+  recurringExpenseId?: string | null;
+  period?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -38,6 +40,8 @@ function mapExpense(row: any): Expense {
     paymentMethod: row.payment_method,
     receiptUrl: row.receipt_url,
     notes: row.notes,
+    recurringExpenseId: row.recurring_expense_id || null,
+    period: row.period || null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -125,6 +129,8 @@ export function useExpenses() {
       paymentMethod: data.paymentMethod || null,
       receiptUrl: data.receiptUrl || null,
       notes: data.notes || null,
+      recurringExpenseId: data.recurringExpenseId || null,
+      period: data.period || null,
       createdAt: now,
       updatedAt: now,
     };
@@ -156,6 +162,8 @@ export function useExpenses() {
           payment_method: data.paymentMethod || null,
           receipt_url: data.receiptUrl || null,
           notes: data.notes || null,
+          recurring_expense_id: data.recurringExpenseId || null,
+          period: data.period || null,
         })
         .select()
         .single();

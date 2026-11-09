@@ -418,6 +418,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
                 price: item.data.price, currency: item.data.currency,
                 quantity_in_stock: item.data.quantityInStock, min_stock_alert: item.data.minStockAlert,
                 category: item.data.category, unit: item.data.unit, is_active: item.data.isActive,
+                cost_price: item.data.costPrice ?? null, supplier: item.data.supplier ?? null,
               });
             }
           } else if (item.type === 'debt') {
