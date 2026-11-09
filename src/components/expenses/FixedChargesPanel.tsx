@@ -120,7 +120,7 @@ export default function FixedChargesPanel({ expenses, invoices, createExpense, d
                     <span className="font-bold whitespace-nowrap">{formatCurrency(c.amount, c.currency)}</span>
                     {p ? <Badge className="bg-green-500/15 text-green-700 border-0">Payée</Badge> : late ? <Badge variant="destructive">En retard</Badge> : <Badge variant="outline">À payer</Badge>}
                     {p
-                      ? <Button size="sm" variant="ghost" className="gap-1" onClick={() => void undoPaid(p.id)}><Undo2 className="w-3 h-3" /> Annuler</Button>
+                      ? <Button size="sm" variant="ghost" className="gap-1" onClick={() => p.id && void undoPaid(p.id)}><Undo2 className="w-3 h-3" /> Annuler</Button>
                       : <Button size="sm" className="gap-1" disabled={busyId === c.id} onClick={() => void markPaid(c, dueDate)}><CheckCircle2 className="w-3 h-3" /> Marquer payée</Button>}
                     <Button size="sm" variant="ghost" aria-label={`Modifier ${c.name}`} onClick={() => openEdit(c)}><Edit className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" aria-label={`Supprimer ${c.name}`} className="text-destructive" onClick={() => { if (confirm(`Supprimer la charge « ${c.name} » ? Les paiements déjà enregistrés restent dans vos dépenses.`)) void deleteCharge(c.id); }}><Trash2 className="w-4 h-4" /></Button>
