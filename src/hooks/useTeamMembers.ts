@@ -9,6 +9,7 @@ export interface TeamMember {
   memberEmail: string;
   memberUserId: string | null;
   role: string;
+  roleId: string | null;
   permissions: Record<string, string>;
   isActive: boolean;
   invitedAt: string;
@@ -19,25 +20,7 @@ export interface TeamMember {
   updatedAt: string;
 }
 
-export const FEATURES = [
-  { key: 'clients', label: 'Clients', icon: '👥' },
-  { key: 'products', label: 'Produits & Stock', icon: '📦' },
-  { key: 'invoices', label: 'Factures & Documents', icon: '📄' },
-  { key: 'templates', label: 'Modèles', icon: '🎨' },
-  { key: 'contracts', label: 'Contrats', icon: '📝' },
-  { key: 'debts', label: 'Dettes & Créances', icon: '💰' },
-  { key: 'subscriptions', label: 'Abonnements', icon: '🔄' },
-  { key: 'services', label: 'Catalogue Services', icon: '🛠️' },
-  { key: 'reports', label: 'Rapports', icon: '📊' },
-  { key: 'stock', label: 'Stock', icon: '📋' },
-  { key: 'settings', label: 'Paramètres', icon: '⚙️' },
-] as const;
-
-export const PERMISSION_LEVELS = [
-  { value: 'none', label: 'Aucun accès', color: 'text-destructive' },
-  { value: 'read', label: 'Lecture seule', color: 'text-amber-600' },
-  { value: 'write', label: 'Lecture & Modification', color: 'text-green-600' },
-] as const;
+export { FEATURES, PERMISSION_LEVELS } from '@/lib/teamRoles';
 
 const DEFAULT_PERMISSIONS: Record<string, string> = {
   clients: 'read', products: 'read', invoices: 'read', templates: 'none',
@@ -52,6 +35,7 @@ function mapMember(row: any): TeamMember {
     memberEmail: row.member_email,
     memberUserId: row.member_user_id,
     role: row.role,
+    roleId: row.role_id || null,
     permissions: row.permissions || DEFAULT_PERMISSIONS,
     isActive: row.is_active,
     invitedAt: row.invited_at,
@@ -134,7 +118,7 @@ export function useTeamMembers() {
 
   useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
-  const addMember = async (email: string, role: string = 'viewer', permissions?: Record<string, string>) => {
+  const addMember = async (email: string, role: string = 'viewer', permissions?: Record<string, string>, roleId?: string | null) => {
     if (!user || !isOnline) { toast.error('Connexion requise'); return; }
     if (email === user.email) { toast.error('Vous ne pouvez pas vous ajouter vous-même'); return; }
     
@@ -146,6 +130,7 @@ export function useTeamMembers() {
         owner_id: cloudIdentity.id,
         member_email: email,
         role,
+        role_id: roleId || null,
         permissions: permissions || DEFAULT_PERMISSIONS,
         is_active: true,
         invitation_accepted: true,
@@ -196,11 +181,12 @@ export function useTeamMembers() {
     }
   };
 
-  const updateMember = async (id: string, data: { role?: string; permissions?: Record<string, string>; isActive?: boolean }) => {
+  const updateMember = async (id: string, data: { role?: string; roleId?: string | null; permissions?: Record<string, string>; isActive?: boolean }) => {
     if (!user || !isOnline) return;
     try {
       const updateData: any = {};
       if (data.role !== undefined) updateData.role = data.role;
+      if (data.roleId !== undefined) updateData.role_id = data.roleId;
       if (data.permissions !== undefined) updateData.permissions = data.permissions;
       if (data.isActive !== undefined) updateData.is_active = data.isActive;
       
