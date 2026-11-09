@@ -22,6 +22,8 @@ export interface Product {
   minStockAlert: number;
   category?: string;
   unit: string;
+  costPrice?: number | null;
+  supplier?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -40,6 +42,8 @@ function mapFromDB(p: any): Product {
     minStockAlert: p.min_stock_alert ?? p.minStockAlert ?? 5,
     category: p.category,
     unit: p.unit || 'pièce',
+    costPrice: (p.cost_price ?? p.costPrice) === null || (p.cost_price ?? p.costPrice) === undefined ? null : Number(p.cost_price ?? p.costPrice),
+    supplier: p.supplier ?? null,
     isActive: p.is_active ?? p.isActive ?? true,
     createdAt: p.created_at || p.createdAt,
     updatedAt: p.updated_at || p.updatedAt,
@@ -110,6 +114,7 @@ export function useProducts() {
             price: data.price, currency: data.currency,
             quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
             category: data.category || null, unit: data.unit, is_active: data.isActive,
+            cost_price: data.costPrice ?? null, supplier: data.supplier || null,
           });
         } catch (e) { await addToSyncQueue('product', 'create', newProduct); }
       } else {
@@ -148,6 +153,8 @@ export function useProducts() {
           if (data.category !== undefined) updateData.category = data.category;
           if (data.unit !== undefined) updateData.unit = data.unit;
           if (data.isActive !== undefined) updateData.is_active = data.isActive;
+          if (data.costPrice !== undefined) updateData.cost_price = data.costPrice;
+          if (data.supplier !== undefined) updateData.supplier = data.supplier || null;
           await supabase.from('products').update(updateData).eq('id', id);
         } catch (e) { await addToSyncQueue('product', 'update', updated); }
       } else {
