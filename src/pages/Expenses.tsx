@@ -18,6 +18,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import FixedChargesPanel from '@/components/expenses/FixedChargesPanel';
+import { useFixedCharges } from '@/hooks/useFixedCharges';
+import { monthKey, unpaidFixedTotal } from '@/lib/fixedCharges';
 
 const CURRENCIES = ['USD', 'EUR', 'CDF', 'XAF', 'XOF', 'GBP'];
 const CATEGORIES = ['Achat', 'Sous-traitance', 'Hébergement', 'Domaine', 'Marketing', 'Logiciel', 'Matériel', 'Transport', 'Autre'];
@@ -37,6 +40,7 @@ export default function Expenses() {
   const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
   const { templates, getDefaultTemplate } = useOfflineTemplates();
   const navigate = useNavigate();
+  const { charges } = useFixedCharges();
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -113,8 +117,10 @@ export default function Expenses() {
       : displayCurrency;
     const totalRevenue = invoices.reduce((s, i) => s + convert(i.total, i.currency as any, target as any), 0);
     const totalExpenses = expenses.reduce((s, e) => s + convert(e.amount, e.currency as any, target as any), 0);
-    return { totalRevenue, totalExpenses, profit: totalRevenue - totalExpenses, currency: target };
-  }, [invoices, expenses, convert, displayCurrency, primaryCurrency]);
+    // Fixed charges already paid are recorded as expenses; only unpaid months (up to now) are added here.
+    const unpaidFixed = unpaidFixedTotal(charges, expenses, monthKey(new Date()), convert as any, target);
+    return { totalRevenue, totalExpenses, unpaidFixed, profit: totalRevenue - totalExpenses - unpaidFixed, currency: target };
+  }, [invoices, expenses, charges, convert, displayCurrency, primaryCurrency]);
 
   // Live profit preview for the selected invoice in the dialog
   const profitPreview = useMemo(() => {
@@ -189,33 +195,53 @@ export default function Expenses() {
       </Card>
 
       {/* Global stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card><CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div><p className="text-xs text-muted-foreground">Revenus (factures)</p>
-              <p className="text-2xl font-bold">{formatCurrency(globalStats.totalRevenue, globalStats.currency as any)}</p></div>
-            <DollarSign className="w-8 h-8 text-primary" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">Revenus (factures)</p>
+              <p className="text-xl md:text-2xl font-bold break-words">{formatCurrency(globalStats.totalRevenue, globalStats.currency as any)}</p></div>
+            <DollarSign className="w-8 h-8 text-primary shrink-0" />
           </div></CardContent></Card>
         <Card><CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div><p className="text-xs text-muted-foreground">Dépenses totales</p>
-              <p className="text-2xl font-bold text-destructive">{formatCurrency(globalStats.totalExpenses, globalStats.currency as any)}</p></div>
-            <TrendingDown className="w-8 h-8 text-destructive" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">Dépenses totales</p>
+              <p className="text-xl md:text-2xl font-bold text-destructive break-words">{formatCurrency(globalStats.totalExpenses, globalStats.currency as any)}</p></div>
+            <TrendingDown className="w-8 h-8 text-destructive shrink-0" />
           </div></CardContent></Card>
         <Card><CardContent className="p-4">
-          <div className="flex items-center justify-between">
-            <div><p className="text-xs text-muted-foreground">Bénéfice net</p>
-              <p className={`text-2xl font-bold ${globalStats.profit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">Charges fixes non payées</p>
+              <p className="text-xl md:text-2xl font-bold text-amber-600 break-words">{formatCurrency(globalStats.unpaidFixed, globalStats.currency as any)}</p></div>
+            <AlertTriangle className="w-8 h-8 text-amber-600 shrink-0" />
+          </div></CardContent></Card>
+        <Card><CardContent className="p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0"><p className="text-xs text-muted-foreground">Bénéfice net (après charges)</p>
+              <p className={`text-xl md:text-2xl font-bold break-words ${globalStats.profit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
                 {formatCurrency(globalStats.profit, globalStats.currency as any)}</p></div>
-            <TrendingUp className={`w-8 h-8 ${globalStats.profit >= 0 ? 'text-green-600' : 'text-destructive'}`} />
+            <TrendingUp className={`w-8 h-8 shrink-0 ${globalStats.profit >= 0 ? 'text-green-600' : 'text-destructive'}`} />
           </div></CardContent></Card>
       </div>
 
       <Tabs defaultValue="by-invoice">
-        <TabsList>
-          <TabsTrigger value="by-invoice">Par facture (bénéfices)</TabsTrigger>
+        <TabsList className="w-full sm:w-auto overflow-x-auto justify-start">
+          <TabsTrigger value="by-invoice">Par facture</TabsTrigger>
           <TabsTrigger value="all">Toutes les dépenses</TabsTrigger>
+          <TabsTrigger value="fixed">Charges fixes</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="fixed" className="mt-4">
+          <FixedChargesPanel
+            expenses={expenses}
+            invoices={invoices.map(i => ({ total: i.total, currency: i.currency, date: i.date }))}
+            createExpense={createExpense}
+            deleteExpense={deleteExpense}
+            convert={convert as any}
+            formatCurrency={formatCurrency as any}
+            target={globalStats.currency}
+            defaultCurrency={primaryCurrency}
+          />
+        </TabsContent>
 
         <TabsContent value="by-invoice" className="space-y-4 mt-4">
           {profitByInvoice.length === 0 ? (
