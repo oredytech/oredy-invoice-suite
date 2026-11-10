@@ -40,7 +40,8 @@ export default function Expenses() {
   const { primaryCurrency, formatPrimary, convertToPrimary } = useGlobalCurrency();
   const { templates, getDefaultTemplate } = useOfflineTemplates();
   const navigate = useNavigate();
-  const { charges } = useFixedCharges();
+  const fixed = useFixedCharges();
+  const { charges } = fixed;
 
   const [showDialog, setShowDialog] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
@@ -240,6 +241,7 @@ export default function Expenses() {
             formatCurrency={formatCurrency as any}
             target={globalStats.currency}
             defaultCurrency={primaryCurrency}
+            fixed={fixed}
           />
         </TabsContent>
 
@@ -302,7 +304,7 @@ export default function Expenses() {
                       <div className="flex-1 min-w-0">
                         <p className="font-medium">{e.description}</p>
                         <p className="text-xs text-muted-foreground">
-                          {e.category} · {inv ? `${inv.invoiceNumber} - ${inv.clientName}` : 'Facture supprimée'} · {new Date(e.expenseDate).toLocaleDateString('fr-FR')}
+                          {e.category} · {inv ? `${inv.invoiceNumber} - ${inv.clientName}` : e.recurringExpenseId ? 'Charge fixe' : e.invoiceId ? 'Facture supprimée' : (EXPENSE_TYPES.find(t => t.value === e.expenseType)?.label || 'Hors facture')} · {new Date(e.expenseDate).toLocaleDateString('fr-FR')}
                         </p>
                       </div>
                       <p className="font-bold mr-2">{formatCurrency(e.amount, e.currency as any)}</p>
