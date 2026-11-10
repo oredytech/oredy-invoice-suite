@@ -32,10 +32,12 @@ interface Props {
   formatCurrency: (amount: number, currency: any) => string;
   target: string;
   defaultCurrency: string;
+  /** Shared charges state from the parent page so totals stay in sync. */
+  fixed: ReturnType<typeof useFixedCharges>;
 }
 
-export default function FixedChargesPanel({ expenses, invoices, createExpense, deleteExpense, convert, formatCurrency, target, defaultCurrency }: Props) {
-  const { charges, saveCharge, deleteCharge } = useFixedCharges();
+export default function FixedChargesPanel({ expenses, invoices, createExpense, deleteExpense, convert, formatCurrency, target, defaultCurrency, fixed }: Props) {
+  const { charges, saveCharge, deleteCharge } = fixed;
   const [month, setMonth] = useState(monthKey(new Date()));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
