@@ -146,7 +146,12 @@ export default function Stock() {
       const change = adjustType === 'add' ? adjustQty : -adjustQty;
       const prevStock = adjustTarget.quantityInStock;
       const newStock = Math.max(0, prevStock + change);
-      const success = await adjustStock(adjustTarget.id, change);
+      const willRecordExpense = adjustType === 'add' && recordExpense && unitCost > 0;
+      // One update so the new quantity and the purchase info are saved together (no stale overwrite).
+      const extras = willRecordExpense
+        ? { costPrice: unitCost, supplier: adjustSupplier.trim() || adjustTarget.supplier || null }
+        : {};
+      const success = await updateProduct(adjustTarget.id, { quantityInStock: newStock, ...extras });
       if (!success) return;
       await logMovement({
         productId: adjustTarget.id,
@@ -157,7 +162,7 @@ export default function Stock() {
         referenceType: 'manual',
         reason: adjustReason || (adjustType === 'add' ? 'Entrée manuelle' : 'Sortie manuelle'),
       });
-      if (adjustType === 'add' && recordExpense && unitCost > 0) {
+      if (willRecordExpense) {
         await createExpense({
           expenseType: 'stock', category: 'Achat',
           description: `Approvisionnement — ${adjustTarget.name} (${adjustQty} ${adjustTarget.unit})`,
@@ -165,9 +170,6 @@ export default function Stock() {
           expenseDate: new Date().toISOString().slice(0, 10), supplier: adjustSupplier.trim(),
           notes: adjustReason || undefined,
         });
-        if (unitCost !== adjustTarget.costPrice || (adjustSupplier.trim() && adjustSupplier.trim() !== adjustTarget.supplier)) {
-          await updateProduct(adjustTarget.id, { costPrice: unitCost, supplier: adjustSupplier.trim() || adjustTarget.supplier || null });
-        }
       }
       refetchMovements();
       setShowAdjustDialog(false);
