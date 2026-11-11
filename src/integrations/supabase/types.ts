@@ -2586,6 +2586,170 @@ export type Database = {
           },
         ]
       }
+      supplier_deliveries: {
+        Row: {
+          created_at: string
+          currency: string
+          description: string | null
+          id: string
+          owner_id: string
+          product_id: string | null
+          product_name: string
+          quantity: number
+          received_quantity: number | null
+          reported_sold: number
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          sku: string | null
+          status: string
+          suggested_price: number | null
+          supplier_id: string
+          supplier_user_id: string
+          unit: string
+          unit_cost: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          owner_id: string
+          product_id?: string | null
+          product_name: string
+          quantity: number
+          received_quantity?: number | null
+          reported_sold?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sku?: string | null
+          status?: string
+          suggested_price?: number | null
+          supplier_id: string
+          supplier_user_id: string
+          unit?: string
+          unit_cost?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          description?: string | null
+          id?: string
+          owner_id?: string
+          product_id?: string | null
+          product_name?: string
+          quantity?: number
+          received_quantity?: number | null
+          reported_sold?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          sku?: string | null
+          status?: string
+          suggested_price?: number | null
+          supplier_id?: string
+          supplier_user_id?: string
+          unit?: string
+          unit_cost?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_deliveries_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "supplier_deliveries_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      supplier_digest_log: {
+        Row: {
+          created_at: string
+          digest_date: string
+          error_message: string | null
+          id: string
+          recipient_email: string | null
+          status: string
+          supplier_id: string
+        }
+        Insert: {
+          created_at?: string
+          digest_date: string
+          error_message?: string | null
+          id?: string
+          recipient_email?: string | null
+          status?: string
+          supplier_id: string
+        }
+        Update: {
+          created_at?: string
+          digest_date?: string
+          error_message?: string | null
+          id?: string
+          recipient_email?: string | null
+          status?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_digest_log_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      suppliers: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          is_active: boolean
+          linked_at: string | null
+          name: string
+          owner_id: string
+          phone: string | null
+          supplier_user_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          is_active?: boolean
+          linked_at?: string | null
+          name: string
+          owner_id: string
+          phone?: string | null
+          supplier_user_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          is_active?: boolean
+          linked_at?: string | null
+          name?: string
+          owner_id?: string
+          phone?: string | null
+          supplier_user_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       teacher_payments: {
         Row: {
           amount: number
@@ -2868,6 +3032,7 @@ export type Database = {
     }
     Functions: {
       apply_referral: { Args: { p_code: string }; Returns: boolean }
+      claim_supplier_links: { Args: never; Returns: number }
       consume_subscription_dispatch: {
         Args: { p_id: string }
         Returns: boolean
@@ -2932,6 +3097,25 @@ export type Database = {
           total: number
         }[]
       }
+      my_supplier_space: { Args: never; Returns: Json }
+      review_supplier_delivery: {
+        Args: {
+          p_accept: boolean
+          p_id: string
+          p_note?: string
+          p_product_id?: string
+          p_received_qty?: number
+          p_sale_price?: number
+        }
+        Returns: Json
+      }
+      shop_supplier_sales: {
+        Args: never
+        Returns: {
+          delivery_id: string
+          sold: number
+        }[]
+      }
       sign_contract_with_token: {
         Args: { p_signature: string; p_token: string }
         Returns: boolean
@@ -2939,6 +3123,32 @@ export type Database = {
       sign_lease_with_token: {
         Args: { p_signature: string; p_token: string }
         Returns: boolean
+      }
+      supplier_digest_rows: {
+        Args: never
+        Returns: {
+          currency: string
+          delivery_id: string
+          product_name: string
+          received: number
+          reported: number
+          sale_price: number
+          shop_email: string
+          shop_name: string
+          shop_phone: string
+          sold: number
+          supplier_email: string
+          supplier_id: string
+          supplier_name: string
+          unit: string
+        }[]
+      }
+      supplier_sales_for: {
+        Args: { p_owner: string }
+        Returns: {
+          delivery_id: string
+          sold: number
+        }[]
       }
       touch_last_seen: { Args: never; Returns: undefined }
     }
