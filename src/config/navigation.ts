@@ -1,4 +1,4 @@
-import { Home, LayoutDashboard, FilePlus, History, Palette, Users, RefreshCw, Package, Send, CreditCard, Receipt, BarChart3, Building2, KeyRound, FileSignature, FileCode, School, GraduationCap, ClipboardCheck, BookOpen, UsersRound, ClipboardList, DollarSign, Megaphone, Settings, Trash2, Search, SlidersHorizontal, Gift } from 'lucide-react';
+import { Home, LayoutDashboard, FilePlus, History, Palette, Users, RefreshCw, Package, Send, CreditCard, Receipt, BarChart3, Building2, KeyRound, FileSignature, FileCode, School, GraduationCap, ClipboardCheck, BookOpen, UsersRound, ClipboardList, DollarSign, Megaphone, Settings, Trash2, Search, SlidersHorizontal, Gift, Truck } from 'lucide-react';
 
 export type NavigationItem = { path: string; label: string; icon: typeof Home; feature?: string };
 export const navigationGroups: { label: string; items: NavigationItem[] }[] = [
@@ -15,6 +15,7 @@ export const navigationGroups: { label: string; items: NavigationItem[] }[] = [
     { path: '/clients', label: 'Clients', icon: Users, feature: 'clients' },
     { path: '/subscriptions', label: 'Abonnements', icon: RefreshCw, feature: 'subscriptions' },
     { path: '/stock', label: 'Stock & produits', icon: Package, feature: 'stock' },
+    { path: '/fournisseur', label: 'Espace fournisseur', icon: Truck },
   ] },
   { label: 'Paiements & finances', items: [
     { path: '/debts', label: 'Dettes & créances', icon: CreditCard, feature: 'debts' },

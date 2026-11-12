@@ -1,4 +1,4 @@
-export type UsageMode = 'billing' | 'landlord' | 'tenant' | 'transfer' | 'school';
+export type UsageMode = 'billing' | 'landlord' | 'tenant' | 'transfer' | 'school' | 'supplier';
 
 export const USAGE_MODES: { key: UsageMode; icon: string; label: string; desc: string; home: string }[] = [
   { key: 'billing', icon: '🧾', label: 'Facturation & gestion', desc: 'Factures, clients, dettes, dépenses, stock, contrats', home: '/dashboard' },
@@ -6,6 +6,7 @@ export const USAGE_MODES: { key: UsageMode; icon: string; label: string; desc: s
   { key: 'tenant', icon: '🔑', label: 'Je cherche / loue un logement', desc: 'Annonces, candidatures, payer mon loyer', home: '/mon-loyer' },
   { key: 'transfer', icon: '💸', label: 'Transfert d’argent', desc: 'Envoyer de l’argent vers 20 pays', home: '/transfert' },
   { key: 'school', icon: '🏫', label: 'Gestion scolaire', desc: 'Élèves, classes, frais, notes', home: '/school' },
+  { key: 'supplier', icon: '📦', label: 'Je fournis des produits à une boutique', desc: 'Déposer mes produits, suivre mes ventes', home: '/fournisseur' },
 ];
 
 const ALWAYS = ['/settings', '/team', '/trash', '/guide', '/mes-fonctionnalites', '/parrainage', '/admin'];
@@ -16,6 +17,7 @@ export function modeOfPath(path: string): UsageMode {
   if (path === '/mon-loyer' || path.startsWith('/logements')) return 'tenant';
   if (path === '/transfert') return 'transfer';
   if (path.startsWith('/school')) return 'school';
+  if (path.startsWith('/fournisseur')) return 'supplier';
   return 'billing';
 }
 

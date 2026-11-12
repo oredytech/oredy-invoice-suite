@@ -92,3 +92,22 @@ export function unpaidFixedTotal(charges: FixedCharge[], expenses: ExpenseLike[]
 export function monthlyFixedTotal(charges: FixedCharge[], month: string, convert: Convert, target: string) {
   return charges.filter(c => chargeAppliesToMonth(c, month)).reduce((s, c) => s + convert(c.amount, c.currency, target), 0);
 }
+
+/** Prefills a monthly fixed charge from a home the user rents (tenant side). */
+export function chargeFromTenantRental(r: {
+  name: string; landlord_name: string; landlord_phone: string; rent_amount: number; currency: string;
+  due_day: number; start_date: string; end_date: string | null;
+}, today: Date = new Date()) {
+  const start = (r.start_date || '').slice(0, 7);
+  const end = r.end_date ? r.end_date.slice(0, 7) : '';
+  return {
+    name: `Loyer — ${r.name}`,
+    category: 'Loyer',
+    amount: Number(r.rent_amount) || 0,
+    currency: r.currency,
+    dueDay: Math.min(31, Math.max(1, Math.round(Number(r.due_day) || 1))),
+    startMonth: MONTH_RE.test(start) ? start : monthKey(today),
+    endMonth: MONTH_RE.test(end) ? end : '',
+    notes: `Bailleur : ${r.landlord_name}${r.landlord_phone ? ` · ${r.landlord_phone}` : ''}`,
+  };
+}
