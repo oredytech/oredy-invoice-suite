@@ -27,6 +27,8 @@ import SignContract from "@/pages/SignContract";
 import Debts from "@/pages/Debts";
 import Expenses from "@/pages/Expenses";
 import Transfer from './pages/Transfer';
+import SupplierSpace from './pages/SupplierSpace';
+import SupplierJoin from './pages/SupplierJoin';
 import AdminConsole from '@/pages/AdminConsole';
 import ContractTemplates from "@/pages/ContractTemplates";
 import Trash from "@/pages/Trash";
@@ -140,6 +142,8 @@ function App() {
               <Route path="/contracts" element={<ProtectedPage feature="contracts"><Contracts /></ProtectedPage>} />
               <Route path="/contract-templates" element={<ProtectedPage feature="contracts"><ContractTemplates /></ProtectedPage>} />
               <Route path="/transfert" element={<ProtectedPage><Transfer /></ProtectedPage>} />
+              <Route path="/fournisseur" element={<ProtectedPage><SupplierSpace /></ProtectedPage>} />
+              <Route path="/fournisseur/rejoindre" element={<SupplierJoin />} />
               <Route path="/admin" element={<ProtectedPage><AdminConsole /></ProtectedPage>} />
               <Route path="/expenses" element={<ProtectedPage><Expenses /></ProtectedPage>} />
               <Route path="/debts" element={<ProtectedPage feature="debts"><Debts /></ProtectedPage>} />
