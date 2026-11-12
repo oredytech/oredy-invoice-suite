@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, CheckCircle2, Edit, Plus, Trash2, Undo2 } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Edit, Home, Plus, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -12,7 +12,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { ALL_CURRENCIES } from '@/types/invoice';
 import { useFixedCharges } from '@/hooks/useFixedCharges';
 import type { Expense } from '@/hooks/useExpenses';
-import { addMonths, chargesForMonth, monthKey, monthlyResult, MONTH_RE, type FixedCharge } from '@/lib/fixedCharges';
+import { addMonths, chargeFromTenantRental, chargesForMonth, monthKey, monthlyResult, MONTH_RE, type FixedCharge } from '@/lib/fixedCharges';
+import { useTenantRentals } from '@/hooks/useTenantRentals';
 
 export const CHARGE_CATEGORIES = ['Loyer', 'Salaires', 'Électricité', 'Eau', 'Internet', 'Téléphone', 'Transport', 'Abonnement logiciel', 'Assurance', 'Impôts & taxes', 'Remboursement crédit', 'Autre'];
 
@@ -38,6 +39,9 @@ interface Props {
 
 export default function FixedChargesPanel({ expenses, invoices, createExpense, deleteExpense, convert, formatCurrency, target, defaultCurrency, fixed }: Props) {
   const { charges, saveCharge, deleteCharge } = fixed;
+  const { rentals } = useTenantRentals();
+  const today = new Date().toISOString().slice(0, 10);
+  const activeRentals = rentals.filter(r => !r.end_date || r.end_date >= today);
   const [month, setMonth] = useState(monthKey(new Date()));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +59,14 @@ export default function FixedChargesPanel({ expenses, invoices, createExpense, d
 
   const openNew = () => { setError(null); setDraft({ name: '', category: 'Loyer', amount: 0, currency: defaultCurrency, dueDay: 5, startMonth: monthKey(new Date()), endMonth: '', isActive: true, notes: '' }); };
   const openEdit = (c: FixedCharge) => { setError(null); setDraft({ id: c.id, name: c.name, category: c.category || 'Autre', amount: c.amount, currency: c.currency, dueDay: c.dueDay, startMonth: c.startMonth, endMonth: c.endMonth || '', isActive: c.isActive, notes: c.notes || '' }); };
+
+  const fromRental = (id: string) => {
+    const r = rentals.find(x => x.id === id);
+    if (!r || !draft) return;
+    setError(null);
+    setDraft({ ...draft, ...chargeFromTenantRental(r) });
+  };
+  const rentalAlreadyAdded = (name: string) => charges.some(c => c.name.trim().toLowerCase() === `loyer — ${name}`.trim().toLowerCase());
 
   const submit = async () => {
     if (!draft) return;
@@ -163,6 +175,22 @@ export default function FixedChargesPanel({ expenses, invoices, createExpense, d
           <DialogHeader><DialogTitle>{draft?.id ? 'Modifier la charge fixe' : 'Nouvelle charge fixe'}</DialogTitle></DialogHeader>
           {draft && (
             <form className="space-y-3" onSubmit={e => { e.preventDefault(); void submit(); }}>
+              {!draft.id && activeRentals.length > 0 && (
+                <div className="rounded-xl border border-primary/30 bg-primary/5 p-3 space-y-2">
+                  <Label className="flex items-center gap-2 text-sm"><Home className="w-4 h-4 text-primary" /> Vous louez un logement ? Remplissez automatiquement</Label>
+                  <Select onValueChange={fromRental}>
+                    <SelectTrigger aria-label="Choisir mon logement loué"><SelectValue placeholder="Choisir mon logement loué" /></SelectTrigger>
+                    <SelectContent>
+                      {activeRentals.map(r => (
+                        <SelectItem key={r.id} value={r.id}>
+                          {r.name} · {Number(r.rent_amount).toLocaleString('fr-FR')} {r.currency}{rentalAlreadyAdded(r.name) ? ' (déjà ajouté)' : ''}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">Le loyer, la devise, le jour d’échéance et la durée du bail sont repris de « Mon logement loué ». Vous pouvez tout modifier.</p>
+                </div>
+              )}
               <div className="space-y-2"><Label htmlFor="charge-name">Nom *</Label><Input id="charge-name" value={draft.name} placeholder="Ex. Loyer du bureau" onChange={e => setDraft({ ...draft, name: e.target.value })} /></div>
               <div className="space-y-2"><Label>Catégorie</Label>
                 <Select value={draft.category} onValueChange={category => setDraft({ ...draft, category })}>
