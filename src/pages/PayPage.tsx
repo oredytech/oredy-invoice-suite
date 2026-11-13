@@ -6,7 +6,6 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Smartphone, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
 import { getPaymentRequestByToken, initiateShwaryPayment, getPublicMerchantInfo, PublicPaymentRequest, PublicMerchantInfo } from '@/lib/shwary';
 
 export default function PayPage() {
