@@ -135,7 +135,7 @@ export default function SupplierSpace() {
         <Card className="rounded-xl border-dashed"><CardContent className="py-10 text-center space-y-2">
           <Store className="w-10 h-10 mx-auto text-muted-foreground opacity-50" />
           <p className="font-medium">Aucune boutique ne vous a encore invité</p>
-          <p className="text-sm text-muted-foreground">Demandez à la boutique de vous ajouter comme fournisseur avec l’adresse <strong>{user?.email}</strong>. Vous serez relié automatiquement.</p>
+          <p className="text-sm text-muted-foreground">Demandez à la boutique de vous ajouter comme fournisseur avec l’adresse <strong>{user?.email}</strong>. Ouvrez ensuite le lien de l’invitation reçue par email pour relier votre compte.</p>
         </CardContent></Card>
       ) : shops.map(shop => {
         const totals = shop.deliveries.reduce((acc, d) => {
