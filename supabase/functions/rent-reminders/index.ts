@@ -1,3 +1,4 @@
+import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
@@ -19,10 +20,15 @@ const label = (k: string) => {
   const [y, m] = k.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 };
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+const headerSafe = (v: unknown) => String(v ?? '').replace(/[<>"\r\n]/g, '').trim().slice(0, 80);
 const money = (a: number, c: string) => `${Number(a).toLocaleString('fr-FR')} ${c}`;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Scheduled task only: reject any caller without the scheduler credential.
+  const authFailure = authenticateCronRequest(req);
+  if (authFailure) return authFailure;
   const json = (b: unknown, status = 200) =>
     new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
@@ -92,12 +98,12 @@ Deno.serve(async (req) => {
           let st = 'sent', err: string | null = null;
           if (ownerEmail) {
             const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
-              <p>Bonjour,</p><p>Le loyer de <strong>${l.tenant_name}</strong> pour « ${pname} » est en retard : <strong>${months} mois</strong>, soit <strong>${amt}</strong>.</p>
+              <p>Bonjour,</p><p>Le loyer de <strong>${esc(l.tenant_name)}</strong> pour « ${esc(pname)} » est en retard : <strong>${months} mois</strong>, soit <strong>${amt}</strong>.</p>
               ${l.tenant_email ? '<p>Un rappel avec lien de paiement Mobile Money a été envoyé automatiquement au locataire par email.</p>' : ''}
               ${waUrl ? `<p style="text-align:center;margin:24px 0"><a href="${waUrl}" style="background:#16a34a;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Relancer sur WhatsApp</a></p>` : ''}
               <p><a href="${site}/rentals">Ouvrir mes loyers dans FACELECT</a></p></div>`;
             const r = await fetch(`${GATEWAY_URL}/emails`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}`, 'X-Connection-Api-Key': RESEND_API_KEY },
-              body: JSON.stringify({ from: 'FACELECT <no-reply@facelect.com>', to: [ownerEmail], subject: `Loyer en retard : ${l.tenant_name} (${months} mois)`, html }) });
+              body: JSON.stringify({ from: 'FACELECT <no-reply@facelect.com>', to: [ownerEmail], subject: `Loyer en retard : ${headerSafe(l.tenant_name)} (${months} mois)`, html }) });
             if (!r.ok) { st = 'failed'; err = `Resend ${r.status}: ${await r.text()}`; }
           }
           await admin.from('rent_reminders_log').insert({ user_id: l.user_id, lease_id: l.id, period, kind: 'landlord_overdue', recipient_email: ownerEmail || null, status: st, error_message: err });
@@ -128,21 +134,21 @@ Deno.serve(async (req) => {
         ? `Rappel : loyer de ${label(period)} à payer avant le ${due}`
         : `Loyer en retard : ${months} mois impayé(s)`;
       const intro = kind === 'before'
-        ? `Votre loyer de <strong>${label(period)}</strong> pour « ${(prop as any)?.name || 'votre logement'} » (<strong>${money(amount, l.currency)}</strong>) arrive à échéance le <strong>${due}</strong>.`
-        : `Nous n'avons pas encore reçu le paiement de <strong>${months} mois</strong> de loyer pour « ${(prop as any)?.name || 'votre logement'} », soit <strong>${money(amount, l.currency)}</strong>. Merci de régulariser au plus vite.`;
+        ? `Votre loyer de <strong>${label(period)}</strong> pour « ${esc((prop as any)?.name || 'votre logement')} » (<strong>${money(amount, l.currency)}</strong>) arrive à échéance le <strong>${due}</strong>.`
+        : `Nous n'avons pas encore reçu le paiement de <strong>${months} mois</strong> de loyer pour « ${esc((prop as any)?.name || 'votre logement')} », soit <strong>${money(amount, l.currency)}</strong>. Merci de régulariser au plus vite.`;
       const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111">
-        <p>Bonjour ${l.tenant_name || ''},</p><p>${intro}</p>
+        <p>Bonjour ${esc(l.tenant_name || '')},</p><p>${intro}</p>
         ${payUrl ? `<p style="text-align:center;margin:28px 0"><a href="${payUrl}" style="background:#0f766e;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">Payer par Mobile Money</a></p>
         <p style="font-size:13px">Lien de paiement : <a href="${payUrl}">${payUrl}</a></p>` : ''}
         <p style="font-size:13px">Votre espace locataire (bail, quittances) : <a href="${portalUrl}">${portalUrl}</a></p>
-        <p>Cordialement,<br/>${company}</p></div>`;
+        <p>Cordialement,<br/>${esc(company)}</p></div>`;
 
       try {
         const res = await fetch(`${GATEWAY_URL}/emails`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}`, 'X-Connection-Api-Key': RESEND_API_KEY },
           body: JSON.stringify({
-            from: `${company} <no-reply@facelect.com>`,
+            from: `${headerSafe(company) || 'FACELECT'} <no-reply@facelect.com>`,
             ...((prof as any)?.email ? { reply_to: (prof as any).email } : {}),
             to: [l.tenant_email], subject, html,
           }),
