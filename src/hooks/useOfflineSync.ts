@@ -70,6 +70,7 @@ export function useOfflineSync() {
                 payment_method: item.data.paymentMethod,
                 note: item.data.note,
                 total: item.data.total,
+                advance_amount: item.data.advanceAmount || 0,
               });
               if (error) throw error;
 
@@ -141,6 +142,7 @@ export function useOfflineSync() {
           paymentMethod: inv.payment_method || '',
           note: inv.note || '',
           total: Number(inv.total),
+          advanceAmount: Number((inv as any).advance_amount || 0),
           createdAt: inv.created_at,
           updatedAt: inv.updated_at,
           items: (items || []).map((item) => ({

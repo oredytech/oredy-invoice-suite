@@ -54,6 +54,7 @@ export const useOfflineInvoices = () => {
             paymentMethod: inv.payment_method || '',
             note: inv.note || '',
             total: Number(inv.total),
+            advanceAmount: Number((inv as any).advance_amount || 0),
             legalSnapshot: (inv as any).legal_snapshot || null,
             legalHistoryId: (inv as any).legal_history_id || null,
             createdAt: inv.created_at,
@@ -203,6 +204,7 @@ export const useOfflineInvoices = () => {
               payment_method: invoice.paymentMethod,
               note: invoice.note,
               total: invoice.total,
+              advance_amount: invoice.advanceAmount || 0,
               legal_snapshot: legalSnapshot,
               legal_history_id: legalHistoryId,
             } as any)
@@ -282,7 +284,8 @@ export const useOfflineInvoices = () => {
               payment_method: invoice.paymentMethod,
               note: invoice.note,
               total: invoice.total,
-            })
+              advance_amount: invoice.advanceAmount || 0,
+            } as any)
             .eq('id', id);
 
           await supabase.from('invoice_items').delete().eq('invoice_id', id);

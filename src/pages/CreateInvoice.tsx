@@ -39,6 +39,7 @@ import { SubscriptionOptions } from '@/components/invoice/SubscriptionOptions';
 import { PreviewDialog } from '@/components/invoice/PreviewDialog';
 import { ProductSelector } from '@/components/invoice/ProductSelector';
 import { generateOptimizedPDF } from '@/lib/pdfGenerator';
+import { computeInvoiceBalance, statusWithAdvance } from '@/lib/invoiceAdvance';
 
 const defaultNote =
   "Si le paiement n'est pas effectué dans un mois suivant la date d'échéance, des pénalités pourront être appliquées ou le site web pourra être supprimé.";
@@ -77,6 +78,7 @@ export default function CreateInvoice() {
   const [currency, setCurrency] = useState<Currency>('USD');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [paymentMethod, setPaymentMethod] = useState('');
+  const [advanceAmount, setAdvanceAmount] = useState(0);
   const [note, setNote] = useState(defaultNote);
   const [items, setItems] = useState<InvoiceItem[]>([
     { id: crypto.randomUUID(), designation: '', description: '', priceHT: 0, quantity: 1, sortOrder: 0 },
@@ -116,6 +118,7 @@ export default function CreateInvoice() {
         if (d.currency) setCurrency(d.currency);
         if (d.date) setDate(d.date);
         if (d.paymentMethod) setPaymentMethod(d.paymentMethod);
+        if (typeof d.advanceAmount === 'number') setAdvanceAmount(d.advanceAmount);
         if (typeof d.note === 'string') setNote(d.note);
         if (Array.isArray(d.items) && d.items.length > 0) setItems(d.items);
         if (d.selectedTemplateId) setSelectedTemplateId(d.selectedTemplateId);
@@ -141,7 +144,7 @@ export default function CreateInvoice() {
         JSON.stringify({
           documentType, selectedClientId, clientName, clientEmail, clientPhone,
           clientAddress, clientWebsite, clientTVA, paymentStatus, currency, date,
-          paymentMethod, note, items, selectedTemplateId, isCreditSale, creditDueDate,
+          paymentMethod, advanceAmount, note, items, selectedTemplateId, isCreditSale, creditDueDate,
           isSubscription, subscriptionFrequency, serviceName, renewalDate,
         }),
       );
@@ -151,7 +154,7 @@ export default function CreateInvoice() {
   }, [
     draftLoaded, documentType, selectedClientId, clientName, clientEmail, clientPhone,
     clientAddress, clientWebsite, clientTVA, paymentStatus, currency, date, paymentMethod,
-    note, items, selectedTemplateId, isCreditSale, creditDueDate, isSubscription,
+    advanceAmount, note, items, selectedTemplateId, isCreditSale, creditDueDate, isSubscription,
     subscriptionFrequency, serviceName, renewalDate,
   ]);
 
@@ -197,6 +200,8 @@ export default function CreateInvoice() {
 
   const invoiceNumber = getInvoiceNumber();
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
+  const balance = computeInvoiceBalance(total, paymentStatus === 'paid' ? 0 : advanceAmount);
+  const effectiveStatus = statusWithAdvance(paymentStatus, total, balance.advance);
 
   // Check if selected client exists in address book
   const clientExists = selectedClientId ? true : getClientByName(clientName) !== undefined;
@@ -206,13 +211,14 @@ export default function CreateInvoice() {
     clientName,
     clientWebsite,
     clientTVA,
-    paymentStatus,
+    paymentStatus: effectiveStatus,
     currency,
     date,
     paymentMethod,
     note,
     items,
     total,
+    advanceAmount: balance.advance,
     invoiceNumber,
     isCreditSale,
   };
@@ -290,13 +296,14 @@ export default function CreateInvoice() {
       clientName,
       clientWebsite,
       clientTVA,
-      paymentStatus,
+      paymentStatus: effectiveStatus,
       currency,
       date,
       paymentMethod,
       note,
       items,
       total,
+      advanceAmount: balance.advance,
       invoiceNumber,
       templateId: selectedTemplate?.id,
     });
@@ -330,15 +337,15 @@ export default function CreateInvoice() {
       }
 
       // Create debt if credit sale
-      if (isCreditSale && paymentStatus === 'unpaid') {
+      if (isCreditSale && paymentStatus === 'unpaid' && balance.remaining > 0) {
         const client = getClientByName(clientName);
         await createDebt({
           clientId: client?.id || selectedClientId,
           clientName,
           invoiceId: result.id,
           totalAmount: total,
-          paidAmount: 0,
-          remainingAmount: total,
+          paidAmount: balance.advance,
+          remainingAmount: balance.remaining,
           currency,
           dueDate: creditDueDate,
           status: 'pending',
@@ -395,7 +402,7 @@ export default function CreateInvoice() {
     }
   };
 
-  const shareMessage = `Bonjour ${clientName},\n\nDocument N° ${invoiceNumber}\nMontant: ${total.toLocaleString()} ${currency}\n\nConsultez et téléchargez votre document sur FACELECT.\n\nCordialement,\nFACELECT - Facture Électronique`;
+  const shareMessage = `Bonjour ${clientName},\n\nDocument N° ${invoiceNumber}\nMontant: ${total.toLocaleString()} ${currency}${balance.advance > 0 ? `\nAvance: ${balance.advance.toLocaleString()} ${currency}\nReste à payer: ${balance.remaining.toLocaleString()} ${currency}` : ''}\n\nConsultez et téléchargez votre document sur FACELECT.\n\nCordialement,\nFACELECT - Facture Électronique`;
   const shareWhatsApp = () =>
     window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank');
   const shareEmail = () =>
@@ -616,6 +623,37 @@ export default function CreateInvoice() {
             </div>
           </div>
 
+          {paymentStatus !== 'paid' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/20">
+              <div className="space-y-2">
+                <Label htmlFor="advance-amount">Avance versée par le client</Label>
+                <Input
+                  id="advance-amount"
+                  type="number"
+                  min={0}
+                  value={advanceAmount === 0 ? '' : advanceAmount}
+                  onChange={(e) => setAdvanceAmount(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
+                  className="input-oredy"
+                  placeholder={`0 ${currency}`}
+                />
+                {balance.exceeded && (
+                  <p className="text-xs text-destructive">L'avance ne peut pas dépasser le total ({total.toLocaleString()} {currency}).</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label>Reste à payer</Label>
+                <div className="h-10 px-3 flex items-center rounded-md border bg-muted font-semibold text-primary break-all">
+                  {balance.remaining.toLocaleString()} {currency}
+                </div>
+                {balance.advance > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {balance.remaining > 0 ? 'Le document sera marqué « Partiel ».' : 'Avance complète : le document sera marqué « Payé ».'}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="space-y-2">
             <Label>Méthode de paiement</Label>
             <Select value={paymentMethod} onValueChange={setPaymentMethod}>
@@ -753,6 +791,12 @@ export default function CreateInvoice() {
                 <p className="text-2xl font-bold text-primary">
                   {total.toLocaleString()} {currency}
                 </p>
+                {balance.advance > 0 && (
+                  <div className="mt-2 text-sm space-y-0.5">
+                    <p className="text-muted-foreground">Avance : − {balance.advance.toLocaleString()} {currency}</p>
+                    <p className="font-semibold">Reste à payer : {balance.remaining.toLocaleString()} {currency}</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

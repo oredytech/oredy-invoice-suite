@@ -931,6 +931,7 @@ export type Database = {
       }
       invoices: {
         Row: {
+          advance_amount: number
           auto_email_on_payment: boolean
           client_id: string | null
           client_name: string
@@ -954,6 +955,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          advance_amount?: number
           auto_email_on_payment?: boolean
           client_id?: string | null
           client_name: string
@@ -977,6 +979,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          advance_amount?: number
           auto_email_on_payment?: boolean
           client_id?: string | null
           client_name?: string

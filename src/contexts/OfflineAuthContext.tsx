@@ -358,6 +358,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
                 payment_status: item.data.paymentStatus, currency: item.data.currency,
                 invoice_date: item.data.date, payment_method: item.data.paymentMethod,
                 note: item.data.note, total: item.data.total,
+                advance_amount: item.data.advanceAmount || 0,
               });
               await supabase.from('invoice_items').delete().eq('invoice_id', item.data.id);
               if (item.data.items?.length > 0) {

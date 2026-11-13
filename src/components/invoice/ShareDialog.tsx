@@ -1,3 +1,4 @@
+import { amountDue as computeAmountDue } from '@/lib/invoiceAdvance';
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, Mail, Send, Phone, Download, Link2, Copy, Check, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -107,8 +108,12 @@ export default function ShareDialog({
       // Create Shwary payment link if merchant configured & balance > 0
       try {
         const merchantId = (profile as any)?.payoutPhone;
-        const amountDue = Number((invoice as any).total || 0);
-        if (merchantId && amountDue > 0 && (invoice as any).status !== 'paid') {
+        const amountDue = computeAmountDue({
+          total: Number((invoice as any).total || 0),
+          advanceAmount: (invoice as any).advanceAmount,
+          paymentStatus: (invoice as any).paymentStatus,
+        });
+        if (merchantId && amountDue > 0) {
           const pr = await createPaymentRequest({
             userId: user.id,
             amount: amountDue,
