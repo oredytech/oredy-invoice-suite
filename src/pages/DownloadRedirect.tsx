@@ -3,6 +3,18 @@ import { useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Loader2, AlertCircle, Download } from 'lucide-react';
 
+/** Only follow links to FACELECT's own document storage. */
+function isTrustedDocumentUrl(value: string): boolean {
+  try {
+    const target = new URL(value);
+    const storage = new URL((import.meta as any).env.VITE_SUPABASE_URL);
+    return target.protocol === 'https:' && target.origin === storage.origin
+      && target.pathname.startsWith('/storage/v1/object/public/user-assets/');
+  } catch {
+    return false;
+  }
+}
+
 export default function DownloadRedirect() {
   const { token } = useParams<{ token: string }>();
   const [status, setStatus] = useState<'loading' | 'ready' | 'expired' | 'error'>('loading');
@@ -32,6 +44,7 @@ export default function DownloadRedirect() {
           const j = await res.json();
           resolved = j.url;
         }
+        if (resolved && !isTrustedDocumentUrl(resolved)) resolved = undefined;
         if (resolved) {
           setUrl(resolved);
           setStatus('ready');

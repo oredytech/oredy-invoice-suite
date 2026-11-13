@@ -6,12 +6,11 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Loader2, Smartphone, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
-import { getPaymentRequestByToken, initiateShwaryPayment, getPublicMerchantInfo, PaymentRequestRow, PublicMerchantInfo } from '@/lib/shwary';
+import { getPaymentRequestByToken, initiateShwaryPayment, getPublicMerchantInfo, PublicPaymentRequest, PublicMerchantInfo } from '@/lib/shwary';
 
 export default function PayPage() {
   const { token } = useParams<{ token: string }>();
-  const [pr, setPr] = useState<PaymentRequestRow | null>(null);
+  const [pr, setPr] = useState<PublicPaymentRequest | null>(null);
   const [merchant, setMerchant] = useState<PublicMerchantInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [phone, setPhone] = useState('+243');
@@ -33,15 +32,11 @@ export default function PayPage() {
     if (!pr) return;
     if (!['pending', 'submitted'].includes(pr.status)) return;
     const t = setInterval(async () => {
-      const { data } = await supabase
-        .from('payment_requests' as any)
-        .select('*')
-        .eq('id', pr.id)
-        .maybeSingle();
-      if (data) setPr(data as unknown as PaymentRequestRow);
+      const data = await getPaymentRequestByToken(pr.public_token);
+      if (data) setPr(data);
     }, 4000);
     return () => clearInterval(t);
-  }, [pr?.id, pr?.status]);
+  }, [pr?.public_token, pr?.status]);
 
   const handlePay = async () => {
     if (!pr) return;
@@ -51,7 +46,7 @@ export default function PayPage() {
     }
     setSubmitting(true);
     try {
-      await initiateShwaryPayment(pr.id, phone, false);
+      await initiateShwaryPayment(pr.public_token, phone);
       toast.success('Demande envoyée — confirmez sur votre téléphone');
       await load();
     } catch (e: any) {
@@ -82,7 +77,7 @@ export default function PayPage() {
 
   const isDone = pr.status === 'completed';
   const isFailed = ['failed', 'cancelled'].includes(pr.status);
-  const isPending = ['pending', 'submitted'].includes(pr.status) && !!((pr as any).pawapay_deposit_id || pr.shwary_tx_id);
+  const isPending = ['pending', 'submitted'].includes(pr.status) && pr.in_progress;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/10 via-background to-secondary/10 flex items-center justify-center p-4">

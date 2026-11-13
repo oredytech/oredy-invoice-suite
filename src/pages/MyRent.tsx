@@ -22,9 +22,9 @@ export default function MyRent() {
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
-    if (!user?.email) return;
+    if (!user?.id) return;
     const [{ data }, { data: a }] = await Promise.all([
-      supabase.from('leases').select('*').ilike('tenant_email', user.email).neq('user_id', user.id),
+      supabase.from('leases').select('*').eq('tenant_user_id', user.id).neq('user_id', user.id),
       supabase.from('rental_applications').select('*').eq('applicant_id', user.id).order('created_at', { ascending: false }),
     ]);
     const ids = (data || []).map((l) => l.id);
@@ -34,7 +34,7 @@ export default function MyRent() {
     ((listings as any) || []).forEach((p: any) => { names[p.id] = p.name; });
     setLeases(data || []); setPayments(pays || []); setApps(a || []); setProps(names); setLoading(false);
   };
-  useEffect(() => { load(); }, [user?.email]);
+  useEffect(() => { load(); }, [user?.id]);
 
   const withdraw = async (id: string) => {
     const { error } = await supabase.from('rental_applications').update({ status: 'withdrawn' }).eq('id', id);
@@ -56,7 +56,7 @@ export default function MyRent() {
           <TenantManagedRentals />
           {leases.length > 0 && <h2 className="font-semibold">Baux enregistrés par mes bailleurs</h2>}
           {loading ? <p className="text-muted-foreground">Chargement…</p> : !leases.length ? (
-            null
+            <p className="text-xs text-muted-foreground">Votre bailleur utilise FACELECT ? Ouvrez le lien de votre espace locataire reçu par email, puis touchez « Ajouter à mon espace » pour retrouver votre bail ici.</p>
           ) : leases.map((l) => {
             const paid = payments.filter((p) => p.lease_id === l.id).map((p) => p.period);
             const overdue = overduePeriods(l, paid);

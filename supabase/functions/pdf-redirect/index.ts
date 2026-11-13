@@ -43,11 +43,20 @@ Deno.serve(async (req) => {
       last_downloaded_at: new Date().toISOString(),
     }).eq('id', row.id).then(() => {});
 
-    return new Response(JSON.stringify({ url: row.file_url, fileName: row.invoice_number || 'document' }), {
+    // Never trust the stored URL: rebuild it from the file path inside the documents bucket.
+    const path = String(row.file_path || '');
+    if (!path || path.includes('..') || path.startsWith('/') || !path.startsWith(`${row.user_id}/`)) {
+      return new Response(JSON.stringify({ error: 'not_found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const { data: pub } = admin.storage.from('user-assets').getPublicUrl(path);
+    return new Response(JSON.stringify({ url: pub.publicUrl, fileName: row.invoice_number || 'document' }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
+    console.error('pdf-redirect error', e);
+    return new Response(JSON.stringify({ error: 'server_error' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

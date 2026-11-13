@@ -1046,6 +1046,7 @@ export type Database = {
           tenant_phone: string | null
           tenant_signature: string | null
           tenant_signed_at: string | null
+          tenant_user_id: string | null
           terms: string | null
           updated_at: string
           user_id: string
@@ -1069,6 +1070,7 @@ export type Database = {
           tenant_phone?: string | null
           tenant_signature?: string | null
           tenant_signed_at?: string | null
+          tenant_user_id?: string | null
           terms?: string | null
           updated_at?: string
           user_id: string
@@ -1092,6 +1094,7 @@ export type Database = {
           tenant_phone?: string | null
           tenant_signature?: string | null
           tenant_signed_at?: string | null
+          tenant_user_id?: string | null
           terms?: string | null
           updated_at?: string
           user_id?: string
@@ -2714,11 +2717,44 @@ export type Database = {
           },
         ]
       }
+      supplier_invite_log: {
+        Row: {
+          created_at: string
+          id: string
+          owner_id: string
+          recipient_email: string
+          supplier_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_id: string
+          recipient_email: string
+          supplier_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+          recipient_email?: string
+          supplier_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_invite_log_supplier_id_fkey"
+            columns: ["supplier_id"]
+            isOneToOne: false
+            referencedRelation: "suppliers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppliers: {
         Row: {
           created_at: string
           email: string
           id: string
+          invite_token: string
           is_active: boolean
           linked_at: string | null
           name: string
@@ -2731,6 +2767,7 @@ export type Database = {
           created_at?: string
           email: string
           id?: string
+          invite_token?: string
           is_active?: boolean
           linked_at?: string | null
           name: string
@@ -2743,6 +2780,7 @@ export type Database = {
           created_at?: string
           email?: string
           id?: string
+          invite_token?: string
           is_active?: boolean
           linked_at?: string | null
           name?: string
@@ -3035,6 +3073,8 @@ export type Database = {
     }
     Functions: {
       apply_referral: { Args: { p_code: string }; Returns: boolean }
+      claim_lease: { Args: { p_token: string }; Returns: boolean }
+      claim_supplier_invite: { Args: { p_token: string }; Returns: number }
       claim_supplier_links: { Args: never; Returns: number }
       consume_subscription_dispatch: {
         Args: { p_id: string }
@@ -3053,6 +3093,7 @@ export type Database = {
         Returns: Json
       }
       get_lease_portal: { Args: { p_token: string }; Returns: Json }
+      get_payment_request_public: { Args: { p_token: string }; Returns: Json }
       get_public_listings: { Args: never; Returns: Json }
       get_public_merchant_info: {
         Args: { p_token: string }

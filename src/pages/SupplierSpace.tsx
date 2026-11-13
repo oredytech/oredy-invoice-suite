@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALL_CURRENCIES } from '@/types/invoice';
 import { toast } from 'sonner';
+import { SUPPLIER_INVITE_KEY } from '@/pages/SupplierJoin';
 import { DELIVERY_STATUS_LABEL, deliveryProgress, validateDeliveryDraft, type DeliveryStatus } from '@/lib/suppliers';
 
 type SpaceDelivery = {
@@ -41,7 +42,14 @@ export default function SupplierSpace() {
     if (!user || !online) { setLoading(false); return; }
     setLoading(true);
     try {
-      await supabase.rpc('claim_supplier_links');
+      const code = localStorage.getItem(SUPPLIER_INVITE_KEY);
+      if (code) {
+        const { data: linked, error: claimError } = await (supabase.rpc as any)('claim_supplier_invite', { p_token: code });
+        if (!claimError) {
+          localStorage.removeItem(SUPPLIER_INVITE_KEY);
+          if (!linked) toast.error("Ce lien d'invitation n'est plus valable ou ne correspond pas à l'adresse email de votre compte.");
+        }
+      }
       const { data, error } = await supabase.rpc('my_supplier_space');
       if (error) throw error;
       setShops((data as unknown as Shop[]) || []);
@@ -127,7 +135,7 @@ export default function SupplierSpace() {
         <Card className="rounded-xl border-dashed"><CardContent className="py-10 text-center space-y-2">
           <Store className="w-10 h-10 mx-auto text-muted-foreground opacity-50" />
           <p className="font-medium">Aucune boutique ne vous a encore invité</p>
-          <p className="text-sm text-muted-foreground">Demandez à la boutique de vous ajouter comme fournisseur avec l’adresse <strong>{user?.email}</strong>. Vous serez relié automatiquement.</p>
+          <p className="text-sm text-muted-foreground">Demandez à la boutique de vous ajouter comme fournisseur avec l’adresse <strong>{user?.email}</strong>. Ouvrez ensuite le lien de l’invitation reçue par email pour relier votre compte.</p>
         </CardContent></Card>
       ) : shops.map(shop => {
         const totals = shop.deliveries.reduce((acc, d) => {

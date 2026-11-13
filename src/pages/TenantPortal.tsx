@@ -10,6 +10,7 @@ import { buildPaymentUrl } from '@/lib/shwary';
 import { formatMoney, overduePeriods, nextDueDate, periodLabel, printDocument, receiptHtml, leaseHtml } from '@/lib/rentals';
 import { Building2, Smartphone, FileText, Receipt, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 
 export default function TenantPortal() {
   const { token } = useParams();
@@ -18,6 +19,9 @@ export default function TenantPortal() {
   const [months, setMonths] = useState(1);
   const [paying, setPaying] = useState(false);
   const [signing, setSigning] = useState(false);
+  const [linking, setLinking] = useState(false);
+  const { user } = useOfflineAuth();
+  const canLink = !!user && !user.isOffline;
 
   const load = async () => {
     const { data } = await (supabase.rpc as any)('get_lease_portal', { p_token: token });
@@ -45,6 +49,15 @@ export default function TenantPortal() {
     window.location.href = buildPaymentUrl(prToken);
   };
 
+  // Holding this private link proves the tenant received it: it links the lease to the signed-in account.
+  const linkToAccount = async () => {
+    setLinking(true);
+    const { data: ok, error } = await (supabase.rpc as any)('claim_lease', { p_token: token });
+    setLinking(false);
+    if (error || !ok) return toast.error('Impossible d’ajouter ce bail à votre espace');
+    toast.success('Bail ajouté à votre espace locataire');
+  };
+
   const sign = async (sig: string) => {
     setSigning(true);
     const { data: ok } = await (supabase.rpc as any)('sign_lease_with_token', { p_token: token, p_signature: sig });
@@ -61,6 +74,15 @@ export default function TenantPortal() {
           <p className="text-sm text-muted-foreground">{property?.name} · {[property?.address, property?.city].filter(Boolean).join(', ')}</p>
           <p className="text-xs text-muted-foreground">Bailleur : {landlordName}{landlord?.phone ? ` · ${landlord.phone}` : ''}</p>
         </div>
+
+        {canLink && (
+          <Card className="rounded-xl"><CardContent className="p-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">Retrouvez ce bail dans votre espace locataire FACELECT.</p>
+            <Button size="sm" variant="outline" className="rounded-xl" disabled={linking} onClick={linkToAccount}>
+              {linking ? 'Ajout…' : 'Ajouter à mon espace'}
+            </Button>
+          </CardContent></Card>
+        )}
 
         <Card className="rounded-xl"><CardContent className="p-4 space-y-3">
           <div className="flex justify-between items-start gap-2 flex-wrap">

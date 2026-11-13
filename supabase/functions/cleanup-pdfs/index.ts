@@ -1,8 +1,12 @@
+import { authenticateCronRequest } from '../_shared/cron-auth.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Scheduled task only: reject any caller without the scheduler credential.
+  const authFailure = authenticateCronRequest(req)
+  if (authFailure) return authFailure
 
   try {
     const admin = createClient(

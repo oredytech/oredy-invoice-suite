@@ -101,7 +101,11 @@ Article 6 – États des lieux : Un état des lieux est établi à l'entrée et 
 Fait pour servir et valoir ce que de droit.`;
 }
 
-const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+
+/** Only accept a drawn signature image (base64 PNG/JPEG/WebP); anything else is dropped. */
+export const safeSignatureSrc = (value?: string | null): string | null =>
+  typeof value === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value) ? value : null;
 
 /** Opens a printable window (user can save as PDF). */
 export function printDocument(title: string, bodyHtml: string) {
@@ -130,6 +134,7 @@ export function receiptHtml(r: {
 }
 
 export function leaseHtml(terms: string, tenantSignature?: string | null): string {
+  const sig = safeSignatureSrc(tenantSignature);
   return `<pre>${esc(terms)}</pre><div class="sig"><div>Le Bailleur</div><div>Le Locataire<br/>${
-    tenantSignature ? `<img class="s" src="${tenantSignature}"/>` : ''}</div></div>`;
+    sig ? `<img class="s" src="${esc(sig)}" alt="Signature du locataire"/>` : ''}</div></div>`;
 }
