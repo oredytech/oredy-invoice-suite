@@ -1,3 +1,5 @@
+import { authenticateCronRequest } from '../_shared/cron-auth.ts';
+import { sendInvoiceEmail } from '../_shared/invoiceEmail.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 
@@ -6,6 +8,9 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 // utilisateur), puis relance tous les `reminder_repeat_days` jours.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  // Scheduled task only: reject any caller without the scheduler credential.
+  const authFailure = authenticateCronRequest(req);
+  if (authFailure) return authFailure;
 
   try {
     const admin = createClient(
@@ -72,18 +77,16 @@ Deno.serve(async (req) => {
           if (daysSinceLast < repeat) { skipped++; continue; }
         }
 
-        const message = `Bonjour ${inv.client_name || ''},<br/><br/>Votre facture <strong>${inv.invoice_number}</strong> d'un montant de <strong>${Number(inv.total).toLocaleString()} ${inv.currency}</strong> est impayée depuis <strong>${daysOverdue} jour(s)</strong>. Merci de procéder au règlement dans les meilleurs délais.`;
+        const message = `Bonjour ${inv.client_name || ''},\n\nVotre facture ${inv.invoice_number} d'un montant de ${Number(inv.total).toLocaleString()} ${inv.currency} est impayée depuis ${daysOverdue} jour(s). Merci de procéder au règlement dans les meilleurs délais.`;
 
         try {
-          const res = await admin.functions.invoke('send-invoice-email', {
-            body: {
-              invoiceId: inv.id,
-              to: clientEmail,
-              subject: `Rappel : Facture ${inv.invoice_number} impayée`,
-              message,
-            },
+          const res = await sendInvoiceEmail(admin, {
+            invoiceId: inv.id,
+            to: clientEmail,
+            subject: `Rappel : Facture ${inv.invoice_number} impayée`,
+            message,
           });
-          if (res.error) throw new Error(res.error.message);
+          if (!res.ok) throw new Error(res.error);
           await admin.from('payment_reminders_log').insert({
             user_id: prof.user_id,
             invoice_id: inv.id,
@@ -107,11 +110,12 @@ Deno.serve(async (req) => {
       }
     }
 
-    return new Response(JSON.stringify({ ok: true, sent, skipped, errors, results }), {
+    return new Response(JSON.stringify({ ok: true, sent, skipped, errors }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: (e as Error).message }), {
+    console.error('send-payment-reminders error', e);
+    return new Response(JSON.stringify({ error: 'reminders_failed' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }

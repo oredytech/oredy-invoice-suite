@@ -161,12 +161,15 @@ async function handle(body: any, ctx: Ctx): Promise<Response> {
     // Payout to the seller's Mobile Money
     try {
       const { data: profile } = await admin.from('profiles').select('payout_phone').eq('user_id', pr.user_id).maybeSingle();
-      if (profile?.payout_phone) {
+      if (!(Number(pr.payout_amount) > 0)) {
+        await admin.from('payment_requests').update({ payout_status: 'failed', payout_failure_reason: 'Montant de versement manquant' }).eq('id', pr.id);
+        ctx.error = 'Montant de versement manquant';
+      } else if (profile?.payout_phone) {
         const rec = await predictProvider(profile.payout_phone);
         const payoutId = crypto.randomUUID();
         const p = await pawapay('/v2/payouts', 'POST', {
           payoutId,
-          amount: String(pr.payout_amount ?? pr.charged_amount),
+          amount: String(pr.payout_amount),
           currency: pr.charged_currency || d.currency,
           recipient: { type: 'MMO', accountDetails: { phoneNumber: rec.phoneNumber, provider: rec.provider } },
           customerMessage: 'FACELECT',
