@@ -1,3 +1,4 @@
+import { computeInvoiceBalance } from '@/lib/invoiceAdvance';
 import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement, Language, INVOICE_TRANSLATIONS } from '@/types/invoice';
 import { LEGAL_FIELD_LABELS, LegalSnapshot, buildLegalParts, isLegalFieldEnabled, normalizeLegalFields } from '@/lib/legalInfo';
 import facelecLogo from '@/assets/facelect-logo.png';
@@ -37,6 +38,8 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const items = invoice.items || [];
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
   const t = INVOICE_TRANSLATIONS[language] || INVOICE_TRANSLATIONS.fr;
+  const balance = computeInvoiceBalance(total, (invoice as any).advanceAmount);
+  const hasAdvance = balance.advance > 0 && invoice.paymentStatus !== 'paid';
 
   // Auto-shrink scale: when there are many line items, reduce titles/headers/footer
   // font sizes so the designations fit comfortably.
@@ -316,11 +319,21 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <div>
               <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{language === 'en' ? 'Payment details' : language === 'es' ? 'Detalles de pago' : 'Détails du paiement'} :</p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
-                {language === 'en' ? 'Status' : language === 'es' ? 'Estado' : 'Statut'} : {invoice.isCreditSale ? `💳 ${t.creditSale}` : invoice.paymentStatus === 'paid' ? t.paid : t.unpaid}
+                {language === 'en' ? 'Status' : language === 'es' ? 'Estado' : 'Statut'} : {invoice.isCreditSale ? `💳 ${t.creditSale}` : invoice.paymentStatus === 'paid' ? t.paid : hasAdvance ? t.partial : t.unpaid}
               </p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
                 {language === 'en' ? 'Amount' : language === 'es' ? 'Monto' : 'Montant'} : {total} {invoice.currency || 'USD'}
               </p>
+              {hasAdvance && (
+                <>
+                  <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
+                    {t.advance} : {balance.advance.toLocaleString()} {invoice.currency || 'USD'}
+                  </p>
+                  <p className="font-bold" style={{ fontSize: `${baseFontSize}px` }}>
+                    {t.balanceDue} : {balance.remaining.toLocaleString()} {invoice.currency || 'USD'}
+                  </p>
+                </>
+              )}
             </div>
           </div>
         )}
@@ -384,6 +397,26 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                   {total.toLocaleString()} {invoice.currency || 'USD'}
                 </td>
               </tr>
+              {hasAdvance && (
+                <>
+                  <tr className="border-b border-gray-200">
+                    <td colSpan={isThermal ? 1 : 2} className="text-right" style={{ padding: isThermal ? '4px' : '8px 16px' }}>
+                      {t.advance}
+                    </td>
+                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : '8px 16px' }}>
+                      − {balance.advance.toLocaleString()} {invoice.currency || 'USD'}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td colSpan={isThermal ? 1 : 2} className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '8px 16px' }}>
+                      {t.balanceDue}
+                    </td>
+                    <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '8px 16px', color: primaryColor }}>
+                      {balance.remaining.toLocaleString()} {invoice.currency || 'USD'}
+                    </td>
+                  </tr>
+                </>
+              )}
             </tfoot>
           </table>
         </div>
