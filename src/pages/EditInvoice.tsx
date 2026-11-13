@@ -1,3 +1,4 @@
+import { computeInvoiceBalance, statusWithAdvance } from '@/lib/invoiceAdvance';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -48,6 +49,7 @@ export default function EditInvoice() {
   const [currency, setCurrency] = useState<Currency>('USD');
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [paymentMethod, setPaymentMethod] = useState('');
+  const [advanceAmount, setAdvanceAmount] = useState(0);
   const [note, setNote] = useState('');
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [showPreview, setShowPreview] = useState(false);
@@ -66,7 +68,8 @@ export default function EditInvoice() {
       setClientName(invoice.clientName);
       setClientWebsite(invoice.clientWebsite || '');
       setClientTVA(invoice.clientTVA || '');
-      setPaymentStatus(invoice.paymentStatus);
+      setPaymentStatus(invoice.paymentStatus === 'partial' ? 'unpaid' : invoice.paymentStatus);
+      setAdvanceAmount(Number(invoice.advanceAmount || 0));
       setCurrency(invoice.currency);
       setDate(invoice.date);
       setPaymentMethod(invoice.paymentMethod || '');
@@ -86,19 +89,22 @@ export default function EditInvoice() {
       : templates.find((t) => t.id === selectedTemplateId) || null;
 
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
+  const balance = computeInvoiceBalance(total, paymentStatus === 'paid' ? 0 : advanceAmount);
+  const effectiveStatus = statusWithAdvance(paymentStatus, total, balance.advance);
 
   const invoiceData: Partial<Invoice> = {
     documentType,
     clientName,
     clientWebsite,
     clientTVA,
-    paymentStatus,
+    paymentStatus: effectiveStatus,
     currency,
     date,
     paymentMethod,
     note,
     items,
     total,
+    advanceAmount: balance.advance,
     invoiceNumber,
   };
 
@@ -155,13 +161,14 @@ export default function EditInvoice() {
       clientName,
       clientWebsite,
       clientTVA,
-      paymentStatus,
+      paymentStatus: effectiveStatus,
       currency,
       date,
       paymentMethod,
       note,
       items,
       total,
+      advanceAmount: balance.advance,
       invoiceNumber,
       templateId: selectedTemplate?.id,
     });
@@ -196,7 +203,7 @@ export default function EditInvoice() {
     }
   };
 
-  const shareMessage = `Bonjour ${clientName},\n\nDocument N° ${invoiceNumber}\nMontant: ${total.toLocaleString()} ${currency}\n\nConsultez et téléchargez votre document sur FACELECT.\n\nCordialement,\nFACELECT - Facture Électronique`;
+  const shareMessage = `Bonjour ${clientName},\n\nDocument N° ${invoiceNumber}\nMontant: ${total.toLocaleString()} ${currency}${balance.advance > 0 ? `\nAvance: ${balance.advance.toLocaleString()} ${currency}\nReste à payer: ${balance.remaining.toLocaleString()} ${currency}` : ''}\n\nConsultez et téléchargez votre document sur FACELECT.\n\nCordialement,\nFACELECT - Facture Électronique`;
   const shareWhatsApp = () =>
     window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank');
   const shareEmail = () =>
@@ -381,6 +388,37 @@ export default function EditInvoice() {
             </div>
           </div>
 
+          {paymentStatus !== 'paid' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/20">
+              <div className="space-y-2">
+                <Label htmlFor="advance-amount">Avance versée par le client</Label>
+                <Input
+                  id="advance-amount"
+                  type="number"
+                  min={0}
+                  value={advanceAmount === 0 ? '' : advanceAmount}
+                  onChange={(e) => setAdvanceAmount(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
+                  className="input-oredy"
+                  placeholder={`0 ${currency}`}
+                />
+                {balance.exceeded && (
+                  <p className="text-xs text-destructive">L'avance ne peut pas dépasser le total ({total.toLocaleString()} {currency}).</p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label>Reste à payer</Label>
+                <div className="h-10 px-3 flex items-center rounded-md border bg-muted font-semibold text-primary break-all">
+                  {balance.remaining.toLocaleString()} {currency}
+                </div>
+                {balance.advance > 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    {balance.remaining > 0 ? 'Le document sera marqué « Partiel ».' : 'Avance complète : le document sera marqué « Payé ».'}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Items */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -452,6 +490,12 @@ export default function EditInvoice() {
                 <p className="text-xl sm:text-2xl font-bold text-primary">
                   {total.toLocaleString()} {currency}
                 </p>
+                {balance.advance > 0 && (
+                  <div className="mt-2 text-sm space-y-0.5">
+                    <p className="text-muted-foreground">Avance : − {balance.advance.toLocaleString()} {currency}</p>
+                    <p className="font-semibold">Reste à payer : {balance.remaining.toLocaleString()} {currency}</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
