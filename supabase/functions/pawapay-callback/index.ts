@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { pawapay, predictProvider, refundDeposit } from '../_shared/pawapay.ts';
+import { sendInvoiceEmail } from '../_shared/invoiceEmail.ts';
 
 // Handles pawaPay deposit + payout callbacks. Never trusts the body: status is re-fetched from pawaPay.
 type Ctx = { note: string | null; status: string | null; error: string | null };
@@ -77,9 +78,21 @@ async function handle(body: any, ctx: Ctx): Promise<Response> {
         if (d.status === 'FAILED') await admin.from('money_transfers').update({ status: 'failed', failure_reason: d.failureReason?.failureMessage || 'Paiement refusé' }).eq('id', tr.id);
         return ok();
       }
+      // The deposit must match what FACELECT asked for, otherwise nothing is paid out.
+      if (d.currency && d.currency !== tr.currency || (d.amount != null && Number(d.amount) + 1e-9 < Number(tr.total_amount))) {
+        ctx.error = 'Montant ou devise reçus différents de la demande';
+        await admin.from('money_transfers').update({ status: 'failed', failure_reason: ctx.error }).eq('id', tr.id);
+        return ok();
+      }
+      // Atomic claim: only one callback can launch the payout for this transfer.
+      const payoutId = crypto.randomUUID();
+      const { data: claimedTr } = await admin.from('money_transfers')
+        .update({ pawapay_payout_id: payoutId, status: 'sending', updated_at: new Date().toISOString() })
+        .eq('id', tr.id).is('pawapay_payout_id', null).not('status', 'in', '(completed,refunded)')
+        .select('id').maybeSingle();
+      if (!claimedTr) return ok('Ignoré : transfert déjà traité');
       try {
         const rec = await predictProvider(tr.recipient_phone);
-        const payoutId = crypto.randomUUID();
         const p = await pawapay('/v2/payouts', 'POST', {
           payoutId, amount: String(tr.payout_amount ?? tr.amount), currency: tr.payout_currency || tr.currency,
           recipient: { type: 'MMO', accountDetails: { phoneNumber: rec.phoneNumber, provider: rec.provider } },
@@ -109,6 +122,7 @@ async function handle(body: any, ctx: Ctx): Promise<Response> {
     const { data: pr } = await admin.from('payment_requests').select('*').eq('pawapay_deposit_id', body.depositId).maybeSingle();
     if (!pr) return ok('Ignoré : aucune opération liée');
     if (pr.status === 'completed') return ok('Ignoré : paiement déjà traité');
+    if (pr.status === 'cancelled') return ok('Ignoré : lien annulé');
 
     if (d.status !== 'COMPLETED') {
       const failed = d.status === 'FAILED';
@@ -119,7 +133,19 @@ async function handle(body: any, ctx: Ctx): Promise<Response> {
       return ok(`Paiement → ${failed ? 'échoué' : 'en cours'}`);
     }
 
-    await admin.from('payment_requests').update({ status: 'completed', completed_at: new Date().toISOString(), failure_reason: null }).eq('id', pr.id);
+    // The confirmed deposit must match the amount and currency computed by FACELECT when the payment started.
+    if (pr.charged_currency && d.currency && d.currency !== pr.charged_currency
+      || (pr.charged_amount != null && d.amount != null && Number(d.amount) + 1e-9 < Number(pr.charged_amount))) {
+      ctx.error = 'Montant ou devise reçus différents de la demande';
+      await admin.from('payment_requests').update({ status: 'failed', failure_reason: ctx.error }).eq('id', pr.id).neq('status', 'completed');
+      return ok();
+    }
+    // Atomic claim: only one callback can complete the request and launch the payout.
+    const { data: claimedPr } = await admin.from('payment_requests')
+      .update({ status: 'completed', completed_at: new Date().toISOString(), failure_reason: null })
+      .eq('id', pr.id).neq('status', 'completed').is('pawapay_payout_id', null)
+      .select('id').maybeSingle();
+    if (!claimedPr) return ok('Ignoré : paiement déjà traité');
 
     // Side effects: debts / invoices
     if (pr.debt_id) {
@@ -167,11 +193,8 @@ async function handle(body: any, ctx: Ctx): Promise<Response> {
       if (inv && (inv as any).auto_email_on_payment === false) autoEmail = false;
     }
     if (autoEmail) {
-      fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-invoice-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')}` },
-        body: JSON.stringify({ paymentId: pr.id, invoiceId: pr.invoice_id }),
-      }).catch(() => {});
+      try { await sendInvoiceEmail(admin, { paymentId: pr.id, invoiceId: pr.invoice_id }); }
+      catch (e) { console.error('invoice email failed', e); }
     }
     return ok('Paiement confirmé, versement lancé');
   } catch (e) {
