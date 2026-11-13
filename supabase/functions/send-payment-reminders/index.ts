@@ -8,9 +8,18 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 // utilisateur), puis relance tous les `reminder_repeat_days` jours.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  // Scheduled task only: reject any caller without the scheduler credential.
-  const authFailure = authenticateCronRequest(req);
-  if (authFailure) return authFailure;
+  // Daily scheduler (all accounts) or a signed-in user's "send now" (their own invoices only).
+  let ownerId: string | null = null;
+  const cronFailure = authenticateCronRequest(req);
+  if (cronFailure) {
+    const authorization = req.headers.get('Authorization') || '';
+    const userClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      global: { headers: { Authorization: authorization } },
+    });
+    const { data: { user } } = await userClient.auth.getUser();
+    if (!user) return cronFailure;
+    ownerId = user.id;
+  }
 
   try {
     const admin = createClient(
@@ -18,10 +27,13 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    const { data: profiles, error: pErr } = await admin
+    let profileQuery = admin
       .from('profiles')
       .select('user_id, auto_reminders_enabled, reminder_days_threshold, reminder_repeat_days, company_name')
-      .eq('auto_reminders_enabled', true);
+      .eq('auto_reminders_enabled', true)
+      .eq('is_suspended', false);
+    if (ownerId) profileQuery = profileQuery.eq('user_id', ownerId);
+    const { data: profiles, error: pErr } = await profileQuery;
     if (pErr) throw pErr;
 
     const now = new Date();
@@ -46,13 +58,14 @@ Deno.serve(async (req) => {
         // Recipient : email du client (carnet d'adresses) sinon dernier lien PDF envoyé
         let clientEmail: string | null = null;
         if (inv.client_id) {
-          const { data: cl } = await admin.from('clients').select('email').eq('id', inv.client_id).maybeSingle();
+          const { data: cl } = await admin.from('clients').select('email').eq('id', inv.client_id).eq('user_id', prof.user_id).maybeSingle();
           clientEmail = (cl as any)?.email || null;
         }
         if (!clientEmail) {
           const { data: link } = await admin.from('pdf_links')
             .select('recipient_email')
             .eq('invoice_id', inv.id)
+            .eq('user_id', prof.user_id)
             .not('recipient_email', 'is', null)
             .order('created_at', { ascending: false })
             .limit(1)
