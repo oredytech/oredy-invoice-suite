@@ -120,6 +120,13 @@
       "when": 1794563495204,
       "tag": "0016_invoice_advance_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794563973969,
+      "tag": "0017_security_hardening_payments_tenants_suppliers",
+      "breakpoints": true
     }
   ]
 }
