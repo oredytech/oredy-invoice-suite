@@ -5,7 +5,10 @@ import { z } from 'npm:zod@3';
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/resend';
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const headerSafe = (v: unknown) => String(v ?? '').replace(/[<>"\r\n]/g, '').trim().slice(0, 60);
+const SAME_SUPPLIER_HOURS = 12;
+const DAILY_INVITES = 20;
 const Body = z.object({ supplierId: z.string().uuid() });
 
 // Sends the supplier invitation from no-reply@facelect.com (one recipient, triggered by the shop owner).
@@ -26,12 +29,26 @@ Deno.serve(async (req) => {
     if (!user) return json({ error: 'Session requise' }, 401);
 
     // RLS restricts this read to the shop owner's own suppliers.
-    const { data: sup, error } = await userClient.from('suppliers').select('id, name, email, owner_id').eq('id', parsed.data.supplierId).maybeSingle();
+    const { data: sup, error } = await userClient.from('suppliers').select('id, name, email, owner_id, invite_token, supplier_user_id, is_active').eq('id', parsed.data.supplierId).maybeSingle();
     if (error) throw error;
     if (!sup || sup.owner_id !== user.id) return json({ error: 'Fournisseur introuvable' }, 404);
+    if (sup.supplier_user_id) return json({ error: 'Ce fournisseur a déjà relié son compte' }, 409);
+    if (!sup.is_active) return json({ error: 'Ce fournisseur est désactivé' }, 409);
+
+    // Invitations go only to the shop's own suppliers, at a limited pace (server-side history).
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const { data: profCheck } = await admin.from('profiles').select('is_suspended').eq('user_id', user.id).maybeSingle();
+    if (profCheck?.is_suspended) return json({ error: 'Compte suspendu' }, 403);
+    const since = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    const [{ count: recentForSupplier }, { count: todayForOwner }] = await Promise.all([
+      admin.from('supplier_invite_log').select('id', { count: 'exact', head: true }).eq('supplier_id', sup.id).gte('created_at', since(SAME_SUPPLIER_HOURS)),
+      admin.from('supplier_invite_log').select('id', { count: 'exact', head: true }).eq('owner_id', user.id).gte('created_at', since(24)),
+    ]);
+    if ((recentForSupplier || 0) > 0) return json({ error: `Invitation déjà envoyée récemment. Réessayez dans ${SAME_SUPPLIER_HOURS} heures.` }, 429);
+    if ((todayForOwner || 0) >= DAILY_INVITES) return json({ error: `Limite de ${DAILY_INVITES} invitations par jour atteinte.` }, 429);
     const { data: prof } = await userClient.from('profiles').select('company_name, company_phone, company_email').eq('user_id', user.id).maybeSingle();
     const shop = prof?.company_name || 'Une boutique';
-    const link = `${site}/fournisseur/rejoindre`;
+    const link = `${site}/fournisseur/rejoindre?code=${encodeURIComponent(sup.invite_token)}`;
 
     const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#111;background:#fff;padding:24px">
       <h2 style="color:#0e7490;margin:0 0 12px">${esc(shop)} vous invite comme fournisseur</h2>
@@ -50,16 +67,17 @@ Deno.serve(async (req) => {
     const r = await fetch(`${GATEWAY_URL}/emails`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${LOVABLE_API_KEY}`, 'X-Connection-Api-Key': RESEND_API_KEY },
-      body: JSON.stringify({ from: 'FACELECT <no-reply@facelect.com>', to: [sup.email], subject: `${shop} vous invite à déposer vos produits`, html }),
+      body: JSON.stringify({ from: 'FACELECT <no-reply@facelect.com>', to: [sup.email], subject: `${headerSafe(shop) || 'Une boutique'} vous invite à déposer vos produits`, html }),
     });
     if (!r.ok) {
       const t = await r.text();
       console.error(`Resend ${r.status}: ${t}`);
-      return json({ error: 'Envoi de l’email impossible', status: r.status, details: t }, 502);
+      return json({ error: 'Envoi de l’email impossible' }, 502);
     }
+    await admin.from('supplier_invite_log').insert({ owner_id: user.id, supplier_id: sup.id, recipient_email: sup.email });
     return json({ success: true });
   } catch (e) {
     console.error('notify-supplier error', e);
-    return json({ error: (e as Error).message || 'Erreur' }, 500);
+    return json({ error: 'Envoi de l’invitation impossible' }, 500);
   }
 });
