@@ -231,7 +231,7 @@ export default function History() {
                       <td className="py-4 px-6 font-semibold">{inv.total.toLocaleString()} {inv.currency}</td>
                       <td className="py-4 px-6">
                         <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
-                          {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
+                          {inv.paymentStatus === 'paid' ? 'Payé' : inv.paymentStatus === 'partial' ? `Partiel · reste ${Math.max(0, inv.total - (inv.advanceAmount || 0)).toLocaleString()}` : 'À payer'}
                         </span>
                       </td>
                       <td className="py-4 px-6 text-muted-foreground">{new Date(inv.createdAt).toLocaleDateString('fr-FR')}</td>
@@ -301,7 +301,7 @@ export default function History() {
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>{new Date(inv.createdAt).toLocaleDateString('fr-FR')}</span>
                     <span className={`status-badge ${inv.paymentStatus === 'paid' ? 'status-paid' : 'status-unpaid'}`}>
-                      {inv.paymentStatus === 'paid' ? 'Payé' : 'À payer'}
+                      {inv.paymentStatus === 'paid' ? 'Payé' : inv.paymentStatus === 'partial' ? `Partiel · reste ${Math.max(0, inv.total - (inv.advanceAmount || 0)).toLocaleString()}` : 'À payer'}
                     </span>
                   </div>
                 </div>
