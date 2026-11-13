@@ -5,3 +5,7 @@
 - Dashboard financial metrics normalize currencies and distinguish collected invoice revenue from unpaid totals; module summaries reuse offline hooks and cache remote-only counts per user without inventing offline totals.- Navigation visibility combines sector rules with the user's chosen usage modes (profiles.usage_modes, cached per user); null modes show everything so legacy accounts are unaffected.
 - Public rental listings are read only through a SECURITY DEFINER RPC so landlord IDs and private property fields stay hidden; applications get owner/applicant set by triggers.
 - pawaPay collection preflight and network display share the active-configuration parser; verify each leg's operation and currency and block collection when permissions cannot be verified to avoid stranded funds.
+- Scheduled edge functions use `authenticateCronRequest` with managed HTTP schedules; never leave a privileged job callable without the scheduler credential.
+- Payment links are read and started only by their secret `public_token` (RPC `get_payment_request_public`, `pawapay-initiate`); payment amounts, provider state and payouts are server-controlled by the `protect_payment_request` trigger.
+- Tenants and suppliers are linked to accounts by a secret link token (`claim_lease`, `claim_supplier_invite`), never by matching an email address alone, because email ownership is not verified at sign-up.
+- Invoice emails are built only in `supabase/functions/_shared/invoiceEmail.ts` from database records with escaped text; there is no public send-email endpoint.
