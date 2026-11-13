@@ -66,17 +66,29 @@ export async function createPaymentRequest(input: CreatePaymentRequestInput): Pr
   }
 }
 
-export async function getPaymentRequestByToken(token: string): Promise<PaymentRequestRow | null> {
-  const { data, error } = await supabase
-    .from('payment_requests' as any)
-    .select('*')
-    .or(`public_token.eq.${token},id.eq.${token}`)
-    .maybeSingle();
+/** Public view of a payment link, read by its secret token only (no other fields are exposed). */
+export interface PublicPaymentRequest {
+  public_token: string;
+  amount: number;
+  currency: string;
+  status: string;
+  reference: string | null;
+  description: string | null;
+  recipient_name: string | null;
+  failure_reason: string | null;
+  charged_amount: number | null;
+  charged_currency: string | null;
+  in_progress: boolean;
+  completed_at: string | null;
+}
+
+export async function getPaymentRequestByToken(token: string): Promise<PublicPaymentRequest | null> {
+  const { data, error } = await (supabase.rpc as any)('get_payment_request_public', { p_token: token });
   if (error) {
     console.error(error);
     return null;
   }
-  return data as unknown as PaymentRequestRow;
+  return (data as PublicPaymentRequest) || null;
 }
 
 export interface PublicMerchantInfo {
@@ -97,9 +109,9 @@ export async function getPublicMerchantInfo(token: string): Promise<PublicMercha
   return (row as PublicMerchantInfo) || null;
 }
 
-export async function initiateShwaryPayment(paymentId: string, clientPhoneNumber: string, sandbox = false) {
+export async function initiateShwaryPayment(paymentToken: string, clientPhoneNumber: string) {
   const { data, error } = await supabase.functions.invoke('pawapay-initiate', {
-    body: { paymentId, clientPhoneNumber, sandbox },
+    body: { paymentToken, clientPhoneNumber },
   });
   if (error) throw error;
   if (data && data.ok === false) {
