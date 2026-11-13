@@ -1,3 +1,4 @@
+import { computeInvoiceBalance } from '@/lib/invoiceAdvance';
 import { supabase } from '@/integrations/supabase/client';
 import { Invoice } from '@/types/invoice';
 import { generateOptimizedPDF } from './pdfGenerator';
@@ -96,7 +97,7 @@ export function createShareMessage(
 Veuillez télécharger votre ${docType} N° ${invoice.invoiceNumber} via ce lien:
 📥 ${downloadUrl}
 
-Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}
+Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}${advanceLine(invoice)}
 
 Merci pour votre confiance.
 ${company}
@@ -106,7 +107,7 @@ www.facelect.com`;
   return `Bonjour ${invoice.clientName || 'Client'},
 
 Document N° ${invoice.invoiceNumber}
-Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}
+Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}${advanceLine(invoice)}
 
 Cordialement,
 ${company}`;
@@ -117,4 +118,11 @@ export function createEmailSubject(invoice: Partial<Invoice>): string {
   const docType = invoice.documentType === 'proforma' ? 'Facture Proforma' : 
                   invoice.documentType === 'recu' ? 'Reçu' : 'Facture';
   return `${docType} N° ${invoice.invoiceNumber} - FACELECT`;
+}
+
+function advanceLine(invoice: any): string {
+  const b = computeInvoiceBalance(Number(invoice?.total || 0), invoice?.advanceAmount);
+  if (b.advance <= 0) return '';
+  const c = invoice?.currency || 'USD';
+  return `\nAvance: ${b.advance.toLocaleString()} ${c}\nReste à payer: ${b.remaining.toLocaleString()} ${c}`;
 }

@@ -92,6 +92,7 @@ export interface Invoice {
   paymentMethod: string;
   note: string;
   total: number;
+  advanceAmount?: number;
   isCreditSale?: boolean;
   legalSnapshot?: any | null;
   legalHistoryId?: string | null;
@@ -166,6 +167,7 @@ export const INVOICE_TRANSLATIONS = {
     paymentMethod: 'Mode de paiement', notes: 'Notes', thankYou: 'Merci pour votre confiance!',
     deliveredBy: 'Livré par', receivedBy: 'Reçu par', orderReference: 'Référence commande', returnReason: 'Motif du retour',
     creditSale: 'Vente à crédit',
+    advance: 'Avance', balanceDue: 'Reste à payer',
   },
   en: {
     invoice: 'Invoice', proforma: 'Proforma Invoice', receipt: 'Receipt', quote: 'Quote',
@@ -176,6 +178,7 @@ export const INVOICE_TRANSLATIONS = {
     paymentMethod: 'Payment Method', notes: 'Notes', thankYou: 'Thank you for your business!',
     deliveredBy: 'Delivered by', receivedBy: 'Received by', orderReference: 'Order Reference', returnReason: 'Return Reason',
     creditSale: 'Credit Sale',
+    advance: 'Advance paid', balanceDue: 'Balance due',
   },
   es: {
     invoice: 'Factura', proforma: 'Factura Proforma', receipt: 'Recibo', quote: 'Presupuesto',
@@ -186,6 +189,7 @@ export const INVOICE_TRANSLATIONS = {
     paymentMethod: 'Método de pago', notes: 'Notas', thankYou: '¡Gracias por su confianza!',
     deliveredBy: 'Entregado por', receivedBy: 'Recibido por', orderReference: 'Referencia de pedido', returnReason: 'Motivo de devolución',
     creditSale: 'Venta a crédito',
+    advance: 'Anticipo', balanceDue: 'Saldo pendiente',
   },
   sw: {
     invoice: 'Ankara', proforma: 'Ankara ya Awali', receipt: 'Risiti', quote: 'Nukuu ya Bei',
@@ -196,6 +200,7 @@ export const INVOICE_TRANSLATIONS = {
     paymentMethod: 'Njia ya malipo', notes: 'Maelezo', thankYou: 'Asante kwa kuaminiana nasi!',
     deliveredBy: 'Imewasilishwa na', receivedBy: 'Imepokelewa na', orderReference: 'Kumbukumbu ya oda', returnReason: 'Sababu ya kurudisha',
     creditSale: 'Mauzo ya mkopo',
+    advance: 'Malipo ya awali', balanceDue: 'Kiasi kilichobaki',
   },
 } as const;
 
