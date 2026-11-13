@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALL_CURRENCIES } from '@/types/invoice';
 import { toast } from 'sonner';
+import { SUPPLIER_INVITE_KEY } from '@/pages/SupplierJoin';
 import { DELIVERY_STATUS_LABEL, deliveryProgress, validateDeliveryDraft, type DeliveryStatus } from '@/lib/suppliers';
 
 type SpaceDelivery = {
@@ -41,7 +42,14 @@ export default function SupplierSpace() {
     if (!user || !online) { setLoading(false); return; }
     setLoading(true);
     try {
-      await supabase.rpc('claim_supplier_links');
+      const code = localStorage.getItem(SUPPLIER_INVITE_KEY);
+      if (code) {
+        const { data: linked, error: claimError } = await (supabase.rpc as any)('claim_supplier_invite', { p_token: code });
+        if (!claimError) {
+          localStorage.removeItem(SUPPLIER_INVITE_KEY);
+          if (!linked) toast.error("Ce lien d'invitation n'est plus valable ou ne correspond pas à l'adresse email de votre compte.");
+        }
+      }
       const { data, error } = await supabase.rpc('my_supplier_space');
       if (error) throw error;
       setShops((data as unknown as Shop[]) || []);

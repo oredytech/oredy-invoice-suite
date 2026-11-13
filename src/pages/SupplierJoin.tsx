@@ -7,10 +7,18 @@ import { SiteFooter } from '@/components/public/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
+export const SUPPLIER_INVITE_KEY = 'facelect-supplier-invite';
+
 /** Public landing of the supplier invitation email. */
 export default function SupplierJoin() {
   const { user, loading } = useOfflineAuth();
   const navigate = useNavigate();
+
+  // Keep the personal invitation code from the email until the supplier is signed in.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('code');
+    if (code && /^[0-9a-f-]{36}$/i.test(code)) localStorage.setItem(SUPPLIER_INVITE_KEY, code);
+  }, []);
 
   useEffect(() => {
     if (!loading && user) navigate('/fournisseur', { replace: true });

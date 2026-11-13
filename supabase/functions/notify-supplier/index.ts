@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
         <li>la boutique valide la réception avant de les mettre en stock ;</li>
         <li>vous suivez vos ventes et recevez un résumé par email chaque jour où vos produits se vendent.</li>
       </ul>
-      <p>Créez votre compte avec <strong>cette adresse email (${esc(sup.email)})</strong> pour être relié automatiquement.</p>
+      <p>Créez votre compte avec <strong>cette adresse email (${esc(sup.email)})</strong> puis ouvrez le bouton ci-dessous : il relie votre compte à cette boutique. Ce lien est personnel, ne le transférez pas.</p>
       <p style="text-align:center;margin:28px 0"><a href="${link}" style="background-color:#0891b2;color:#fff;padding:13px 26px;border-radius:12px;text-decoration:none;font-weight:bold">Ouvrir mon espace fournisseur</a></p>
       <p style="font-size:12px;color:#666">${esc(shop)}${prof?.company_phone ? ' · ' + esc(prof.company_phone) : ''}${prof?.company_email ? ' · ' + esc(prof.company_email) : ''}</p>
     </div>`;
