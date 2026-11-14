@@ -2,13 +2,12 @@ import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, Filter, Eye, Trash2, Download, Edit, Share2, FileCheck, ArrowRightLeft, MoreVertical } from 'lucide-react';
 import { toast } from 'sonner';
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+import { generateOptimizedPDF } from '@/lib/pdfGenerator';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
 import { summarizeLegalSnapshot } from '@/lib/legalInfo';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
-import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType, PAPER_FORMATS } from '@/types/invoice';
+import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -96,58 +95,24 @@ export default function History() {
       toast.loading('Génération du PDF...');
       try {
         const tpl = getTemplateForInvoice(invoice);
-        const paperFormat = (tpl?.paperFormat as keyof typeof PAPER_FORMATS) || 'A4';
-        const paper = PAPER_FORMATS[paperFormat];
-        const mmToPx = 3.78;
-        const renderWidth = Math.round(paper.width * mmToPx);
-
-        const el = invoiceRef.current;
-        el.style.width = `${renderWidth}px`;
-        const canvas = await html2canvas(el, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-          width: renderWidth,
-          windowWidth: renderWidth,
+        const pdfBlob = await generateOptimizedPDF(invoiceRef.current, invoice, {
+          quality: 'high',
+          paperFormat: tpl?.paperFormat || 'A4',
         });
-        const pdf = new jsPDF({
-          orientation: paper.height >= paper.width ? 'portrait' : 'landscape',
-          unit: 'mm',
-          format: [paper.width, paper.height],
-        });
-        const pdfWidth = paper.width;
-        const pdfHeight = paper.height;
-        const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-        if (imgHeight <= pdfHeight) {
-          pdf.addImage(canvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, imgHeight);
-        } else {
-          const totalPages = Math.ceil(imgHeight / pdfHeight);
-          const sliceHeight = Math.floor(canvas.height / totalPages);
-          for (let i = 0; i < totalPages; i++) {
-            if (i > 0) pdf.addPage();
-            const pageCanvas = document.createElement('canvas');
-            pageCanvas.width = canvas.width;
-            pageCanvas.height = Math.min(sliceHeight, canvas.height - i * sliceHeight);
-            const ctx = pageCanvas.getContext('2d');
-            if (ctx) {
-              ctx.fillStyle = '#ffffff';
-              ctx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-              ctx.drawImage(canvas, 0, i * sliceHeight, canvas.width, pageCanvas.height, 0, 0, pageCanvas.width, pageCanvas.height);
-            }
-            const pageImgHeight = (pageCanvas.height * pdfWidth) / pageCanvas.width;
-            pdf.addImage(pageCanvas.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 0, pdfWidth, pageImgHeight);
-          }
-        }
+        const fileName = `${invoice.documentType}_${invoice.invoiceNumber}_${invoice.clientName}.pdf`;
 
         // Save locally if enabled
         const localSettings = await getLocalFSSettings();
         if (localSettings.enabled) {
-          const pdfBlob = pdf.output('blob');
-          const fileName = `${invoice.documentType}_${invoice.invoiceNumber}_${invoice.clientName}.pdf`;
           await savePDFLocally(pdfBlob, fileName, invoice.id);
         }
 
-        pdf.save(`${invoice.documentType}_${invoice.invoiceNumber}_${invoice.clientName}.pdf`);
+        const url = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         toast.dismiss();
         toast.success('PDF téléchargé!');
       } catch (e) {

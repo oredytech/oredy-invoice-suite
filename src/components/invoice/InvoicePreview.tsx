@@ -160,6 +160,8 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
 
   return (
     <div
+      data-invoice-page
+      data-paper-format={paperFormat}
       className="bg-white shadow-2xl relative overflow-hidden flex flex-col"
       style={{
         fontFamily: `'${fontFamily}', sans-serif`,
@@ -268,7 +270,18 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         )}
 
         {/* Document Info */}
-        <div className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
+        {/* Continuation pages of a long PDF: compact reminder of the document */}
+        <div data-pdf-not-first className="justify-between items-baseline" style={{ display: 'none', marginBottom: '12px', fontSize: `${baseFontSize * 0.9}px` }}>
+          <p>
+            <span className="font-black" style={{ color: primaryColor, fontSize: `${baseFontSize * 1.3}px` }}>
+              {getDocumentTypeLabel(invoice.documentType || 'facture', language)}
+            </span>
+            <span className="text-gray-500"> · No. {invoice.invoiceNumber || '000001'}</span>
+          </p>
+          <p className="text-gray-500">{formattedDate}</p>
+        </div>
+
+        <div data-pdf-first-only data-pdf-compact="mb" className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
           <div>
               <h2 className="font-black tracking-tight" style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}>
                 {getDocumentTypeLabel(invoice.documentType || 'facture', language)}
@@ -292,7 +305,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
 
         {/* Client Info */}
         {!isThermal && (
-          <div className="grid grid-cols-2 gap-4 mb-6" style={{ marginBottom: isReceipt ? '12px' : '24px' }}>
+          <div data-pdf-first-only data-pdf-compact="mb" className="grid grid-cols-2 gap-4 mb-6" style={{ marginBottom: isReceipt ? '12px' : '24px' }}>
             <div>
               {companyProfile?.companyName && (
                 <div className="mb-3">
@@ -348,7 +361,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         )}
 
         {/* Items Table */}
-        <div style={{ marginBottom: isThermal ? '8px' : '16px' }}>
+        <div data-pdf-compact="mb" style={{ marginBottom: isThermal ? '8px' : '16px' }}>
           <table className="w-full border-collapse" style={{ fontSize: `${baseFontSize}px` }}>
             <thead>
               <tr style={{ backgroundColor: secondaryColor }}>
@@ -358,7 +371,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                 {!isThermal && (
                   <th className="text-center font-semibold" style={{ padding: '12px 16px', width: '60px', color: tableHeaderTextColor }}>{t.quantity.slice(0, 4)}.</th>
                 )}
-                <th className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', width: isThermal ? '60px' : '100px', borderTopRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
+                <th className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', width: isThermal ? '60px' : '100px', borderTopRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor, whiteSpace: 'nowrap' }}>
                   {isThermal ? (language === 'en' ? 'Price' : language === 'es' ? 'Precio' : 'Prix') : t.unitPrice}
                 </th>
               </tr>
@@ -366,16 +379,16 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <tbody>
               {items.length > 0 ? (
                 items.map((item, idx) => (
-                  <tr key={item.id || idx} className="border-b border-gray-200">
-                    <td style={{ padding: isThermal ? '4px' : `${16 * shrink}px` }}>
+                  <tr key={item.id || idx} data-pdf-item-row className="border-b border-gray-200" style={{ breakInside: 'avoid' }}>
+                    <td style={{ padding: isThermal ? '4px' : `${10 * shrink}px ${16 * shrink}px` }}>
                       <p className="text-gray-900 font-medium">{item.designation}</p>
                       {item.description && !isThermal && (
                         <p className="text-gray-500 mt-1" style={{ fontSize: '8px', lineHeight: '1.3' }}>{item.description}</p>
                       )}
                       {isThermal && <span className="text-gray-500"> x{item.quantity || 1}</span>}
                     </td>
-                    {!isThermal && <td className="text-center" style={{ padding: `${16 * shrink}px` }}>{item.quantity || 1}</td>}
-                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : `${16 * shrink}px` }}>
+                    {!isThermal && <td className="text-center" style={{ padding: `${10 * shrink}px ${16 * shrink}px` }}>{item.quantity || 1}</td>}
+                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : `${10 * shrink}px ${16 * shrink}px`, whiteSpace: 'nowrap' }}>
                       {(item.priceHT * (item.quantity || 1)).toLocaleString()}
                     </td>
                   </tr>
@@ -388,12 +401,12 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                 </tr>
               )}
             </tbody>
-            <tfoot>
+            <tfoot data-pdf-last-only>
               <tr style={{ backgroundColor: secondaryColor }}>
                 <td colSpan={isThermal ? 1 : 2} className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomLeftRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
                   {t.total}
                 </td>
-                <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor }}>
+                <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '12px 16px', borderBottomRightRadius: isThermal ? '0' : '8px', color: tableHeaderTextColor, whiteSpace: 'nowrap' }}>
                   {total.toLocaleString()} {invoice.currency || 'USD'}
                 </td>
               </tr>
@@ -403,7 +416,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                     <td colSpan={isThermal ? 1 : 2} className="text-right" style={{ padding: isThermal ? '4px' : '8px 16px' }}>
                       {t.advance}
                     </td>
-                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : '8px 16px' }}>
+                    <td className="text-right font-medium" style={{ padding: isThermal ? '4px' : '8px 16px', whiteSpace: 'nowrap' }}>
                       − {balance.advance.toLocaleString()} {invoice.currency || 'USD'}
                     </td>
                   </tr>
@@ -411,7 +424,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
                     <td colSpan={isThermal ? 1 : 2} className="text-right font-semibold" style={{ padding: isThermal ? '4px' : '8px 16px' }}>
                       {t.balanceDue}
                     </td>
-                    <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '8px 16px', color: primaryColor }}>
+                    <td className="text-right font-bold" style={{ padding: isThermal ? '4px' : '8px 16px', color: primaryColor, whiteSpace: 'nowrap' }}>
                       {balance.remaining.toLocaleString()} {invoice.currency || 'USD'}
                     </td>
                   </tr>
@@ -419,11 +432,14 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
               )}
             </tfoot>
           </table>
+          <p data-pdf-continued style={{ display: 'none', textAlign: 'right', fontSize: `${baseFontSize * 0.75}px`, color: '#6b7280', marginTop: '6px' }}>
+            {language === 'en' ? 'Continued on next page…' : language === 'es' ? 'Continúa en la página siguiente…' : 'Suite à la page suivante…'}
+          </p>
         </div>
 
         {/* Payment Method & Note */}
         {!isThermal && (
-          <div style={{ marginBottom: '24px' }}>
+          <div data-pdf-last-only data-pdf-compact="mb" style={{ marginBottom: '24px' }}>
             <p className="font-semibold" style={{ fontSize: `${baseFontSize}px` }}>
               {t.paymentMethod}: <span className="font-normal">{invoice.paymentMethod || '-'}</span>
             </p>
@@ -444,7 +460,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
 
         {/* Signature & Stamp */}
         {!isThermal && (
-          <div className="relative" style={{ padding: '32px 0' }}>
+          <div data-pdf-last-only data-pdf-compact="pad" className="relative" style={{ padding: '20px 0' }}>
             {showCurves && curveStyle !== 'none' && (
               <div className="absolute right-0 bottom-0 w-48 h-48 overflow-hidden pointer-events-none opacity-30">
                 <svg viewBox="0 0 200 200" className="w-full h-full">
@@ -548,7 +564,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         </div>
       )}
       <p style={{ textAlign: 'center', fontSize: '7px', color: '#9ca3af', padding: '2px 0' }}>
-        Créé avec FACELECT · facelect.com
+        Créé avec FACELECT · facelect.com<span data-pdf-page-label />
       </p>
     </div>
   );

@@ -326,7 +326,7 @@ export default function ShareDialog({
         {/* Hidden preview for PDF generation */}
         <div className="fixed left-[-9999px] top-0">
           <div ref={previewRef}>
-            <InvoicePreview invoice={invoice} template={template} />
+            <InvoicePreview invoice={invoice} template={template} companyProfile={profile as any} />
           </div>
         </div>
       </DialogContent>
