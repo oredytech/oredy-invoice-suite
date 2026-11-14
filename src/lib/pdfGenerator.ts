@@ -125,7 +125,7 @@ export async function generateOptimizedPDF(
       if (cached !== undefined) return cached;
       const page = buildPage(base, { start, end, first, last, overflow: false }, 1, 2);
       stage.appendChild(page);
-      const ok = naturalHeight(page) <= pageHeightPx + FIT_TOLERANCE_PX; if (last) console.log('FIT', start, end, first, naturalHeight(page), Array.from(page.children).map(k => k.scrollHeight).join(','), Array.from(page.children[1].children).map(k => k.className.slice(0,12)+':'+k.offsetHeight).join(' '));
+      const ok = naturalHeight(page) <= pageHeightPx + FIT_TOLERANCE_PX;
       stage.removeChild(page);
       measureCache.set(key, ok);
       return ok;
@@ -174,7 +174,10 @@ function buildPage(base: HTMLElement, def: PlannedPage, pageNumber: number, page
   rows.forEach((row, idx) => {
     if (idx < def.start || idx >= def.end) row.remove();
   });
-  if (!def.first) page.querySelectorAll('[data-pdf-first-only]').forEach((n) => n.remove());
+  if (!def.first) {
+    page.querySelectorAll('[data-pdf-first-only]').forEach((n) => n.remove());
+    page.querySelectorAll<HTMLElement>('[data-pdf-not-first]').forEach((n) => { n.style.display = 'flex'; });
+  }
   if (!def.last) {
     page.querySelectorAll('[data-pdf-last-only]').forEach((n) => n.remove());
     page.querySelectorAll<HTMLElement>('[data-pdf-continued]').forEach((n) => { n.style.display = ''; });

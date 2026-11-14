@@ -270,7 +270,18 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
         )}
 
         {/* Document Info */}
-        <div data-pdf-compact="mb" className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
+        {/* Continuation pages of a long PDF: compact reminder of the document */}
+        <div data-pdf-not-first className="justify-between items-baseline" style={{ display: 'none', marginBottom: '12px', fontSize: `${baseFontSize * 0.9}px` }}>
+          <p>
+            <span className="font-black" style={{ color: primaryColor, fontSize: `${baseFontSize * 1.3}px` }}>
+              {getDocumentTypeLabel(invoice.documentType || 'facture', language)}
+            </span>
+            <span className="text-gray-500"> · No. {invoice.invoiceNumber || '000001'}</span>
+          </p>
+          <p className="text-gray-500">{formattedDate}</p>
+        </div>
+
+        <div data-pdf-first-only data-pdf-compact="mb" className="flex justify-between items-start mb-4" style={{ marginBottom: isThermal ? '8px' : '24px' }}>
           <div>
               <h2 className="font-black tracking-tight" style={{ color: primaryColor, fontSize: `${titleFontSize}px` }}>
                 {getDocumentTypeLabel(invoice.documentType || 'facture', language)}
