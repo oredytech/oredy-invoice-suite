@@ -123,7 +123,7 @@ export async function generateOptimizedPDF(
       if (cached !== undefined) return cached;
       const page = buildPage(base, { start, end, first, last, overflow: false }, 1, 2);
       stage.appendChild(page);
-      const ok = naturalHeight(page) <= pageHeightPx + FIT_TOLERANCE_PX;
+      const ok = naturalHeight(page) <= pageHeightPx + FIT_TOLERANCE_PX; console.log('FIT', start, end, first, last, naturalHeight(page), pageHeightPx, page.offsetWidth, Array.from(page.children).map(k => k.offsetHeight).join(','));
       stage.removeChild(page);
       measureCache.set(key, ok);
       return ok;
