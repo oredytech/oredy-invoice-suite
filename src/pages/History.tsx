@@ -7,7 +7,7 @@ import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
 import { summarizeLegalSnapshot } from '@/lib/legalInfo';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
-import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType, PAPER_FORMATS } from '@/types/invoice';
+import { Invoice, DOCUMENT_TYPE_LABELS, DocumentType } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
