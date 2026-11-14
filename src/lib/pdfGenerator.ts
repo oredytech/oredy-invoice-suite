@@ -17,7 +17,7 @@ const QUALITY_SETTINGS = {
 
 const MM_TO_PX = 3.78;
 /** Smallest even reduction allowed to keep a nearly-full invoice on one page. */
-const MIN_SINGLE_PAGE_SCALE = 0.85;
+const MIN_SINGLE_PAGE_SCALE = 0.75;
 /** Smallest reduction used for a page that still overflows after splitting. */
 const MIN_OVERFLOW_SCALE = 0.7;
 const SCALE_STEP = 0.05;
@@ -115,7 +115,9 @@ export async function generateOptimizedPDF(
     }
     stage.removeChild(single);
 
-    // 2) Several pages: split only the item rows, same template on each page.
+    // 2) Several pages: split only the item rows, same template on each page
+    //    (same tighter spacing on every page so they all look alike).
+    applyCompactSpacing(base);
     const measureCache = new Map<string, boolean>();
     const fits = (start: number, end: number, first: boolean, last: boolean) => {
       const key = `${start}-${end}-${first}-${last}`;
@@ -123,7 +125,7 @@ export async function generateOptimizedPDF(
       if (cached !== undefined) return cached;
       const page = buildPage(base, { start, end, first, last, overflow: false }, 1, 2);
       stage.appendChild(page);
-      const ok = naturalHeight(page) <= pageHeightPx + FIT_TOLERANCE_PX; console.log('FIT', start, end, first, last, naturalHeight(page), pageHeightPx, page.offsetWidth, Array.from(page.children).map(k => k.offsetHeight).join(','));
+      const ok = naturalHeight(page) <= pageHeightPx + FIT_TOLERANCE_PX;
       stage.removeChild(page);
       measureCache.set(key, ok);
       return ok;
