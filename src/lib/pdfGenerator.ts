@@ -16,8 +16,11 @@ const QUALITY_SETTINGS = {
 };
 
 const MM_TO_PX = 3.78;
-/** Max uniform shrink (no distortion) allowed to keep a nearly-full invoice on one page. */
-const MAX_SINGLE_PAGE_SHRINK = 0.9;
+/** Smallest even reduction allowed to keep a nearly-full invoice on one page. */
+const MIN_SINGLE_PAGE_SCALE = 0.85;
+/** Smallest reduction used for a page that still overflows after splitting. */
+const MIN_OVERFLOW_SCALE = 0.7;
+const SCALE_STEP = 0.05;
 /** Sub-pixel tolerance when checking if content fits. */
 const FIT_TOLERANCE_PX = 2;
 
@@ -96,19 +99,18 @@ export async function generateOptimizedPDF(
     const rowCount = countRows(base);
     stage.removeChild(base);
 
-    // 1) Try to keep everything on one page (normal, then tighter spacing).
+    // 1) Try to keep everything on one page (normal, then tighter spacing,
+    //    then a slightly smaller rendering that still fills the whole page).
     const singleDef: PlannedPage = { start: 0, end: rowCount, first: true, last: true, overflow: false };
     const single = buildPage(base, singleDef, 1, 1);
     stage.appendChild(single);
-    let singleH = naturalHeight(single);
-
-    if (singleH > pageHeightPx + FIT_TOLERANCE_PX) {
+    let singleScale = fitScale(single, pageWidthPx, pageHeightPx, 1);
+    if (singleScale === null) {
       applyCompactSpacing(single);
-      singleH = naturalHeight(single);
+      singleScale = fitScale(single, pageWidthPx, pageHeightPx, MIN_SINGLE_PAGE_SCALE);
     }
-
-    if (singleH <= pageHeightPx / MAX_SINGLE_PAGE_SHRINK) {
-      await drawPage(pdf, single, singleH, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
+    if (singleScale !== null) {
+      await drawPage(pdf, single, singleScale, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
       return pdf.output('blob');
     }
     stage.removeChild(single);
@@ -132,9 +134,13 @@ export async function generateOptimizedPDF(
       const page = buildPage(base, plan[i], i + 1, plan.length);
       stage.appendChild(page);
       await waitForImages(page);
-      const h = naturalHeight(page);
+      let scale = fitScale(page, pageWidthPx, pageHeightPx, 1);
+      if (scale === null) {
+        applyCompactSpacing(page);
+        scale = fitScale(page, pageWidthPx, pageHeightPx, MIN_OVERFLOW_SCALE) ?? MIN_OVERFLOW_SCALE;
+      }
       if (i > 0) pdf.addPage([paper.width, paper.height], paper.height >= paper.width ? 'portrait' : 'landscape');
-      await drawPage(pdf, page, h, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
+      await drawPage(pdf, page, scale, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
       stage.removeChild(page);
     }
     return pdf.output('blob');
@@ -208,32 +214,55 @@ function applyCompactSpacing(page: HTMLElement) {
   });
 }
 
+/** Lay the page out at a given rendering scale (1 = normal size). */
+function setRenderScale(page: HTMLElement, pageWidthPx: number, scale: number) {
+  const w = Math.round(pageWidthPx / scale);
+  page.style.width = `${w}px`;
+  page.style.maxWidth = `${w}px`;
+  return w;
+}
+
+/**
+ * Returns the largest rendering scale (<= 1, >= minScale) at which the page
+ * content fits the paper height, or null. A smaller scale renders the template
+ * wider and then reduces it evenly: proportions are kept and the page is still
+ * filled edge to edge.
+ */
+function fitScale(page: HTMLElement, pageWidthPx: number, pageHeightPx: number, minScale: number): number | null {
+  for (let scale = 1; scale >= minScale - 1e-6; scale = Math.round((scale - SCALE_STEP) * 100) / 100) {
+    setRenderScale(page, pageWidthPx, scale);
+    if (naturalHeight(page) <= pageHeightPx / scale + FIT_TOLERANCE_PX) return scale;
+  }
+  setRenderScale(page, pageWidthPx, 1);
+  return null;
+}
+
 async function drawPage(
   pdf: jsPDF,
   page: HTMLElement,
-  naturalH: number,
+  scale: number,
   pageWidthPx: number,
   pageHeightPx: number,
   pageWidthMM: number,
   pageHeightMM: number,
   settings: typeof QUALITY_SETTINGS[keyof typeof QUALITY_SETTINGS],
 ) {
-  const overflow = naturalH > pageHeightPx + FIT_TOLERANCE_PX;
-  if (!overflow) {
-    // Exact paper size: footer sits at the bottom, aspect ratio is preserved.
-    fixHeight(page, pageHeightPx);
-    const canvas = await capture(page, pageWidthPx, pageHeightPx, settings.scale);
+  const w = setRenderScale(page, pageWidthPx, scale);
+  const pageH = Math.round(pageHeightPx / scale);
+  const naturalH = naturalHeight(page);
+  if (naturalH <= pageH + FIT_TOLERANCE_PX) {
+    // Exact paper proportions: footer sits at the bottom, nothing is stretched.
+    fixHeight(page, pageH);
+    const canvas = await capture(page, w, pageH, settings.scale * scale);
     pdf.addImage(canvas.toDataURL('image/jpeg', settings.imageQuality), 'JPEG', 0, 0, pageWidthMM, pageHeightMM);
     return;
   }
-  // Content slightly taller than the page: shrink uniformly (both directions),
-  // centred horizontally. Never squash vertically only.
+  // Last resort (a single row taller than a page): reduce evenly, centred.
   fixHeight(page, naturalH);
-  const canvas = await capture(page, pageWidthPx, naturalH, settings.scale);
-  const ratio = pageHeightPx / naturalH;
-  const w = pageWidthMM * ratio;
-  const x = (pageWidthMM - w) / 2;
-  pdf.addImage(canvas.toDataURL('image/jpeg', settings.imageQuality), 'JPEG', x, 0, w, pageHeightMM);
+  const canvas = await capture(page, w, naturalH, settings.scale * scale);
+  const ratio = pageH / naturalH;
+  const drawW = pageWidthMM * ratio;
+  pdf.addImage(canvas.toDataURL('image/jpeg', settings.imageQuality), 'JPEG', (pageWidthMM - drawW) / 2, 0, drawW, pageHeightMM);
 }
 
 function capture(page: HTMLElement, widthPx: number, heightPx: number, scale: number) {
