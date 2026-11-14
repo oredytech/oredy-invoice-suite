@@ -98,19 +98,17 @@ export async function generateOptimizedPDF(
 
     // 1) Try to keep everything on one page (normal, then tighter spacing).
     const singleDef: PlannedPage = { start: 0, end: rowCount, first: true, last: true, overflow: false };
-    let single = buildPage(base, singleDef, 1, 1);
+    const single = buildPage(base, singleDef, 1, 1);
     stage.appendChild(single);
     let singleH = naturalHeight(single);
-    let compact = false;
 
     if (singleH > pageHeightPx + FIT_TOLERANCE_PX) {
       applyCompactSpacing(single);
       singleH = naturalHeight(single);
-      compact = true;
     }
 
     if (singleH <= pageHeightPx / MAX_SINGLE_PAGE_SHRINK) {
-      await drawPage(pdf, single, singleH, pageWidthPx, pageHeightPx, paper.width, paper.height, settings, true);
+      await drawPage(pdf, single, singleH, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
       return pdf.output('blob');
     }
     stage.removeChild(single);
@@ -136,10 +134,9 @@ export async function generateOptimizedPDF(
       await waitForImages(page);
       const h = naturalHeight(page);
       if (i > 0) pdf.addPage([paper.width, paper.height], paper.height >= paper.width ? 'portrait' : 'landscape');
-      await drawPage(pdf, page, h, pageWidthPx, pageHeightPx, paper.width, paper.height, settings, false);
+      await drawPage(pdf, page, h, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
       stage.removeChild(page);
     }
-    void compact;
     return pdf.output('blob');
   } finally {
     document.body.removeChild(stage);
@@ -220,7 +217,6 @@ async function drawPage(
   pageWidthMM: number,
   pageHeightMM: number,
   settings: typeof QUALITY_SETTINGS[keyof typeof QUALITY_SETTINGS],
-  allowShrink: boolean,
 ) {
   const overflow = naturalH > pageHeightPx + FIT_TOLERANCE_PX;
   if (!overflow) {
@@ -232,7 +228,6 @@ async function drawPage(
   }
   // Content slightly taller than the page: shrink uniformly (both directions),
   // centred horizontally. Never squash vertically only.
-  void allowShrink;
   fixHeight(page, naturalH);
   const canvas = await capture(page, pageWidthPx, naturalH, settings.scale);
   const ratio = pageHeightPx / naturalH;
