@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
+import { clientMoneyStats } from '@/lib/clientStats';
 import { useClients } from '@/hooks/useClients';
 import { useSubscriptions, calculateDueDate, Subscription } from '@/hooks/useSubscriptions';
 import { RecurrenceFrequency, ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
@@ -45,7 +48,15 @@ const emptyFormData: ClientFormData = {
 };
 
 export default function ClientsManager() {
-  const { clients, loading, createClient, updateClient, deleteClient, mergeClients } = useClients();
+  const { clients: rawClients, loading, createClient, updateClient, deleteClient, mergeClients } = useClients();
+  const { invoices } = useOfflineInvoices();
+  const { convertToPrimary, formatPrimary, primaryCurrency } = useGlobalCurrency();
+  const clients: ClientWithStats[] = useMemo(
+    () => rawClients.map(c => ({ ...c, ...clientMoneyStats(c.name, invoices, convertToPrimary) })),
+    [rawClients, invoices, convertToPrimary],
+  );
+  const totalBilled = clients.reduce((sum, c) => sum + c.totalAmount, 0);
+  const totalUnpaid = clients.reduce((sum, c) => sum + c.unpaidAmount, 0);
   const { isOnline, user } = useOfflineAuth();
   const [mergeOpen, setMergeOpen] = useState(false);
   const [keepId, setKeepId] = useState('');
@@ -354,13 +365,13 @@ export default function ClientsManager() {
         <Card className="bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-500/20">
           <CardContent className="p-4 flex items-center gap-3">
             <div className="p-2 rounded-lg bg-green-500/20"><DollarSign className="w-5 h-5 text-green-600" /></div>
-            <div><p className="text-2xl font-bold">{clients.reduce((sum, c) => sum + c.totalAmount, 0).toLocaleString()}</p><p className="text-xs text-muted-foreground">Total USD</p></div>
+            <div><p className="text-lg sm:text-2xl font-bold break-all">{formatPrimary(totalBilled)}</p><p className="text-xs text-muted-foreground">Total facturé ({primaryCurrency})</p></div>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-amber-500/10 to-amber-500/5 border-amber-500/20">
           <CardContent className="p-4 flex items-center gap-3">
             <div className="p-2 rounded-lg bg-amber-500/20"><AlertCircle className="w-5 h-5 text-amber-600" /></div>
-            <div><p className="text-2xl font-bold">{clients.reduce((sum, c) => sum + c.unpaidAmount, 0).toLocaleString()}</p><p className="text-xs text-muted-foreground">Impayés USD</p></div>
+            <div><p className="text-lg sm:text-2xl font-bold break-all">{formatPrimary(totalUnpaid)}</p><p className="text-xs text-muted-foreground">Reste à encaisser ({primaryCurrency})</p></div>
           </CardContent>
         </Card>
       </div>
@@ -460,7 +471,7 @@ export default function ClientsManager() {
                   )}
                   
                   <div className="pt-3 border-t flex items-center justify-between">
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <Badge variant="secondary" className="gap-1">
                         <FileText className="w-3 h-3" />
                         {client.totalInvoices}
@@ -473,8 +484,11 @@ export default function ClientsManager() {
                         )}
                       >
                         <DollarSign className="w-3 h-3" />
-                        {client.totalAmount.toLocaleString()}
+                        {formatPrimary(client.totalAmount)}
                       </Badge>
+                      {client.unpaidAmount > 0 && (
+                        <span className="text-xs text-amber-600 self-center">Reste {formatPrimary(client.unpaidAmount)}</span>
+                      )}
                     </div>
                     {client.lastInvoiceDate && (
                       <span className="text-xs text-muted-foreground">
