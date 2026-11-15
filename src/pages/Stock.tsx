@@ -2,8 +2,10 @@ import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useMemo, useState } from 'react';
 import {
   Package, Plus, Trash2, Edit, AlertTriangle, Search,
-  ArrowUp, ArrowDown, BarChart3, Clock, Download, ClipboardCheck, TrendingUp, Truck,
+  ArrowUp, ArrowDown, BarChart3, Clock, Download, ClipboardCheck, TrendingUp, Truck, ScanLine,
 } from 'lucide-react';
+import { ScanProductDialog } from '@/components/stock/ScanProductDialog';
+import SuppliersPanel from '@/components/stock/SuppliersPanel';
 import { useProducts, Product } from '@/hooks/useProducts';
 import { useStockMovements } from '@/hooks/useStockMovements';
 import { useExpenses } from '@/hooks/useExpenses';
@@ -29,7 +31,7 @@ import { toast } from 'sonner';
 type StatusFilter = 'all' | 'out' | 'low' | 'ok';
 
 export default function Stock() {
-  const { products, loading, createProduct, updateProduct, deleteProduct, adjustStock } = useProducts();
+  const { products, loading, createProduct, updateProduct, deleteProduct, adjustStock, refetch: refetchProducts } = useProducts();
   const { movements, loading: movementsLoading, logMovement, refetch: refetchMovements } = useStockMovements();
   const { createExpense } = useExpenses();
   const { primaryCurrency } = useGlobalCurrency();
@@ -50,6 +52,8 @@ export default function Stock() {
   const [busy, setBusy] = useState(false);
   const [showInventory, setShowInventory] = useState(false);
   const [counts, setCounts] = useState<Record<string, string>>({});
+  const [showScan, setShowScan] = useState(false);
+  const [pendingDeliveries, setPendingDeliveries] = useState(0);
 
   // Form state
   const [name, setName] = useState('');
@@ -240,6 +244,9 @@ export default function Stock() {
           <p className="text-muted-foreground mt-1 text-sm">Produits, prix d'achat, marges, inventaire et approvisionnements</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setShowScan(true)} className="gap-2">
+            <ScanLine className="w-4 h-4" /> Scanner
+          </Button>
           <Button variant="outline" onClick={openInventory} className="gap-2" disabled={!products.length}>
             <ClipboardCheck className="w-4 h-4" /> Inventaire
           </Button>
@@ -333,7 +340,15 @@ export default function Stock() {
         <TabsList>
           <TabsTrigger value="products">Produits</TabsTrigger>
           <TabsTrigger value="history">Historique mouvements</TabsTrigger>
+          <TabsTrigger value="suppliers" className="gap-1">
+            Fournisseurs{pendingDeliveries > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingDeliveries}</Badge>}
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="suppliers" forceMount className="data-[state=inactive]:hidden">
+          <SuppliersPanel products={products} onPendingCount={setPendingDeliveries}
+            onStockChanged={() => { refetchProducts?.(); refetchMovements(); }} />
+        </TabsContent>
 
         <TabsContent value="products" className="space-y-4">
           {/* Search + filters */}
@@ -493,6 +508,12 @@ export default function Stock() {
           )}
         </TabsContent>
       </Tabs>
+
+      <ScanProductDialog
+        open={showScan} onOpenChange={setShowScan} products={products} defaultCurrency={primaryCurrency}
+        createProduct={createProduct} updateProduct={updateProduct} logMovement={logMovement}
+        createExpense={createExpense} onDone={() => { refetchProducts?.(); refetchMovements(); }}
+      />
 
       {/* Create/Edit Dialog */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
