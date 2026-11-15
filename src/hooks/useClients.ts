@@ -48,34 +48,9 @@ export function useClients() {
     return mapped;
   }, [user]);
 
-  const buildStats = useCallback(async (clientsList: Client[]): Promise<ClientWithStats[]> => {
-    // Try to get invoice data for stats - works offline from IndexedDB invoices
-    let invoicesData: any[] = [];
-    if (isOnline && !user?.isOffline) {
-      try {
-        const { data } = await supabase
-          .from('invoices')
-          .select('client_name, total, payment_status, invoice_date')
-          .eq('user_id', user?.id || '');
-        invoicesData = data || [];
-      } catch { /* ignore */ }
-    }
-
-    return clientsList.map(client => {
-      const clientInvoices = invoicesData.filter(inv =>
-        (inv.client_name || '').toLowerCase() === client.name.toLowerCase()
-      );
-      return {
-        ...client,
-        totalInvoices: clientInvoices.length,
-        totalAmount: clientInvoices.reduce((s, i) => s + (i.total || 0), 0),
-        unpaidAmount: clientInvoices.filter(i => i.payment_status === 'unpaid').reduce((s, i) => s + (i.total || 0), 0),
-        lastInvoiceDate: clientInvoices.length > 0
-          ? clientInvoices.sort((a, b) => new Date(b.invoice_date).getTime() - new Date(a.invoice_date).getTime())[0].invoice_date
-          : undefined,
-      };
-    });
-  }, [user, isOnline]);
+  // Money stats are computed by the page from offline invoices (see lib/clientStats).
+  const buildStats = useCallback(async (clientsList: Client[]): Promise<ClientWithStats[]> =>
+    clientsList.map(client => ({ ...client, totalInvoices: 0, totalAmount: 0, unpaidAmount: 0 })), []);
 
   const fetchClients = useCallback(async () => {
     if (!user?.id) { setClients([]); setLoading(false); return; }
