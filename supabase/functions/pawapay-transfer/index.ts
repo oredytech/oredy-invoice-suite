@@ -50,6 +50,10 @@ Deno.serve(async (req) => {
     let sender, rec;
     try { sender = await predictProvider(senderPhone); rec = await predictProvider(recipientPhone); }
     catch (e) { return json({ ok: false, error: (e as Error).message }); }
+    // The debited number must belong to the requester: it is accepted only after an SMS code check (verify-sender-phone).
+    const { data: owned, error: ownedError } = await admin.from('verified_sender_phones').select('id').eq('user_id', user.id).eq('phone_number', sender.phoneNumber).maybeSingle();
+    if (ownedError) return json({ ok: false, error: 'Vérification du numéro indisponible' }, 500);
+    if (!owned) return json({ ok: false, code: 'SENDER_NOT_VERIFIED', senderPhone: sender.phoneNumber, error: 'Confirmez d\'abord que ce numéro vous appartient avec le code reçu par SMS.' }, 403);
     const currency = pickCurrency(sender.country, cur);
     if (cur && currency !== String(cur).toUpperCase()) return json({ ok: false, error: `Devise ${cur} non disponible pour ce pays` });
     const f = fees(amount, currency);

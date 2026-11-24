@@ -13,6 +13,7 @@ import { PawapayIncidents } from '@/components/transfer/PawapayIncidents';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSearchParams } from 'react-router-dom';
 import { useTenantRentals } from '@/hooks/useTenantRentals';
+import { SenderPhoneVerification } from '@/components/transfer/SenderPhoneVerification';
 
 type Tr = { id: string; recipient_phone: string; recipient_name: string | null; amount: number; currency: string; payout_amount: number | null; payout_currency: string | null; status: string; failure_reason: string | null; created_at: string };
 
@@ -54,18 +55,19 @@ export default function Transfer() {
 
   const n = Number(amount) || 0;
   const f = computeFees(n, currency);
-  const [quote, setQuote] = useState<{ payoutAmount: number; payoutCurrency: string; error?: string } | null>(null);
+  const [quote, setQuote] = useState<{ payoutAmount: number; payoutCurrency: string; error?: string; unverified?: boolean } | null>(null);
+  const [verifiedTick, setVerifiedTick] = useState(0);
   useEffect(() => {
     setQuote(null);
     if (from.length < 8 || to.length < 8 || n <= 0) return;
     const t = setTimeout(async () => {
       const { data, error } = await supabase.functions.invoke('pawapay-transfer', { body: { senderPhone: from, recipientPhone: to, amount: n, currency, preview: true, ...rentalBody } });
       if (data?.ok) setQuote({ payoutAmount: data.payoutAmount, payoutCurrency: data.payoutCurrency });
-      else if (data?.error) setQuote({ payoutAmount: 0, payoutCurrency: '', error: data.error });
-      else if (error) { const details = error.context instanceof Response ? await error.context.json().catch(() => null) : null; setQuote({ payoutAmount: 0, payoutCurrency: '', error: details?.error || 'Vérification du paiement indisponible' }); }
+      else if (data?.error) setQuote({ payoutAmount: 0, payoutCurrency: '', error: data.error, unverified: data.code === 'SENDER_NOT_VERIFIED' });
+      else if (error) { const details = error.context instanceof Response ? await error.context.json().catch(() => null) : null; setQuote({ payoutAmount: 0, payoutCurrency: '', error: details?.error || 'Vérification du paiement indisponible', unverified: details?.code === 'SENDER_NOT_VERIFIED' }); }
     }, 700);
     return () => clearTimeout(t);
-  }, [from, to, n, currency, rentalId, rentPeriod]);
+  }, [from, to, n, currency, rentalId, rentPeriod, verifiedTick]);
 
   const send = async () => {
     if (from.length < 8 || to.length < 8 || n <= 0) return toast.error('Remplissez les numéros et le montant');
@@ -133,13 +135,14 @@ export default function Transfer() {
           <div className="space-y-1">
             <label className="text-sm text-muted-foreground">Depuis mon numéro</label>
             <Input value={from} onChange={(e) => setFrom(e.target.value)} placeholder="+243 ..." inputMode="tel" />
+            {quote?.unverified && <SenderPhoneVerification phone={from} onVerified={() => setVerifiedTick((t) => t + 1)} />}
           </div>
           {n > 0 && (
             <div className="rounded-xl bg-muted p-3 text-sm space-y-1">
               <div className="flex justify-between"><span>Le destinataire reçoit</span><b>{quote && !quote.error ? fmt(quote.payoutAmount, quote.payoutCurrency) : fmt(f.net, currency)}</b></div>
               <div className="flex justify-between text-muted-foreground"><span>Frais</span><span>{fmt(f.fees, currency)}</span></div>
               <div className="flex justify-between border-t pt-1"><span>Vous payez</span><b>{fmt(f.total, currency)}</b></div>
-              {quote?.error && <div className="text-destructive text-xs pt-1">{quote.error}</div>}
+              {quote?.error && !quote.unverified && <div className="text-destructive text-xs pt-1">{quote.error}</div>}
             </div>
           )}
           <Button onClick={send} disabled={sending || !!quote?.error || (!!rentalId && !rental)} className="w-full h-12 text-base rounded-xl">
