@@ -2,6 +2,7 @@ import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { sendInvoiceEmail } from '../_shared/invoiceEmail.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { reminderAmountDue, reminderMessage } from '../_shared/paymentReminderRules.ts';
 
 // Rappels automatiques : envoie un email à chaque client dont la facture est
 // impayée depuis au moins `reminder_days_threshold` jours (configurable par
@@ -48,13 +49,16 @@ Deno.serve(async (req) => {
       const cutoffDate = cutoff.slice(0, 10);
       const { data: invoices } = await admin
         .from('invoices')
-        .select('id, invoice_number, client_id, client_name, total, currency, invoice_date, payment_status')
+        .select('id, invoice_number, client_id, client_name, total, advance_amount, currency, invoice_date, payment_status, document_type')
         .eq('user_id', prof.user_id)
+        .eq('document_type', 'facture')
         .in('payment_status', ['unpaid', 'partial'])
         .lte('invoice_date', cutoffDate)
         .is('deleted_at', null);
 
       for (const inv of invoices || []) {
+        // Rien à réclamer (avance couvrant le total) : pas de rappel
+        if (reminderAmountDue(inv) <= 0) { skipped++; continue; }
         // Recipient : email du client (carnet d'adresses) sinon dernier lien PDF envoyé
         let clientEmail: string | null = null;
         if (inv.client_id) {
@@ -90,7 +94,7 @@ Deno.serve(async (req) => {
           if (daysSinceLast < repeat) { skipped++; continue; }
         }
 
-        const message = `Bonjour ${inv.client_name || ''},\n\nVotre facture ${inv.invoice_number} d'un montant de ${Number(inv.total).toLocaleString()} ${inv.currency} est impayée depuis ${daysOverdue} jour(s). Merci de procéder au règlement dans les meilleurs délais.`;
+        const message = reminderMessage(inv, daysOverdue);
 
         try {
           const res = await sendInvoiceEmail(admin, {

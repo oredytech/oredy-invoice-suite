@@ -8,3 +8,9 @@
 - [ ] Scan sale: optionally create an invoice/receipt for the sale (to discuss)
 - [ ] Team members: access to the owner's stock (to discuss)
 - [ ] PDF A5 format: short invoices still spread over several pages
+- [ ] Money totals: Dépenses & bénéfices profit counts only collected real invoices
+- [ ] Money totals: Reports unpaid/partial, only real invoices, "Partiel" in status chart
+- [ ] Money totals: Dashboard monthly chart unpaid deducts advance
+- [ ] Money totals: Home page + monthly goals (advance deducted, real invoices, advances count as collected)
+- [ ] Money totals: Subscriptions monthly revenue converted to primary currency
+- [ ] Reminders: partial invoices get reminders, email shows balance due, no proforma reminders

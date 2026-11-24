@@ -1,4 +1,6 @@
- import { useState, useEffect } from 'react';
+ import { amountDue } from '@/lib/invoiceAdvance';
+import { needsPayment } from '@/lib/moneyTotals';
+import { useState, useEffect } from 'react';
  import {
    Bell,
    BellRing,
@@ -38,7 +40,7 @@
    const [selectedReminder, setSelectedReminder] = useState<PaymentReminder | null>(null);
    const [customMessage, setCustomMessage] = useState('');
  
-   const unpaidInvoices = invoices.filter((inv) => inv.paymentStatus === 'unpaid');
+   const unpaidInvoices = invoices.filter(needsPayment);
    const pendingReminders = getPendingReminders();
  
    useEffect(() => {
@@ -148,7 +150,7 @@
                            {reminder.daysOverdue} jours de retard
                          </span>
                          <span className="font-medium text-primary">
-                           {invoice.total.toLocaleString()} {invoice.currency}
+                           {amountDue(invoice).toLocaleString()} {invoice.currency}
                          </span>
                        </div>
                      </div>
@@ -205,7 +207,7 @@
                      </span>
                    </div>
                    <span className="font-semibold text-primary">
-                     {inv.total.toLocaleString()} {inv.currency}
+                     {amountDue(inv).toLocaleString()} {inv.currency}
                    </span>
                  </div>
                ))}

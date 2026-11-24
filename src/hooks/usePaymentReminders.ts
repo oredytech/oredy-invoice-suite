@@ -1,4 +1,5 @@
- import { useState, useEffect, useCallback } from 'react';
+ import { amountDue } from '@/lib/invoiceAdvance';
+import { useState, useEffect, useCallback } from 'react';
  import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
  import { toast } from 'sonner';
  import { PaymentReminder, ReminderStatus, Invoice } from '@/types/invoice';
@@ -146,5 +147,5 @@
  
  function getDefaultReminderMessage(invoice: Invoice, daysOverdue: number): string {
    const urgency = daysOverdue >= 30 ? 'URGENT: ' : '';
-   return `${urgency}Bonjour ${invoice.clientName},\n\nNous vous rappelons que la facture N° ${invoice.invoiceNumber} d'un montant de ${invoice.total.toLocaleString()} ${invoice.currency} est en attente de paiement depuis ${daysOverdue} jours.\n\nMerci de procéder au règlement dans les meilleurs délais.\n\nCordialement`;
+   return `${urgency}Bonjour ${invoice.clientName},\n\nNous vous rappelons que la facture N° ${invoice.invoiceNumber} d'un montant de ${amountDue(invoice).toLocaleString()} ${invoice.currency} est en attente de paiement depuis ${daysOverdue} jours.\n\nMerci de procéder au règlement dans les meilleurs délais.\n\nCordialement`;
  }
