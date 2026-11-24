@@ -10,3 +10,4 @@
 - Tenants and suppliers are linked to accounts by a secret link token (`claim_lease`, `claim_supplier_invite`), never by matching an email address alone, because email ownership is not verified at sign-up.
 - Invoice emails are built only in `supabase/functions/_shared/invoiceEmail.ts` from database records with escaped text; there is no public send-email endpoint.
 - Client money stats (Clients page) are computed from offline invoices via `clientMoneyStats`: only non-cancelled 'facture' documents, converted to the primary currency, unpaid = amount due after advances.
+- Transfers debit only numbers in `verified_sender_phones`, added solely by `verify-sender-phone` after an SMS code (Twilio), so a user cannot trigger debits on someone else's Mobile Money.
