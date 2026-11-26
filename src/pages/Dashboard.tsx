@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
+import { amountDue } from '@/lib/invoiceAdvance';
 import { DollarSign, AlertCircle, TrendingUp, TrendingDown, FileText, Wifi, WifiOff, RefreshCw, CalendarClock, BellRing, Globe, Users, ArrowUpRight, Receipt } from 'lucide-react';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -72,11 +74,10 @@ export default function Dashboard() {
       return d.getMonth() === date.getMonth() && d.getFullYear() === year;
     });
     const revenus = monthInvoices
-      .filter(i => i.paymentStatus === 'paid')
-      .reduce((sum, i) => sum + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+      .reduce((sum, i) => sum + convert(collectedAmount(i), i.currency as any, primaryCurrency as any), 0);
     const impayes = monthInvoices
-      .filter(i => i.paymentStatus === 'unpaid' || i.paymentStatus === 'partial')
-      .reduce((sum, i) => sum + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+      .filter(needsPayment)
+      .reduce((sum, i) => sum + convert(amountDue(i), i.currency as any, primaryCurrency as any), 0);
     const depenses = monthExpenses.reduce(
       (s, e: any) => s + convert(e.amount, e.currency as any, primaryCurrency as any),
       0

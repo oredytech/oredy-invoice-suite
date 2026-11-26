@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
+import { amountDue } from '@/lib/invoiceAdvance';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -82,12 +84,12 @@ export default function Home() {
     `${v.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} ${primaryCurrency}`;
 
   const unpaid = useMemo(
-    () => invoices.filter((i) => i.paymentStatus === 'unpaid' || i.paymentStatus === 'partial'),
+    () => invoices.filter(needsPayment),
     [invoices],
   );
 
   const unpaidTotal = useMemo(
-    () => unpaid.reduce((s, i) => s + convert(i.total, i.currency as any, primaryCurrency as any), 0),
+    () => unpaid.reduce((s, i) => s + convert(amountDue(i), i.currency as any, primaryCurrency as any), 0),
     [unpaid, convert, primaryCurrency],
   );
 
@@ -112,8 +114,8 @@ export default function Home() {
       return x.getMonth() === now.getMonth() && x.getFullYear() === now.getFullYear();
     };
     const revenue = invoices
-      .filter((i) => inMonth(i.date) && i.paymentStatus === 'paid')
-      .reduce((s, i) => s + convert(i.total, i.currency as any, primaryCurrency as any), 0);
+      .filter((i) => inMonth(i.date))
+      .reduce((s, i) => s + convert(collectedAmount(i), i.currency as any, primaryCurrency as any), 0);
     const spent = expenses
       .filter((e) => inMonth(e.expenseDate))
       .reduce((s, e) => s + convert(e.amount, e.currency as any, primaryCurrency as any), 0);

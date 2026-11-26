@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
+import { amountDue } from '@/lib/invoiceAdvance';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Receipt, Trash2, Edit, TrendingUp, TrendingDown, DollarSign, AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, Package, FileText, ExternalLink, Share2 } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -116,7 +118,7 @@ export default function Expenses() {
     const target = (displayCurrency === 'native' || displayCurrency === 'primary')
       ? primaryCurrency
       : displayCurrency;
-    const totalRevenue = invoices.reduce((s, i) => s + convert(i.total, i.currency as any, target as any), 0);
+    const totalRevenue = invoices.reduce((s, i) => s + convert(collectedAmount(i), i.currency as any, target as any), 0);
     const totalExpenses = expenses.reduce((s, e) => s + convert(e.amount, e.currency as any, target as any), 0);
     // Fixed charges already paid are recorded as expenses; only unpaid months (up to now) are added here.
     const unpaidFixed = unpaidFixedTotal(charges, expenses, monthKey(new Date()), convert as any, target);
@@ -142,14 +144,14 @@ export default function Expenses() {
   // Top recap (entrées : factures + stock)
   const topRecap = useMemo(() => {
     const target = (displayCurrency === 'primary' ? primaryCurrency : displayCurrency) as any;
-    const invoicesIn = invoices.reduce((s, i) => s + convert(i.total, i.currency as any, target), 0);
-    const paidIn = invoices.filter(i => i.paymentStatus === 'paid')
-      .reduce((s, i) => s + convert(i.total, i.currency as any, target), 0);
+    const invoicesIn = invoices.filter(isRealInvoice).reduce((s, i) => s + convert(i.total, i.currency as any, target), 0);
+    const paidIn = invoices
+      .reduce((s, i) => s + convert(collectedAmount(i), i.currency as any, target), 0);
     const stockValue = products.reduce(
       (s, p) => s + convert((p.price || 0) * (p.quantityInStock || 0), ((p as any).currency || 'USD') as any, target),
       0
     );
-    return { invoicesIn, paidIn, stockValue, currency: target, count: invoices.length, productsCount: products.length };
+    return { invoicesIn, paidIn, stockValue, currency: target, count: invoices.filter(isRealInvoice).length, productsCount: products.length };
   }, [invoices, products, convert, displayCurrency, primaryCurrency]);
 
   if (loading) return <div className="flex justify-center py-12"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;

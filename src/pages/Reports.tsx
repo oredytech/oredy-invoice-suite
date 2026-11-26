@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
+import { amountDue } from '@/lib/invoiceAdvance';
 import { BarChart3, TrendingUp, TrendingDown, DollarSign, Calendar, Download, FileText, AlertCircle, CheckCircle2, Package, FileDown } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
@@ -79,14 +81,13 @@ export default function Reports() {
   // Revenue stats
   // All financial values converted to user's primary currency
   const totalRevenue = periodInvoices
-    .filter(i => i.paymentStatus === 'paid')
-    .reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
+    .reduce((sum, i) => sum + convertToPrimary(collectedAmount(i), i.currency), 0);
 
   const totalUnpaid = periodInvoices
-    .filter(i => i.paymentStatus === 'unpaid')
-    .reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
+    .filter(needsPayment)
+    .reduce((sum, i) => sum + convertToPrimary(amountDue(i), i.currency), 0);
 
-  const totalInvoiced = periodInvoices.reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
+  const totalInvoiced = periodInvoices.filter(isRealInvoice).reduce((sum, i) => sum + convertToPrimary(i.total, i.currency), 0);
 
   // Expenses + profit
   const periodExpenses = useMemo(
@@ -130,8 +131,9 @@ export default function Reports() {
 
   // Payment status breakdown
   const paymentData = [
-    { name: 'Payé', value: periodInvoices.filter(i => i.paymentStatus === 'paid').length, color: '#10B981' },
-    { name: 'Impayé', value: periodInvoices.filter(i => i.paymentStatus === 'unpaid').length, color: '#F59E0B' },
+    { name: 'Payé', value: periodInvoices.filter(i => isRealInvoice(i) && i.paymentStatus === 'paid').length, color: '#10B981' },
+    { name: 'Partiel', value: periodInvoices.filter(i => isRealInvoice(i) && i.paymentStatus === 'partial').length, color: '#3B82F6' },
+    { name: 'Impayé', value: periodInvoices.filter(i => isRealInvoice(i) && i.paymentStatus === 'unpaid').length, color: '#F59E0B' },
   ].filter(d => d.value > 0);
 
   // Debt status breakdown

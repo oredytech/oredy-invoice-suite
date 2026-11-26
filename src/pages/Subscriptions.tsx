@@ -1,4 +1,7 @@
 import { useRef, useState } from 'react';
+import { monthlySubscriptionRevenue } from '@/lib/moneyTotals';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
+import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import {
   RefreshCw, Plus, Trash2, Play, Pause, Mail, Eye, Users,
   CalendarClock, ChevronDown, ChevronUp, Send, Pencil, MessageCircle,
@@ -57,6 +60,8 @@ export default function Subscriptions() {
   const [emailMessage, setEmailMessage] = useState('');
 
   const { invoices, addInvoice } = useOfflineInvoices();
+  const { convert } = useCurrencyConverter();
+  const { primaryCurrency } = useGlobalCurrency();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [reminderChannel, setReminderChannel] = useState<'email' | 'whatsapp'>('email');
@@ -270,10 +275,8 @@ export default function Subscriptions() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Revenus mensuels</p>
             <p className="text-2xl font-bold">
-              {subscriptions
-                .filter(s => s.isActive && s.frequency === 'monthly')
-                .reduce((sum, s) => sum + s.amount, 0)
-                .toLocaleString()} $
+              {monthlySubscriptionRevenue(subscriptions, (v, c) => convert(v, c as any, primaryCurrency as any))
+                .toLocaleString('fr-FR', { maximumFractionDigits: 0 })} {primaryCurrency}
             </p>
           </CardContent>
         </Card>
