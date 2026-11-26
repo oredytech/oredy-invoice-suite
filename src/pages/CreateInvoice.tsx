@@ -200,7 +200,7 @@ export default function CreateInvoice() {
 
   const invoiceNumber = getInvoiceNumber();
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
-  const balance = computeInvoiceBalance(total, paymentStatus === 'paid' ? 0 : advanceAmount);
+  const balance = computeInvoiceBalance(total, advanceAmount);
   const effectiveStatus = statusWithAdvance(paymentStatus, total, balance.advance);
 
   // Check if selected client exists in address book
@@ -623,7 +623,7 @@ export default function CreateInvoice() {
             </div>
           </div>
 
-          {paymentStatus !== 'paid' && (
+          {(
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 border rounded-lg bg-muted/20">
               <div className="space-y-2">
                 <Label htmlFor="advance-amount">Avance versée par le client</Label>
@@ -631,6 +631,8 @@ export default function CreateInvoice() {
                   id="advance-amount"
                   type="number"
                   min={0}
+                  step="0.01"
+                  max={total}
                   value={advanceAmount === 0 ? '' : advanceAmount}
                   onChange={(e) => setAdvanceAmount(e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
                   className="input-oredy"

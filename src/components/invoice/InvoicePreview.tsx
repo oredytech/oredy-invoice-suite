@@ -1,4 +1,4 @@
-import { computeInvoiceBalance } from '@/lib/invoiceAdvance';
+import { invoicePayment } from '@/lib/invoiceAdvance';
 import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement, Language, INVOICE_TRANSLATIONS } from '@/types/invoice';
 import { LEGAL_FIELD_LABELS, LegalSnapshot, buildLegalParts, isLegalFieldEnabled, normalizeLegalFields } from '@/lib/legalInfo';
 import facelecLogo from '@/assets/facelect-logo.png';
@@ -38,8 +38,8 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const items = invoice.items || [];
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
   const t = INVOICE_TRANSLATIONS[language] || INVOICE_TRANSLATIONS.fr;
-  const balance = computeInvoiceBalance(total, (invoice as any).advanceAmount);
-  const hasAdvance = balance.advance > 0 && invoice.paymentStatus !== 'paid';
+  const balance = invoicePayment(total, invoice.advanceAmount || 0, invoice.paymentStatus || 'unpaid');
+  const hasAdvance = balance.advance > 0;
 
   // Auto-shrink scale: when there are many line items, reduce titles/headers/footer
   // font sizes so the designations fit comfortably.

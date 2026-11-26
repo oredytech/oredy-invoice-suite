@@ -28,3 +28,10 @@ export const amountDue = (inv: { total: number; advanceAmount?: number | null; p
   if (inv.paymentStatus === 'paid' || inv.paymentStatus === 'cancelled') return 0;
   return computeInvoiceBalance(inv.total, inv.advanceAmount).remaining;
 };
+
+/** Preserve advances even after a document is marked fully paid. */
+export function invoicePayment(total: number, advance: number, chosen: PaymentStatus) {
+  const balance = computeInvoiceBalance(total, advance);
+  const paymentStatus = statusWithAdvance(chosen, total, balance.advance);
+  return { ...balance, remaining: paymentStatus === 'paid' ? 0 : balance.remaining, paymentStatus };
+}

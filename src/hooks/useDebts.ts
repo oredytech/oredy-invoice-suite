@@ -76,9 +76,15 @@ export function computeDebtChanges(before: Partial<Debt>, patch: Partial<Debt>) 
 
 /** Recompute remaining/status when total or paid changes. */
 export function recomputeDebt(total: number, paid: number, dueDate: string, today = new Date().toISOString().slice(0, 10)) {
-  const remaining = Math.max(0, total - paid);
+  const remaining = Math.max(0, Math.round((total - paid) * 100) / 100);
   const status: Debt['status'] = remaining <= 0 ? 'paid' : paid > 0 ? 'partial' : dueDate < today ? 'overdue' : 'pending';
   return { remainingAmount: remaining, status };
+}
+
+export function increaseDebt(debt: Pick<Debt, 'totalAmount' | 'paidAmount' | 'dueDate'>, amount: number) {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('Le montant à ajouter doit être positif');
+  const totalAmount = Math.round((debt.totalAmount + amount) * 100) / 100;
+  return { totalAmount, ...recomputeDebt(totalAmount, debt.paidAmount, debt.dueDate) };
 }
 
 export function useDebts() {
@@ -209,6 +215,12 @@ export function useDebts() {
     }
   };
 
+  const addAmount = async (id: string, amount: number) => {
+    const debt = debts.find(d => d.id === id);
+    if (!debt || !Number.isFinite(amount) || amount <= 0) return false;
+    return updateDebt(id, increaseDebt(debt, amount));
+  };
+
   const recordPayment = async (id: string, amount: number) => {
     const debt = debts.find(d => d.id === id);
     if (!debt) return false;
@@ -248,5 +260,5 @@ export function useDebts() {
   const getPendingDebts = () => debts.filter(d => d.status === 'pending' || d.status === 'partial');
   const getTotalOwed = () => debts.filter(d => d.status !== 'paid').reduce((s, d) => s + d.remainingAmount, 0);
 
-  return { debts, loading, createDebt, updateDebt, deleteDebt, recordPayment, getOverdueDebts, getPendingDebts, getTotalOwed, refetch: fetchDebts };
+  return { debts, loading, createDebt, updateDebt, addAmount, deleteDebt, recordPayment, getOverdueDebts, getPendingDebts, getTotalOwed, refetch: fetchDebts };
 }

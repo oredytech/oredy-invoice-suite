@@ -29,7 +29,10 @@ import { Pencil } from 'lucide-react';
 import EditDebtDialog from '@/components/debts/EditDebtDialog';
 
 export default function Debts() {
-  const { debts, loading, createDebt, updateDebt, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
+  const { debts, loading, createDebt, updateDebt, addAmount, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
+  const [increaseTarget, setIncreaseTarget] = useState<Debt | null>(null);
+  const [increaseAmount, setIncreaseAmount] = useState('');
+  const [increasing, setIncreasing] = useState(false);
   const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const { clients } = useClients();
   const { products } = useProducts();
@@ -414,6 +417,9 @@ export default function Debts() {
                   
                   {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-2 border-t">
+                    <Button variant="outline" size="sm" className="gap-1" onClick={() => { setIncreaseTarget(debt); setIncreaseAmount(''); }}>
+                      <Plus className="w-3 h-3" /> Ajouter un montant
+                    </Button>
                     {debt.status !== 'paid' && (
                       <>
                         <Button
@@ -578,6 +584,27 @@ export default function Debts() {
       </Dialog>
 
       <EditDebtDialog debt={editDebt} open={!!editDebt} onOpenChange={(o) => !o && setEditDebt(null)} onSave={updateDebt} />
+      <Dialog open={!!increaseTarget} onOpenChange={o => { if (!o && !increasing) setIncreaseTarget(null); }}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Ajouter un montant — {increaseTarget?.clientName}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Dette actuelle : {increaseTarget?.totalAmount.toLocaleString()} {increaseTarget?.currency}</p>
+          <div className="space-y-2">
+            <Label htmlFor="debt-increase">Montant à ajouter ({increaseTarget?.currency})</Label>
+            <Input id="debt-increase" type="number" min="0.01" step="0.01" value={increaseAmount} onChange={e => setIncreaseAmount(e.target.value)} />
+          </div>
+          <p className="text-sm">Nouveau total : {((increaseTarget?.totalAmount || 0) + (Number(increaseAmount) || 0)).toLocaleString()} {increaseTarget?.currency}</p>
+          <p className="text-sm font-semibold">Reste à payer : {Math.max(0, Math.round(((increaseTarget?.remainingAmount || 0) + (Number(increaseAmount) || 0)) * 100) / 100).toLocaleString()} {increaseTarget?.currency}</p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" disabled={increasing} onClick={() => setIncreaseTarget(null)}>Annuler</Button>
+            <Button disabled={increasing || !Number.isFinite(Number(increaseAmount)) || Number(increaseAmount) <= 0} onClick={async () => {
+              if (!increaseTarget || increasing) return;
+              setIncreasing(true);
+              try { if (await addAmount(increaseTarget.id, Number(increaseAmount))) setIncreaseTarget(null); }
+              finally { setIncreasing(false); }
+            }}>{increasing ? 'Enregistrement…' : 'Confirmer l’ajout'}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

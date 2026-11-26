@@ -134,6 +134,13 @@
       "when": 1795505090088,
       "tag": "0018_verified_sender_phones",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1795664193709,
+      "tag": "0019_allow_invoice_partial_payments",
+      "breakpoints": true
     }
   ]
 }

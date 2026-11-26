@@ -1,0 +1,2 @@
+ALTER TABLE public.invoices DROP CONSTRAINT invoices_payment_status_check;
+ALTER TABLE public.invoices ADD CONSTRAINT invoices_payment_status_check CHECK (payment_status IN ('paid', 'unpaid', 'partial', 'cancelled'));

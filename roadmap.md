@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Fix advance persistence, document display and linked debt balances; verify reports
+- [ ] Add an amount to existing payable/receivable debts, preserving payments and history
 - [x] Clients page: money totals converted to the main currency, only real invoices, advances deducted
 - [x] Stock: scan product label (Vente / Achat) with automatic totals — Scanner button on Stock page
 - [x] Suppliers: invite, supplier account space, submit products, shop validation into stock (Fournisseurs tab)

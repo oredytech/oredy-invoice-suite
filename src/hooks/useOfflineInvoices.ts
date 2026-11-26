@@ -9,6 +9,7 @@ import {
   deleteInvoiceOffline,
   addToSyncQueue,
   bulkSaveInvoices,
+  getSyncQueue,
 } from '@/lib/offlineDatabase';
 import { logActivity } from '@/lib/activityLog';
 import { buildLegalSnapshot, normalizeLegalFields, ALL_LEGAL_FIELDS } from '@/lib/legalInfo';
@@ -72,8 +73,15 @@ export const useOfflineInvoices = () => {
       );
 
       // Save to offline storage
-      await bulkSaveInvoices(invoicesWithItems);
-      return invoicesWithItems;
+      const pending = (await getSyncQueue()).filter(q => q.type === 'invoice' && q.data.userId === user.id);
+      const merged = new Map(invoicesWithItems.map(i => [i.id, i as Invoice]));
+      for (const q of pending) {
+        if (q.action === 'delete') merged.delete(q.data.id);
+        else merged.set(q.data.id, q.data);
+      }
+      const result = [...merged.values()];
+      await bulkSaveInvoices(result);
+      return result;
     } catch (error) {
       console.error('Error fetching from cloud:', error);
       throw error;
@@ -254,6 +262,7 @@ export const useOfflineInvoices = () => {
     }
 
     const updatedInvoice: Invoice = {
+      ...invoices.find((i) => i.id === id),
       ...invoice,
       id,
       userId: user.id,
@@ -269,7 +278,7 @@ export const useOfflineInvoices = () => {
       // If online, update cloud
       if (isOnline && !user.isOffline) {
         try {
-          await supabase
+          const { error: updateError } = await supabase
             .from('invoices')
             .update({
               template_id: invoice.templateId,
@@ -286,12 +295,16 @@ export const useOfflineInvoices = () => {
               total: invoice.total,
               advance_amount: invoice.advanceAmount || 0,
             } as any)
-            .eq('id', id);
+            .eq('id', id)
+            .select('id')
+            .single();
+          if (updateError) throw updateError;
 
-          await supabase.from('invoice_items').delete().eq('invoice_id', id);
+          const { error: deleteError } = await supabase.from('invoice_items').delete().eq('invoice_id', id);
+          if (deleteError) throw deleteError;
 
           if (invoice.items.length > 0) {
-            await supabase.from('invoice_items').insert(
+            const { error: itemsError } = await supabase.from('invoice_items').insert(
               invoice.items.map((item, idx) => ({
                 invoice_id: id,
                 designation: item.designation,
@@ -301,6 +314,7 @@ export const useOfflineInvoices = () => {
                 sort_order: idx,
               }))
             );
+            if (itemsError) throw itemsError;
           }
         } catch (cloudError) {
           console.error('Cloud update failed, queued for sync:', cloudError);
