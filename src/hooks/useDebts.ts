@@ -8,6 +8,7 @@ import {
   deleteDebtOffline,
   bulkSaveDebts,
   addToSyncQueue,
+  getSyncQueue,
 } from '@/lib/offlineDatabase';
 
 export interface Debt {
@@ -102,8 +103,15 @@ export function useDebts() {
       .order('due_date', { ascending: true });
     if (error) throw error;
     const mapped = (data || []).map(mapDebt);
-    await bulkSaveDebts(mapped);
-    return mapped;
+    const pending = (await getSyncQueue()).filter(q => q.type === 'debt' && q.data.userId === user.id);
+    const merged = new Map(mapped.map(d => [d.id, d]));
+    for (const q of pending) {
+      if (q.action === 'delete') merged.delete(q.data.id);
+      else merged.set(q.data.id, mapDebt(q.data));
+    }
+    const result = [...merged.values()];
+    await bulkSaveDebts(result);
+    return result;
   }, [user]);
 
   const fetchDebts = useCallback(async () => {
@@ -145,7 +153,7 @@ export function useDebts() {
 
       if (isOnline && !user.isOffline) {
         try {
-          await supabase.from('debts').insert({
+          const { error } = await supabase.from('debts').insert({
             id: newDebt.id, user_id: user.id,
             client_id: data.clientId || null, client_name: data.clientName,
             invoice_id: data.invoiceId || null,
@@ -159,6 +167,7 @@ export function useDebts() {
             direction: data.direction || 'receivable',
             creditor_name: data.creditorName || null,
           });
+          if (error) throw error;
         } catch (e) { await addToSyncQueue('debt', 'create', newDebt); }
       } else {
         await addToSyncQueue('debt', 'create', newDebt);
@@ -237,7 +246,8 @@ export function useDebts() {
 
       if (isOnline && !user?.isOffline) {
         try {
-          await supabase.from('debts').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+          const { error } = await supabase.from('debts').update({ deleted_at: new Date().toISOString() }).eq('id', id);
+          if (error) throw error;
         } catch (e) { await addToSyncQueue('debt', 'delete', { id }); }
       } else {
         await addToSyncQueue('debt', 'delete', { id });

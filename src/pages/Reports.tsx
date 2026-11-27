@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
+import { isRealInvoice, needsPayment, collectedAmount, monthlySubscriptionFinancials } from '@/lib/moneyTotals';
 import { amountDue } from '@/lib/invoiceAdvance';
 import { BarChart3, TrendingUp, TrendingDown, DollarSign, Calendar, Download, FileText, AlertCircle, CheckCircle2, Package, FileDown } from 'lucide-react';
 import jsPDF from 'jspdf';
@@ -111,10 +111,8 @@ export default function Reports() {
 
   // Subscription stats
   const activeSubscriptions = subscriptions.filter(s => s.isActive);
-  const subscriptionRevenue = activeSubscriptions.reduce(
-    (sum, s) => sum + convertToPrimary(s.amount, s.currency),
-    0
-  );
+  const subscriptionFinancials = monthlySubscriptionFinancials(activeSubscriptions, convertToPrimary);
+  const subscriptionRevenue = subscriptionFinancials.revenue;
 
   // Document type breakdown
   const docTypeData = useMemo(() => {
@@ -166,7 +164,10 @@ export default function Reports() {
       },
       abonnements: {
         actifs: activeSubscriptions.length,
-        revenuRecurrent: subscriptionRevenue,
+        revenuRecurrentMensuel: subscriptionRevenue,
+        achatsFournisseursMensuels: subscriptionFinancials.providerCost,
+        beneficeNetMensuel: subscriptionFinancials.profit,
+        devise: primaryCurrency,
       },
     };
 
@@ -218,9 +219,11 @@ export default function Reports() {
       ['Valeur du stock', fmt(totalStockValue)],
       ['Produits en stock bas', String(lowStockProducts.length)],
     ]);
-    section('Abonnements', [
+    section('Abonnements (équivalent mensuel)', [
       ['Actifs', String(activeSubscriptions.length)],
-      ['Revenu récurrent', fmt(subscriptionRevenue)],
+      ['Revenu récurrent mensuel', fmt(subscriptionRevenue)],
+      ['Achats fournisseurs mensuels', fmt(subscriptionFinancials.providerCost)],
+      ['Bénéfice net mensuel', fmt(subscriptionFinancials.profit)],
     ]);
 
     pdf.save(`rapport-${period}-${new Date().toISOString().split('T')[0]}.pdf`);
@@ -550,8 +553,16 @@ export default function Reports() {
                     <span className="font-bold">{activeSubscriptions.length}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
-                    <span className="text-muted-foreground">Revenu récurrent</span>
+                    <span className="text-muted-foreground">Revenu récurrent mensuel</span>
                     <span className="font-bold">{formatDisplay(subscriptionRevenue)}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-orange-500/10 flex justify-between gap-3">
+                    <span className="text-muted-foreground">Achats fournisseurs / mois</span>
+                    <span className="font-bold text-right">{formatDisplay(subscriptionFinancials.providerCost)}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-emerald-500/10 flex justify-between gap-3">
+                    <span className="text-muted-foreground">Bénéfice net / mois</span>
+                    <span className={`font-bold text-right ${subscriptionFinancials.profit < 0 ? 'text-destructive' : ''}`}>{formatDisplay(subscriptionFinancials.profit)}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10 flex justify-between">
                     <span className="text-muted-foreground">Échéances à venir (7j)</span>

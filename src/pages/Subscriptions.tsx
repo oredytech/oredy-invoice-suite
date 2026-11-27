@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { monthlySubscriptionRevenue } from '@/lib/moneyTotals';
+import { monthlySubscriptionFinancials, subscriptionPeriodFinancials } from '@/lib/moneyTotals';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { useGlobalCurrency } from '@/hooks/useGlobalCurrency';
 import {
@@ -46,7 +46,7 @@ const FREQ_LABELS: Record<RecurrenceFrequency, string> = {
 export default function Subscriptions() {
   const {
     subscriptions, loading, createSubscription, deleteSubscription, toggleActive,
-    getUniqueServices, updateSubscription,
+    getUniqueServices, updateSubscription, renameService,
   } = useSubscriptions();
   const { services: catalogServices, createService } = useSubscriptionServices();
   const { clients } = useClients();
@@ -77,16 +77,33 @@ export default function Subscriptions() {
   const [frequency, setFrequency] = useState<RecurrenceFrequency>('monthly');
   const [amount, setAmount] = useState(0);
   const [currency, setCurrency] = useState('USD');
+  const [providerName, setProviderName] = useState('');
+  const [providerCost, setProviderCost] = useState(0);
+  const [providerCostFrequency, setProviderCostFrequency] = useState<'period' | 'monthly'>('period');
+  const [isOwnService, setIsOwnService] = useState(false);
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [dueDate, setDueDate] = useState(calculateDueDate(new Date().toISOString().split('T')[0], 'monthly'));
   const [notes, setNotes] = useState('');
 
 
   const companyName = profile?.companyName || 'Notre entreprise';
+  const billedPeriods = Math.max(1, countPeriods(startDate, dueDate, frequency));
+  const formFinancials = subscriptionPeriodFinancials({
+    isActive: true, amount, currency, frequency, providerCost, providerCostFrequency, isOwnService,
+  }, billedPeriods);
 
   const handleCreate = async () => {
     if (!clientName.trim() || !serviceName.trim() || amount <= 0 || !startDate || !dueDate) {
       toast.error('Remplissez les champs obligatoires');
+      return;
+    }
+
+    if (!isOwnService && !providerName.trim()) {
+      toast.error('Indiquez le fournisseur ou cochez « Je fournis moi-même ce service »');
+      return;
+    }
+    if (!Number.isFinite(providerCost) || providerCost < 0) {
+      toast.error('Le coût fournisseur doit être un montant positif ou zéro');
       return;
     }
 
@@ -117,6 +134,10 @@ export default function Subscriptions() {
       frequency,
       amount,
       currency,
+      providerName: isOwnService ? '' : providerName.trim(),
+      providerCost: isOwnService ? 0 : providerCost,
+      providerCostFrequency,
+      isOwnService,
       startDate,
       nextDueDate,
       isActive: true,
@@ -143,6 +164,10 @@ export default function Subscriptions() {
     setFrequency('monthly');
     setAmount(0);
     setCurrency('USD');
+    setProviderName('');
+    setProviderCost(0);
+    setProviderCostFrequency('period');
+    setIsOwnService(false);
     setStartDate(new Date().toISOString().split('T')[0]);
     setDueDate(calculateDueDate(new Date().toISOString().split('T')[0], 'monthly'));
     setNotes('');
@@ -154,6 +179,8 @@ export default function Subscriptions() {
     setServiceName(sub.serviceName); setFrequency(sub.frequency);
     setServiceInstance(sub.serviceInstance || '');
     setAmount(sub.amount); setCurrency(sub.currency);
+    setProviderName(sub.providerName || ''); setProviderCost(sub.providerCost || 0);
+    setProviderCostFrequency(sub.providerCostFrequency || 'period'); setIsOwnService(sub.isOwnService || false);
     setStartDate(sub.startDate); setDueDate(sub.nextDueDate); setNotes(sub.notes || '');
     setShowDialog(true);
   };
@@ -230,6 +257,10 @@ export default function Subscriptions() {
   };
 
   const services = getUniqueServices();
+  const monthlyFinancials = monthlySubscriptionFinancials(
+    subscriptions,
+    (value, sourceCurrency) => convert(value, sourceCurrency as any, primaryCurrency as any),
+  );
 
   if (loading) {
     return (
@@ -255,14 +286,14 @@ export default function Subscriptions() {
       </div>
 
       {/* Services Catalog */}
-      <ServicesCatalog />
+      <ServicesCatalog onRenamed={renameService} />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         <Card className="bg-gradient-to-br from-primary/10 to-primary/5 border-0 shadow-md">
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Services</p>
-            <p className="text-2xl font-bold">{services.length}</p>
+            <p className="text-2xl font-bold">{catalogServices.length}</p>
           </CardContent>
         </Card>
         <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5 border-0 shadow-md">
@@ -275,8 +306,23 @@ export default function Subscriptions() {
           <CardContent className="p-4">
             <p className="text-xs text-muted-foreground">Revenus mensuels</p>
             <p className="text-2xl font-bold">
-              {monthlySubscriptionRevenue(subscriptions, (v, c) => convert(v, c as any, primaryCurrency as any))
-                .toLocaleString('fr-FR', { maximumFractionDigits: 0 })} {primaryCurrency}
+              {monthlyFinancials.revenue.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {primaryCurrency}
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-orange-500/10 to-orange-500/5 border-0 shadow-md">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Achats fournisseurs / mois</p>
+            <p className="text-2xl font-bold break-all">
+              {monthlyFinancials.providerCost.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {primaryCurrency}
+            </p>
+          </CardContent>
+        </Card>
+        <Card className="bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 border-0 shadow-md">
+          <CardContent className="p-4">
+            <p className="text-xs text-muted-foreground">Bénéfice net / mois</p>
+            <p className="text-2xl font-bold break-all">
+              {monthlyFinancials.profit.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {primaryCurrency}
             </p>
           </CardContent>
         </Card>
@@ -300,7 +346,7 @@ export default function Subscriptions() {
         <div className="space-y-4">
           {services.map(service => {
             const serviceSubscriptions = subscriptions.filter(
-              s => s.serviceName.toLowerCase() === service.name.toLowerCase()
+              s => s.serviceName.trim().toLowerCase() === service.name.trim().toLowerCase()
             );
             const isExpanded = expandedService === service.name;
 
@@ -337,6 +383,7 @@ export default function Subscriptions() {
                         );
                         const isOverdue = daysUntilDue < 0;
                         const isDueSoon = daysUntilDue >= 0 && daysUntilDue <= 7;
+                        const financials = subscriptionPeriodFinancials(sub);
 
                         return (
                           <div
@@ -364,6 +411,15 @@ export default function Subscriptions() {
                                   <span>{FREQ_LABELS[sub.frequency]}</span>
                                   <span className="font-medium text-foreground">{sub.amount.toLocaleString()} {sub.currency}</span>
                                   <span>Renouvellements: {sub.generatedCount}</span>
+                                  <span className="w-full">
+                                    {sub.isOwnService
+                                      ? 'Fournisseur : vous-même'
+                                      : `Fournisseur : ${sub.providerName || 'Non renseigné'}`}
+                                  </span>
+                                  <span>Coût d’achat : {financials.providerCost.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {sub.currency} / {FREQ_LABELS[sub.frequency].toLowerCase()}</span>
+                                  <span className={financials.profit >= 0 ? 'font-semibold text-green-600' : 'font-semibold text-destructive'}>
+                                    {financials.profit >= 0 ? 'Bénéfice' : 'Perte'} : {financials.profit.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {sub.currency} / {FREQ_LABELS[sub.frequency].toLowerCase()}
+                                  </span>
                                 </div>
                               </div>
                               <div className="flex gap-2 flex-wrap">
@@ -385,7 +441,7 @@ export default function Subscriptions() {
                                   {sub.isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                                   <span className="hidden sm:inline">{sub.isActive ? 'Pause' : 'Activer'}</span>
                                 </Button>
-                                <Button variant="ghost" size="icon" onClick={() => deleteSubscription(sub.id)} className="text-destructive h-8 w-8">
+                                <Button variant="ghost" size="icon" aria-label={`Supprimer l'abonnement de ${sub.clientName}`} onClick={() => deleteSubscription(sub.id)} className="text-destructive h-8 w-8">
                                   <Trash2 className="w-4 h-4" />
                                 </Button>
                               </div>
@@ -511,8 +567,8 @@ export default function Subscriptions() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Montant</Label>
-                <Input type="number" value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} placeholder="0" />
+                <Label htmlFor="subscription-amount">Montant</Label>
+                <Input id="subscription-amount" type="number" value={amount || ''} onChange={(e) => setAmount(Number(e.target.value))} placeholder="0" />
               </div>
               <div className="space-y-2">
                 <Label>Devise</Label>
@@ -524,6 +580,51 @@ export default function Subscriptions() {
                   ))}
                   </SelectContent>
                 </Select>
+              </div>
+            </div>
+
+            <div className="space-y-4 rounded-lg border bg-muted/20 p-4">
+              <div className="flex items-start gap-3">
+                <Checkbox
+                  id="own-service"
+                  checked={isOwnService}
+                  onCheckedChange={(checked) => setIsOwnService(checked === true)}
+                />
+                <div>
+                  <Label htmlFor="own-service">Je fournis moi-même ce service</Label>
+                  <p className="text-xs text-muted-foreground">Aucun achat fournisseur externe ne sera déduit.</p>
+                </div>
+              </div>
+              {!isOwnService && (
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="provider-name">Fournisseur du service *</Label>
+                    <Input id="provider-name" value={providerName} onChange={e => setProviderName(e.target.value)} placeholder="Ex. LWS" maxLength={255} />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="provider-cost">Prix d’achat fournisseur ({currency})</Label>
+                      <Input id="provider-cost" type="number" min="0" step="0.01" value={providerCost || ''} onChange={e => setProviderCost(Number(e.target.value))} placeholder="0" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Période du coût</Label>
+                      <Select value={providerCostFrequency} onValueChange={value => setProviderCostFrequency(value as 'period' | 'monthly')}>
+                        <SelectTrigger id="provider-cost-frequency"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="period">Par période facturée</SelectItem>
+                          <SelectItem value="monthly">Par mois</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              )}
+              <div className="rounded-md bg-background p-3 text-sm">
+                <p>Vente : <strong>{formFinancials.revenue.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {currency}</strong></p>
+                <p>Achat fournisseur : <strong>{formFinancials.providerCost.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {currency}</strong></p>
+                <p className={formFinancials.profit >= 0 ? 'font-semibold text-green-600' : 'font-semibold text-destructive'}>
+                  {formFinancials.profit >= 0 ? 'Bénéfice restant' : 'Perte'} : {formFinancials.profit.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {currency}
+                </p>
               </div>
             </div>
 
@@ -552,7 +653,7 @@ export default function Subscriptions() {
               <p className="text-muted-foreground">
                 💰 Total sur la période :{' '}
                 <strong>
-                  {(amount * Math.max(1, countPeriods(startDate, dueDate, frequency))).toLocaleString()} {currency}
+                  {formFinancials.revenue.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {currency}
                 </strong>
               </p>
             </div>

@@ -2561,10 +2561,14 @@ export type Database = {
           generated_count: number
           id: string
           is_active: boolean
+          is_own_service: boolean
           last_generated_at: string | null
           next_due_date: string
           notes: string | null
           payment_method: string | null
+          provider_cost: number
+          provider_cost_frequency: string
+          provider_name: string | null
           service_instance: string
           service_name: string
           start_date: string
@@ -2583,10 +2587,14 @@ export type Database = {
           generated_count?: number
           id?: string
           is_active?: boolean
+          is_own_service?: boolean
           last_generated_at?: string | null
           next_due_date: string
           notes?: string | null
           payment_method?: string | null
+          provider_cost?: number
+          provider_cost_frequency?: string
+          provider_name?: string | null
           service_instance?: string
           service_name: string
           start_date: string
@@ -2605,10 +2613,14 @@ export type Database = {
           generated_count?: number
           id?: string
           is_active?: boolean
+          is_own_service?: boolean
           last_generated_at?: string | null
           next_due_date?: string
           notes?: string | null
           payment_method?: string | null
+          provider_cost?: number
+          provider_cost_frequency?: string
+          provider_name?: string | null
           service_instance?: string
           service_name?: string
           start_date?: string

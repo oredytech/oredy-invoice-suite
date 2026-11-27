@@ -10,8 +10,11 @@ import {
   addToSyncQueue,
   bulkSaveInvoices,
   getSyncQueue,
+  getDebtsOffline,
+  saveDebtOffline,
 } from '@/lib/offlineDatabase';
 import { logActivity } from '@/lib/activityLog';
+import { debtStatusForInvoice, invoiceDebtBalance } from '@/lib/invoiceDebt';
 import { buildLegalSnapshot, normalizeLegalFields, ALL_LEGAL_FIELDS } from '@/lib/legalInfo';
 
 export const useOfflineInvoices = () => {
@@ -275,6 +278,19 @@ export const useOfflineInvoices = () => {
       await saveInvoiceOffline(updatedInvoice);
       setInvoices((prev) => prev.map((inv) => (inv.id === id ? updatedInvoice : inv)));
 
+      const linkedDebt = (await getDebtsOffline(user.id)).find(debt => debt.invoiceId === id);
+      let updatedDebt: any = null;
+      if (linkedDebt) {
+        const balance = invoiceDebtBalance(updatedInvoice);
+        updatedDebt = {
+          ...linkedDebt,
+          ...balance,
+          status: debtStatusForInvoice(balance.remainingAmount, balance.paidAmount, linkedDebt.dueDate),
+          updatedAt: new Date().toISOString(),
+        };
+        await saveDebtOffline(updatedDebt);
+      }
+
       // If online, update cloud
       if (isOnline && !user.isOffline) {
         try {
@@ -322,6 +338,24 @@ export const useOfflineInvoices = () => {
         }
       } else {
         await addToSyncQueue('invoice', 'update', updatedInvoice);
+      }
+
+      if (updatedDebt) {
+        if (isOnline && !user.isOffline) {
+          try {
+            const { error } = await supabase.from('debts').update({
+              total_amount: updatedDebt.totalAmount,
+              paid_amount: updatedDebt.paidAmount,
+              remaining_amount: updatedDebt.remainingAmount,
+              status: updatedDebt.status,
+            }).eq('id', updatedDebt.id).eq('user_id', user.id);
+            if (error) throw error;
+          } catch {
+            await addToSyncQueue('debt', 'update', updatedDebt);
+          }
+        } else {
+          await addToSyncQueue('debt', 'update', updatedDebt);
+        }
       }
 
       toast.success('Facture mise à jour');

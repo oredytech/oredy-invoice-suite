@@ -9,6 +9,7 @@ import {
   deleteSubscriptionOffline,
   bulkSaveSubscriptions,
   addToSyncQueue,
+  getSyncQueue,
 } from '@/lib/offlineDatabase';
 
 export interface Subscription {
@@ -21,6 +22,10 @@ export interface Subscription {
   frequency: RecurrenceFrequency;
   amount: number;
   currency: string;
+  providerName?: string;
+  providerCost: number;
+  providerCostFrequency: 'period' | 'monthly';
+  isOwnService: boolean;
   startDate: string;
   nextDueDate: string;
   endDate?: string;
@@ -99,6 +104,10 @@ function mapSub(s: any): Subscription {
     frequency: (s.frequency || 'monthly') as RecurrenceFrequency,
     amount: Number(s.amount ?? 0),
     currency: s.currency || 'USD',
+    providerName: s.provider_name ?? s.providerName ?? '',
+    providerCost: Number(s.provider_cost ?? s.providerCost ?? 0),
+    providerCostFrequency: (s.provider_cost_frequency ?? s.providerCostFrequency ?? 'period') as 'period' | 'monthly',
+    isOwnService: s.is_own_service ?? s.isOwnService ?? false,
     startDate: s.start_date || s.startDate,
     nextDueDate: s.next_due_date || s.nextDueDate,
     endDate: s.end_date || s.endDate,
@@ -127,8 +136,15 @@ export function useSubscriptions() {
       .order('next_due_date', { ascending: true });
     if (error) throw error;
     const mapped = (data || []).map(mapSub);
-    await bulkSaveSubscriptions(mapped);
-    return mapped;
+    const pending = (await getSyncQueue()).filter(q => q.type === 'subscription' && q.data.userId === user.id);
+    const merged = new Map(mapped.map(s => [s.id, s]));
+    for (const q of pending) {
+      if (q.action === 'delete') merged.delete(q.data.id);
+      else merged.set(q.data.id, mapSub(q.data));
+    }
+    const result = [...merged.values()];
+    await bulkSaveSubscriptions(result);
+    return result;
   }, [user]);
 
   const fetchSubscriptions = useCallback(async () => {
@@ -179,6 +195,10 @@ export function useSubscriptions() {
             service_name: data.serviceName, frequency: data.frequency,
             service_instance: data.serviceInstance || '',
             amount: data.amount, currency: data.currency,
+            provider_name: data.providerName || null,
+            provider_cost: data.isOwnService ? 0 : data.providerCost,
+            provider_cost_frequency: data.providerCostFrequency,
+            is_own_service: data.isOwnService,
             start_date: data.startDate, next_due_date: data.nextDueDate,
             end_date: data.endDate || null, payment_method: data.paymentMethod || null,
             is_active: data.isActive, auto_renew: data.autoRenew,
@@ -219,6 +239,10 @@ export function useSubscriptions() {
           if (data.frequency !== undefined) updateData.frequency = data.frequency;
           if (data.amount !== undefined) updateData.amount = data.amount;
           if (data.currency !== undefined) updateData.currency = data.currency;
+          if (data.providerName !== undefined) updateData.provider_name = data.providerName || null;
+          if (data.providerCost !== undefined || data.isOwnService !== undefined) updateData.provider_cost = data.isOwnService ? 0 : (data.providerCost ?? existing.providerCost);
+          if (data.providerCostFrequency !== undefined) updateData.provider_cost_frequency = data.providerCostFrequency;
+          if (data.isOwnService !== undefined) updateData.is_own_service = data.isOwnService;
           if (data.startDate !== undefined) updateData.start_date = data.startDate;
           if (data.endDate !== undefined) updateData.end_date = data.endDate || null;
           if (data.notes !== undefined) updateData.notes = data.notes;
@@ -250,7 +274,8 @@ export function useSubscriptions() {
 
       if (isOnline && !user?.isOffline) {
         try {
-          await supabase.from('subscriptions').delete().eq('id', id);
+          const { error } = await supabase.from('subscriptions').delete().eq('id', id);
+          if (error) throw error;
         } catch (e) { await addToSyncQueue('subscription', 'delete', { id }); }
       } else {
         await addToSyncQueue('subscription', 'delete', { id });
@@ -281,10 +306,19 @@ export function useSubscriptions() {
   const getSubscriberCount = (serviceName: string) =>
     subscriptions.filter(s => s.serviceName.toLowerCase() === serviceName.toLowerCase() && s.isActive).length;
 
+  const renameService = async (previousName: string, newName: string) => {
+    const previousKey = previousName.trim().toLowerCase();
+    const targets = subscriptions.filter(s => s.serviceName.trim().toLowerCase() === previousKey);
+    for (const sub of targets) {
+      if (!await updateSubscription(sub.id, { serviceName: newName.trim() })) return false;
+    }
+    return true;
+  };
+
   const getUniqueServices = () => {
     const serviceMap = new Map<string, { name: string; subscriberCount: number; totalRevenue: number }>();
     subscriptions.forEach(s => {
-      const key = s.serviceName.toLowerCase();
+      const key = s.serviceName.trim().toLowerCase();
       const existing = serviceMap.get(key);
       if (existing) {
         existing.subscriberCount += s.isActive ? 1 : 0;
@@ -299,6 +333,6 @@ export function useSubscriptions() {
   return {
     subscriptions, loading, createSubscription, updateSubscription, deleteSubscription,
     toggleActive, getDueSubscriptions, getSubscriptionsForClient, getSubscriberCount,
-    getUniqueServices, refetch: fetchSubscriptions,
+    getUniqueServices, renameService, refetch: fetchSubscriptions,
   };
 }

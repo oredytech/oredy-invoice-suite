@@ -14,6 +14,8 @@ import {
   markInvoiceSynced,
 } from '@/lib/offlineStorage';
 import { toast } from 'sonner';
+import { getSyncQueue as getMainSyncQueue, removeSyncQueueItem as removeMainSyncQueueItem } from '@/lib/offlineDatabase';
+import { syncOfflineQueueItem } from '@/lib/cloudSync';
 
 export function useOfflineSync() {
   const { user } = useOfflineAuth();
@@ -96,6 +98,17 @@ export function useOfflineSync() {
           await removeSyncQueueItem(item.id);
         } catch (e) {
           console.error('Sync item failed:', e);
+        }
+      }
+
+      const mainQueue = await getMainSyncQueue();
+      for (const item of mainQueue) {
+        if (item.data?.userId && item.data.userId !== user.id) continue;
+        try {
+          await syncOfflineQueueItem(item, user.id);
+          await removeMainSyncQueueItem(item.id);
+        } catch (error) {
+          console.error('Main offline sync item failed:', error);
         }
       }
 

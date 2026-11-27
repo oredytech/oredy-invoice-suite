@@ -4,7 +4,8 @@ import type { Subscription } from '@/hooks/useSubscriptions';
 
 const sub: Subscription = {
   id: 'sub', userId: 'user', clientName: 'Client', serviceName: 'Internet',
-  frequency: 'monthly', amount: 100, currency: 'USD', startDate: '2026-09-10',
+  frequency: 'monthly', amount: 100, currency: 'USD', providerName: '', providerCost: 0,
+  providerCostFrequency: 'period', isOwnService: true, startDate: '2026-09-10',
   nextDueDate: '2026-10-10', isActive: true, autoRenew: true, generatedCount: 0,
   createdAt: '', updatedAt: '',
 };

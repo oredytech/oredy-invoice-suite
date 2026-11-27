@@ -29,12 +29,55 @@ export function invoiceMoneyTotals(invoices: Bill[], value: Value) {
 }
 
 const PER_MONTH: Record<RecurrenceFrequency, number> = { weekly: 52 / 12, monthly: 1, quarterly: 1 / 3, yearly: 1 / 12 };
+const MONTHS_PER_PERIOD: Record<RecurrenceFrequency, number> = { weekly: 12 / 52, monthly: 1, quarterly: 3, yearly: 12 };
+
+export type SubscriptionMoney = {
+  isActive: boolean;
+  amount: number;
+  currency: string;
+  frequency: RecurrenceFrequency;
+  providerCost?: number | null;
+  providerCostFrequency?: 'period' | 'monthly';
+  isOwnService?: boolean;
+};
+
+/** Supplier purchase cost for one customer billing period, in the subscription currency. */
+export function providerCostPerPeriod(sub: Pick<SubscriptionMoney, 'providerCost' | 'providerCostFrequency' | 'isOwnService' | 'frequency'>) {
+  if (sub.isOwnService) return 0;
+  const cost = Math.max(0, Number(sub.providerCost) || 0);
+  return sub.providerCostFrequency === 'monthly'
+    ? cost * (MONTHS_PER_PERIOD[sub.frequency] ?? 1)
+    : cost;
+}
+
+/** Sales, supplier purchase cost and profit for the displayed number of billed periods. */
+export function subscriptionPeriodFinancials(sub: SubscriptionMoney, periods = 1) {
+  const count = Math.max(1, Number(periods) || 1);
+  const revenue = (Number(sub.amount) || 0) * count;
+  const providerCost = providerCostPerPeriod(sub) * count;
+  return { revenue: round(revenue), providerCost: round(providerCost), profit: round(revenue - providerCost) };
+}
 
 /** Monthly equivalent of all active subscriptions, converted to one currency. */
 export function monthlySubscriptionRevenue(
-  subs: { isActive: boolean; amount: number; currency: string; frequency: RecurrenceFrequency }[],
+  subs: SubscriptionMoney[],
   value: Value,
 ) {
   return round(subs.filter(s => s.isActive)
     .reduce((s, sub) => s + value(Number(sub.amount) || 0, sub.currency) * (PER_MONTH[sub.frequency] ?? 1), 0));
+}
+
+/** Monthly recurring sales, supplier costs and profit; every row is converted before addition. */
+export function monthlySubscriptionFinancials(subs: SubscriptionMoney[], value: Value) {
+  const active = subs.filter(s => s.isActive);
+  const revenue = monthlySubscriptionRevenue(active, value);
+  const providerCost = round(active.reduce((sum, sub) => {
+    const monthlyCost = sub.isOwnService
+      ? 0
+      : sub.providerCostFrequency === 'monthly'
+        ? Math.max(0, Number(sub.providerCost) || 0)
+        : providerCostPerPeriod(sub) * (PER_MONTH[sub.frequency] ?? 1);
+    return sum + value(monthlyCost, sub.currency);
+  }, 0));
+  return { revenue, providerCost, profit: round(revenue - providerCost) };
 }

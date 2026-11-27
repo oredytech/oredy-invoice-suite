@@ -141,6 +141,20 @@
       "when": 1795664193709,
       "tag": "0019_allow_invoice_partial_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1795766004483,
+      "tag": "0020_add_subscription_provider_costs",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795766020508,
+      "tag": "0021_add_subscription_provider_cost_frequency",
+      "breakpoints": true
     }
   ]
 }

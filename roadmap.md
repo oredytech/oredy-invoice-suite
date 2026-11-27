@@ -1,18 +1,9 @@
 # Roadmap
-- [ ] Fix advance persistence, document display and linked debt balances; verify reports
-- [ ] Add an amount to existing payable/receivable debts, preserving payments and history
-- [x] Clients page: money totals converted to the main currency, only real invoices, advances deducted
-- [x] Stock: scan product label (Vente / Achat) with automatic totals — Scanner button on Stock page
-- [x] Suppliers: invite, supplier account space, submit products, shop validation into stock (Fournisseurs tab)
-- [x] Supplier progress view + daily sales summary email (deployed, daily 19:00 Lubumbashi)
-- [x] Fixed charges: prefill a new charge from the rented home already saved in "Mon logement loué"
-- [x] Invoices: advance (acompte) with automatic balance due
-- [ ] Scan sale: optionally create an invoice/receipt for the sale (to discuss)
-- [ ] Team members: access to the owner's stock (to discuss)
-- [ ] PDF A5 format: short invoices still spread over several pages
-- [ ] Money totals: Dépenses & bénéfices profit counts only collected real invoices
-- [ ] Money totals: Reports unpaid/partial, only real invoices, "Partiel" in status chart
-- [ ] Money totals: Dashboard monthly chart unpaid deducts advance
-- [ ] Money totals: Home page + monthly goals (advance deducted, real invoices, advances count as collected)
-- [ ] Money totals: Subscriptions monthly revenue converted to primary currency
-- [ ] Reminders: partial invoices get reminders, email shows balance due, no proforma reminders
+- [ ] Vérifier et terminer l’enregistrement des avances sur les factures, documents et rapports
+- [ ] Vérifier l’ajout d’un montant aux dettes « Je dois » et « On me doit », avec historique
+- [ ] Corriger le renommage et les compteurs du catalogue de services
+- [ ] Ajouter fournisseur, coût d’achat par période ou par mois et bénéfice net aux abonnements et rapports
+- [ ] Vérifier les règles de calcul par des tests et les parcours principaux dans l’aperçu
+- [ ] Corriger le PDF A5 des factures courtes
+- [ ] Vente par scan : création facultative d’une facture ou d’un reçu (à décider)
+- [ ] Membres d’équipe : accès au stock du propriétaire (à décider)

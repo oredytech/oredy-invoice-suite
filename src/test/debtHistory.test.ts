@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeDebtChanges, recomputeDebt } from '@/hooks/useDebts';
+import { computeDebtChanges, increaseDebt, recomputeDebt } from '@/hooks/useDebts';
 
 describe('modification des dettes', () => {
   it("l'historique ne garde que les champs réellement modifiés", () => {
@@ -14,5 +14,15 @@ describe('modification des dettes', () => {
   });
   it('rien payé et échéance passée devient « en retard »', () => {
     expect(recomputeDebt(100, 0, '2026-01-01', '2026-10-09').status).toBe('overdue');
+  });
+  it('ajouter 3 USD à une dette de 10 USD porte le total et le reste à 13 USD', () => {
+    expect(increaseDebt({ totalAmount: 10, paidAmount: 0, dueDate: '2099-01-01' }, 3)).toEqual({
+      totalAmount: 13, remainingAmount: 13, status: 'pending',
+    });
+  });
+  it('ajouter 3 USD après un remboursement conserve les paiements et rouvre le solde', () => {
+    expect(increaseDebt({ totalAmount: 10, paidAmount: 10, dueDate: '2099-01-01' }, 3)).toEqual({
+      totalAmount: 13, remainingAmount: 3, status: 'partial',
+    });
   });
 });

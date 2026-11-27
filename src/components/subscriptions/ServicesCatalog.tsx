@@ -101,7 +101,11 @@ function ServiceFormDialog({ open, onOpenChange, onSubmit, title, submitLabel, n
   );
 }
 
-export function ServicesCatalog() {
+interface ServicesCatalogProps {
+  onRenamed?: (previousName: string, newName: string) => Promise<boolean>;
+}
+
+export function ServicesCatalog({ onRenamed }: ServicesCatalogProps) {
   const { services, loading, createService, updateService, deleteService } = useSubscriptionServices();
   const [showForm, setShowForm] = useState(false);
   const [editTarget, setEditTarget] = useState<SubscriptionService | null>(null);
@@ -141,7 +145,17 @@ export function ServicesCatalog() {
 
   const handleUpdate = async () => {
     if (!editTarget || !name.trim()) return;
-    await updateService(editTarget.id, { name, description, defaultPrice, defaultCurrency, defaultFrequency });
+    const duplicate = services.find(s => s.id !== editTarget.id && s.name.trim().toLowerCase() === name.trim().toLowerCase());
+    if (duplicate) {
+      toast.error(`Le service "${duplicate.name}" existe déjà dans le catalogue`);
+      return;
+    }
+    const previousName = editTarget.name;
+    const saved = await updateService(editTarget.id, { name: name.trim(), description, defaultPrice, defaultCurrency, defaultFrequency });
+    if (!saved) return;
+    if (onRenamed && previousName.trim().toLowerCase() !== name.trim().toLowerCase()) {
+      await onRenamed(previousName, name.trim());
+    }
     resetForm(); setEditTarget(null);
   };
 
