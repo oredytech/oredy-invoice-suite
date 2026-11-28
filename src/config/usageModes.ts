@@ -15,7 +15,7 @@ export const MODE_FEATURES: Partial<Record<UsageMode, { key: string; label: stri
   billing: [
     { key: 'invoices', label: 'Factures & documents', paths: ['/create', '/history', '/templates'] },
     { key: 'clients', label: 'Clients', paths: ['/clients'] },
-    { key: 'subscriptions', label: 'Abonnements', paths: ['/subscriptions'] },
+    { key: 'subscriptions', label: 'Abonnements', paths: ['/subscriptions', '/paiements-rappels'] },
     { key: 'stock', label: 'Stock, ventes & boutique', paths: ['/stock'] },
     { key: 'debts', label: 'Dettes & créances', paths: ['/debts'] },
     { key: 'expenses', label: 'Dépenses & bénéfices', paths: ['/expenses'] },

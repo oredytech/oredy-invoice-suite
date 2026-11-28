@@ -58,18 +58,17 @@ export default function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-background">
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between p-4 facelect-gradient border-b border-white/10">
-        <div className="flex items-center gap-3">
-          <div className="p-1.5 rounded-lg bg-white/10">
-            <img src={facelecLogo} alt="FACELECT" className="w-8 h-8 object-contain" />
+      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-3 py-2 facelect-gradient shadow-sm border-b border-white/10">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="p-1 rounded-lg bg-white/10">
+            <img src={facelecLogo} alt="FACELECT" className="w-7 h-7 object-contain" />
           </div>
-          <div>
-            <h1 className="font-bold text-base text-white">FACELECT</h1>
-            <p className="text-[10px] text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
+          <div className="leading-tight">
+            <h1 className="font-bold text-sm text-white">FACELECT</h1>
+            <p className="text-[10px] text-white/70 truncate max-w-[160px]">{sectorConfig?.label || 'Facture Électronique'}</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <NotificationBell />
           <OfflineIndicator />
           <Button
             variant="ghost"
@@ -82,6 +81,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </Button>
         </div>
+      </div>
+
+      {/* Mobile notifications: floating bottom-right */}
+      <div className="lg:hidden fixed bottom-4 right-4 z-40 rounded-full bg-card border shadow-lg">
+        <NotificationBell />
       </div>
 
       {/* Mobile Navigation Overlay */}
@@ -217,7 +221,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 lg:ml-64 mt-[72px] lg:mt-0 overflow-auto">
+      <main className="flex-1 lg:ml-64 mt-[52px] lg:mt-0 overflow-auto">
         <div className="p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
     </div>
