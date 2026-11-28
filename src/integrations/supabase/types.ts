@@ -74,6 +74,39 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_email_drafts: {
+        Row: {
+          created_at: string
+          created_by: string
+          cta_label: string
+          cta_url: string
+          html: string
+          id: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          cta_label?: string
+          cta_url?: string
+          html?: string
+          id?: string
+          subject?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          cta_label?: string
+          cta_url?: string
+          html?: string
+          id?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_withdrawals: {
         Row: {
           admin_id: string

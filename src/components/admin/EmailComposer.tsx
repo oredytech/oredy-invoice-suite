@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 import RichTextEditor from '@/components/contracts/RichTextEditor';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -22,8 +24,46 @@ export function emailFrame(d: MailDraft) {
 export function EmailComposer({ value, onChange }: { value: MailDraft; onChange: (d: MailDraft) => void }) {
   const [key, setKey] = useState(0);
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
+  const [drafts, setDrafts] = useState<{ id: string; subject: string; html: string; cta_label: string; cta_url: string; updated_at: string }[]>([]);
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const loadDrafts = async () => {
+    const { data } = await supabase.from('admin_email_drafts').select('*').order('updated_at', { ascending: false }).limit(50);
+    setDrafts(data || []);
+  };
+  useEffect(() => { loadDrafts(); }, []);
+  const saveDraft = async () => {
+    if (!value.subject.trim() && !value.html.replace(/<[^>]+>/g, '').trim()) { toast.error('Brouillon vide'); return; }
+    setSaving(true);
+    const row = { subject: value.subject, html: value.html, cta_label: value.ctaLabel, cta_url: value.ctaUrl };
+    const res = draftId
+      ? await supabase.from('admin_email_drafts').update(row).eq('id', draftId).select('id').single()
+      : await supabase.from('admin_email_drafts').insert(row).select('id').single();
+    setSaving(false);
+    if (res.error) { toast.error('Enregistrement impossible : ' + res.error.message); return; }
+    setDraftId(res.data.id); toast.success('Brouillon enregistré'); loadDrafts();
+  };
+  const openDraft = (id: string) => {
+    const d = drafts.find((x) => x.id === id); if (!d) return;
+    onChange({ subject: d.subject, html: d.html, ctaLabel: d.cta_label, ctaUrl: d.cta_url }); setDraftId(d.id); setKey((k) => k + 1);
+  };
+  const deleteDraft = async () => {
+    if (!draftId || !window.confirm('Supprimer ce brouillon ?')) return;
+    const { error } = await supabase.from('admin_email_drafts').delete().eq('id', draftId);
+    if (error) { toast.error(error.message); return; }
+    setDraftId(null); toast.success('Brouillon supprimé'); loadDrafts();
+  };
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border p-2">
+        <span className="text-xs text-muted-foreground">Brouillons :</span>
+        <select aria-label="Brouillons" className="h-8 rounded-md border bg-background px-2 text-xs max-w-[220px]" value={draftId ?? ''} onChange={(e) => e.target.value ? openDraft(e.target.value) : setDraftId(null)}>
+          <option value="">— Nouveau message —</option>
+          {drafts.map((d) => <option key={d.id} value={d.id}>{(d.subject || 'Sans objet').slice(0, 40)} · {new Date(d.updated_at).toLocaleDateString('fr-FR')}</option>)}
+        </select>
+        <Button type="button" size="sm" className="h-8 text-xs" onClick={saveDraft} disabled={saving}>{saving ? 'Enregistrement…' : draftId ? 'Mettre à jour le brouillon' : 'Enregistrer le brouillon'}</Button>
+        {draftId && <Button type="button" size="sm" variant="outline" className="h-8 text-xs" onClick={deleteDraft}>Supprimer</Button>}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">Modèles :</span>
         {TEMPLATES.map((t) => (
