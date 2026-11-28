@@ -2,7 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { reminderMilestone, renewalMessage, serviceTitle } from '../_shared/subscriptionReminderRules.ts';
-const Input = z.object({ dispatchToken: z.string().uuid().optional(), subscriptionId: z.string().uuid().optional(), preview: z.boolean().optional() }).strict();
+const Input = z.object({ dispatchToken: z.string().uuid().optional(), subscriptionId: z.string().uuid().optional(), preview: z.boolean().optional(), testEmail: z.string().email().max(254).optional() }).strict();
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 const esc = (value: string) => value.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c] || c));
 const safeUrl = (value: unknown): string => { try { const url = new URL(String(value)); return url.protocol === 'https:' ? url.toString() : ''; } catch { return ''; } };
@@ -12,7 +12,8 @@ Deno.serve(async req => {
   try {
     const parsed = Input.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return json({ error: 'Requête invalide' }, 400);
-    const { dispatchToken, subscriptionId, preview } = parsed.data;
+    const { dispatchToken, subscriptionId, preview, testEmail } = parsed.data;
+    if (testEmail && (dispatchToken || preview)) return json({ error: 'Test invalide' }, 400);
     const url = Deno.env.get('SUPABASE_URL'), service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY'), anon = Deno.env.get('SUPABASE_ANON_KEY');
     if (!url || !service || !anon) return json({ error: 'Configuration indisponible' }, 500);
     const admin = createClient(url, service);
@@ -27,7 +28,7 @@ Deno.serve(async req => {
       const client = createClient(url, anon, { global: { headers: { Authorization: authorization } } });
       const { data: { user } } = await client.auth.getUser(authorization.replace(/^Bearer /, ''));
       if (!user) return json({ error: 'Non connecté' }, 401);
-      if (!preview || !subscriptionId) return json({ error: 'Aperçu d’un abonnement requis' }, 403);
+      if ((!preview && !testEmail) || !subscriptionId) return json({ error: 'Aperçu d’un abonnement requis' }, 403);
       owner = user.id;
     }
     const site = safeUrl(Deno.env.get('PUBLIC_SITE_URL') || 'https://facelect.com');
@@ -42,7 +43,7 @@ Deno.serve(async req => {
     const previews: unknown[] = [];
     for (const sub of subscriptions || []) {
       const milestone = reminderMilestone(sub.next_due_date, today);
-      if (!milestone && !preview) { skipped++; continue; }
+      if (!milestone && !preview && !testEmail) { skipped++; continue; }
       const [{ data: profile, error: profileError }, { data: client, error: clientError }, { data: logo }] = await Promise.all([
         admin.from('profiles').select('company_name,company_email,company_phone,company_website,company_address,rccm,id_nat,tax_number,vat_number,is_suspended').eq('user_id', sub.user_id).maybeSingle(),
         sub.client_id ? admin.from('clients').select('email').eq('id', sub.client_id).eq('user_id', sub.user_id).is('deleted_at', null).maybeSingle() : Promise.resolve({ data: null, error: null }),
@@ -53,6 +54,22 @@ Deno.serve(async req => {
       const company = profile?.company_name || 'FACELECT';
       const contacts = [profile?.company_phone, profile?.company_email, profile?.company_website, profile?.company_address, profile?.rccm ? `RCCM : ${profile.rccm}` : '', profile?.id_nat ? `ID NAT : ${profile.id_nat}` : '', profile?.tax_number ? `N° fiscal : ${profile.tax_number}` : '', profile?.vat_number ? `TVA : ${profile.vat_number}` : ''].filter((s): s is string => !!s);
       if (preview) { previews.push({ subscriptionId: sub.id, service: serviceTitle(sub.service_name, sub.service_instance), dueDate: sub.next_due_date, milestone, recipientEmail: client?.email || null, company, contacts, logoUrl: safeUrl(logo?.logo_url), paymentUrl: `${base}/pay/(créé lors du rappel)` }); continue; }
+      if (testEmail) {
+        // Owner-triggered test: sent to the chosen address, not logged, so real scheduled reminders are unaffected.
+        const gatewayKey = Deno.env.get('LOVABLE_API_KEY'), resendKey = Deno.env.get('RESEND_API_KEY');
+        if (!gatewayKey || !resendKey) return json({ error: 'Envoi email non configuré' }, 500);
+        const token = crypto.randomUUID().replace(/-/g, '');
+        const { error } = await admin.from('payment_requests').insert({ user_id: sub.user_id, public_token: token, amount: sub.amount, currency: sub.currency, reference: `ABO-${sub.id}-${sub.next_due_date}-TEST`, description: `Renouvellement ${serviceTitle(sub.service_name, sub.service_instance)} — ${sub.client_name}`, recipient_name: sub.client_name });
+        if (error) throw error;
+        const paymentUrl = `${base}/pay/${token}`;
+        const text = renewalMessage({ company, service: sub.service_name, instance: sub.service_instance, frequency: sub.frequency, due: sub.next_due_date, amount: Number(sub.amount), currency: sub.currency, paymentUrl, contacts });
+        const logoUrl = safeUrl(logo?.logo_url);
+        const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px">${logoUrl ? `<img src="${esc(logoUrl)}" alt="${esc(company)}" style="max-width:180px;max-height:80px"/>` : ''}<p style="white-space:pre-line">${esc(text)}</p><p><a href="${esc(paymentUrl)}">Payer mon renouvellement</a></p></div>`;
+        const response = await fetch('https://connector-gateway.lovable.dev/resend/emails', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${gatewayKey}`, 'X-Connection-Api-Key': resendKey }, body: JSON.stringify({ from: 'FACELECT <no-reply@facelect.com>', to: [testEmail], subject: `Renouvellement : ${serviceTitle(sub.service_name, sub.service_instance)}`, text, html }) });
+        const body = await response.text();
+        if (!response.ok) return json({ error: `Resend ${response.status}`, details: body }, 502);
+        return json({ ok: true, sent: 1, service: serviceTitle(sub.service_name, sub.service_instance), dueDate: sub.next_due_date, paymentUrl, provider: JSON.parse(body) });
+      }
       const recipient = z.string().email().safeParse(client?.email);
       if (!recipient.success) { skipped++; continue; }
       // Unique claim before side effects; retries reuse the same payment token and provider idempotency key.
