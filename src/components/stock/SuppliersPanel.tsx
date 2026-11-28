@@ -30,7 +30,10 @@ async function sendInvite(supplierId: string) {
   const { error } = await supabase.functions.invoke('notify-supplier', { body: { supplierId } });
   if (error) {
     const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
-    throw new Error(details?.error || 'Envoi de l’invitation impossible');
+    const domainUnverified = details?.status === 403 && String(details?.details || '').includes('domain is not verified');
+    throw new Error(domainUnverified
+      ? 'Le domaine facelect.com doit être vérifié dans le compte Resend relié à FACELECT avant l’envoi des invitations.'
+      : details?.details ? `${details.error} : ${details.details}` : details?.error || 'Envoi de l’invitation impossible');
   }
 }
 
@@ -40,6 +43,7 @@ export default function SuppliersPanel({ products, onStockChanged, onPendingCoun
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [deliveries, setDeliveries] = useState<Delivery[]>([]);
   const [sold, setSold] = useState<Record<string, number>>({});
+  const [sentInvites, setSentInvites] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '' });
@@ -50,12 +54,15 @@ export default function SuppliersPanel({ products, onStockChanged, onPendingCoun
   const load = useCallback(async () => {
     if (!user || !online) { setLoading(false); return; }
     setLoading(true);
-    const [s, d, x] = await Promise.all([
+    const [s, d, x, invites] = await Promise.all([
       supabase.from('suppliers').select('id, name, email, phone, supplier_user_id, is_active, linked_at').eq('owner_id', user.id).order('created_at'),
       supabase.from('supplier_deliveries').select('*').eq('owner_id', user.id).order('created_at', { ascending: false }).limit(300),
       supabase.rpc('shop_supplier_sales'),
+      supabase.from('supplier_invite_log').select('supplier_id').eq('owner_id', user.id),
     ]);
-    if (s.error || d.error) toast.error((s.error || d.error)!.message);
+    const loadError = s.error || d.error || invites.error;
+    if (loadError) toast.error(loadError.message);
+    setSentInvites(new Set((invites.data || []).map(i => i.supplier_id)));
     setSuppliers((s.data as Supplier[]) || []);
     setDeliveries((d.data as unknown as Delivery[]) || []);
     setSold(Object.fromEntries(((x.data as { delivery_id: string; sold: number }[]) || []).map(r => [r.delivery_id, r.sold])));
@@ -87,7 +94,7 @@ export default function SuppliersPanel({ products, onStockChanged, onPendingCoun
 
   const resend = async (s: Supplier) => {
     setBusy(s.id);
-    try { await sendInvite(s.id); toast.success(`Invitation renvoyée à ${s.email}`); }
+    try { await sendInvite(s.id); setSentInvites(prev => new Set([...prev, s.id])); toast.success(`Invitation renvoyée à ${s.email}`); }
     catch (e: any) { toast.error(e.message); }
     finally { setBusy(null); }
   };
@@ -183,7 +190,7 @@ export default function SuppliersPanel({ products, onStockChanged, onPendingCoun
               <div key={s.id} className="rounded-xl border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-medium flex items-center gap-2 flex-wrap"><Truck className="w-4 h-4 text-primary" /> {s.name}
-                    {s.supplier_user_id ? <Badge variant="secondary" className="gap-1"><UserCheck className="w-3 h-3" /> Compte relié</Badge> : <Badge variant="outline">Invitation envoyée</Badge>}
+                    {s.supplier_user_id ? <Badge variant="secondary" className="gap-1"><UserCheck className="w-3 h-3" /> Compte relié</Badge> : <Badge variant="outline">{sentInvites.has(s.id) ? 'Invitation envoyée' : 'Invitation non envoyée'}</Badge>}
                   </p>
                   <p className="text-xs text-muted-foreground break-all">{s.email}{s.phone ? ` · ${s.phone}` : ''} · {so} vendu{so > 1 ? 's' : ''} sur {rec} reçu{rec > 1 ? 's' : ''}</p>
                 </div>

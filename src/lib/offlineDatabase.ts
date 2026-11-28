@@ -1,5 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 import { Invoice, DocumentTemplate } from '@/types/invoice';
+import type { Debt } from '@/hooks/useDebts';
+import { creditSaleTotals } from '@/lib/creditSale';
 
 const DB_NAME = 'facelect-offline-db';
 const DB_VERSION = 3;
@@ -217,6 +219,28 @@ export async function bulkSaveProducts(products: any[]): Promise<void> {
 
 export async function saveDebtOffline(debt: any): Promise<void> {
   await saveToStore('debts', debt);
+}
+
+/** Reserve stock and queue the credit in the same local transaction. */
+export async function saveCreditDebtOffline(debt: Debt): Promise<void> {
+  if (!debt.creditItem) throw new Error('Produit ou service requis');
+  const db = await getDB();
+  const tx = db.transaction(['products', 'debts', 'syncQueue'], 'readwrite');
+  try {
+    if (debt.creditItem.kind === 'product') {
+      const product = await tx.objectStore('products').get(debt.creditItem.id);
+      if (!product || product.userId !== debt.userId || !product.isActive) throw new Error('Produit indisponible');
+      const { newStock } = creditSaleTotals(debt.creditItem, product.quantityInStock);
+      await tx.objectStore('products').put({ ...product, quantityInStock: newStock, updatedAt: debt.updatedAt });
+    } else creditSaleTotals(debt.creditItem);
+    await tx.objectStore('debts').put(debt);
+    await tx.objectStore('syncQueue').put({ id: crypto.randomUUID(), type: 'debt', action: 'create', data: debt, timestamp: Date.now(), retryCount: 0 });
+    await tx.done;
+  } catch (error) {
+    tx.abort();
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function getDebtsOffline(userId: string): Promise<any[]> {

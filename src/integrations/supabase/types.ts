@@ -456,6 +456,7 @@ export type Database = {
           client_name: string
           client_whatsapp: string | null
           created_at: string
+          credit_item: Json | null
           creditor_name: string | null
           currency: string
           deleted_at: string | null
@@ -479,6 +480,7 @@ export type Database = {
           client_name: string
           client_whatsapp?: string | null
           created_at?: string
+          credit_item?: Json | null
           creditor_name?: string | null
           currency?: string
           deleted_at?: string | null
@@ -502,6 +504,7 @@ export type Database = {
           client_name?: string
           client_whatsapp?: string | null
           created_at?: string
+          credit_item?: Json | null
           creditor_name?: string | null
           currency?: string
           deleted_at?: string | null
@@ -3146,6 +3149,7 @@ export type Database = {
         Args: { p_id: string }
         Returns: boolean
       }
+      create_credit_debt: { Args: { p_debt: Json }; Returns: Json }
       create_lease_payment_request: {
         Args: { p_months?: number; p_token: string }
         Returns: string

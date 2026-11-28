@@ -1,4 +1,6 @@
 # Roadmap
+- [ ] Dettes : sélectionner produits/services, calculer le crédit et enregistrer les sorties de stock
+- [ ] Fournisseurs : corriger et vérifier l’email d’invitation
 - [ ] Vérifier et terminer l’enregistrement des avances sur les factures, documents et rapports
 - [ ] Vérifier l’ajout d’un montant aux dettes « Je dois » et « On me doit », avec historique
 - [ ] Corriger le renommage et les compteurs du catalogue de services

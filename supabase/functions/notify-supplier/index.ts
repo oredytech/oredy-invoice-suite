@@ -5,7 +5,7 @@ import { z } from 'npm:zod@3';
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/resend';
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
+const esc = (s: string) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
 const headerSafe = (v: unknown) => String(v ?? '').replace(/[<>"\r\n]/g, '').trim().slice(0, 60);
 const SAME_SUPPLIER_HOURS = 12;
 const DAILY_INVITES = 20;
@@ -72,7 +72,8 @@ Deno.serve(async (req) => {
     if (!r.ok) {
       const t = await r.text();
       console.error(`Resend ${r.status}: ${t}`);
-      return json({ error: 'Envoi de l’email impossible' }, 502);
+      const detail = JSON.parse(t || '{}');
+      return json({ error: 'Envoi de l’email impossible', status: r.status, details: detail.message || detail.error || t }, 502);
     }
     await admin.from('supplier_invite_log').insert({ owner_id: user.id, supplier_id: sup.id, recipient_email: sup.email });
     return json({ success: true });

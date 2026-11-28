@@ -27,6 +27,9 @@ import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { Pencil } from 'lucide-react';
 import EditDebtDialog from '@/components/debts/EditDebtDialog';
+import CreditCatalogPicker from '@/components/debts/CreditCatalogPicker';
+import { useSubscriptionServices } from '@/hooks/useSubscriptionServices';
+import { creditSaleTotals, type CreditItem } from '@/lib/creditSale';
 
 export default function Debts() {
   const { debts, loading, createDebt, updateDebt, addAmount, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
@@ -35,7 +38,8 @@ export default function Debts() {
   const [increasing, setIncreasing] = useState(false);
   const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const { clients } = useClients();
-  const { products } = useProducts();
+  const { products, refetch: refreshProducts } = useProducts();
+  const { services } = useSubscriptionServices();
   const { user } = useOfflineAuth();
   const { profile } = useOfflineProfile();
   const { primaryCurrency } = useGlobalCurrency();
@@ -90,6 +94,24 @@ export default function Debts() {
   const [clientWhatsapp, setClientWhatsapp] = useState('');
   const [clientEmail, setClientEmail] = useState('');
   const [productService, setProductService] = useState('');
+  const [catalogId, setCatalogId] = useState('');
+  const [creditQuantity, setCreditQuantity] = useState(1);
+  const [creditPrice, setCreditPrice] = useState(0);
+  const [creating, setCreating] = useState(false);
+  const creditProduct = products.find(p => `product:${p.id}` === catalogId);
+  const creditService = services.find(s => `service:${s.id}` === catalogId);
+  const creditItem: CreditItem | undefined = currentDirectionForCredit(directionTab) && (creditProduct || creditService)
+    ? { kind: creditProduct ? 'product' : 'service', id: creditProduct?.id || creditService?.id || '', quantity: creditQuantity, unitPrice: creditPrice }
+    : undefined;
+  const creditTotal = creditItem ? Math.round(creditQuantity * creditPrice * 100) / 100 : totalAmount;
+  const selectCatalogItem = (id: string) => {
+    setCatalogId(id); setCreditQuantity(1);
+    const p = products.find(p => `product:${p.id}` === id);
+    const s = services.find(s => `service:${s.id}` === id);
+    setProductService(p?.name || s?.name || '');
+    setCreditPrice(p?.price ?? s?.defaultPrice ?? 0);
+    if (p || s) setCurrency(p?.currency || s?.defaultCurrency || 'USD');
+  };
 
   const currentDirection = directionTab;
   const debtsInDirection = debts.filter(d => (d.direction || 'receivable') === currentDirection);
@@ -110,22 +132,29 @@ export default function Debts() {
   });
 
   const handleCreate = async () => {
+    if (creating) return;
     const partyName = currentDirection === 'payable' ? creditorName : clientName;
-    if (!partyName || !totalAmount || !dueDate) {
+    if (!partyName.trim() || !Number.isFinite(creditTotal) || creditTotal <= 0 || !dueDate) {
       toast.error('Remplissez tous les champs obligatoires');
       return;
+    }
+    if (creditItem) {
+      try { creditSaleTotals(creditItem, creditProduct?.quantityInStock); }
+      catch (e) { toast.error((e as Error).message); return; }
     }
     const client = currentDirection === 'receivable'
       ? clients.find(c => c.name.toLowerCase() === clientName.toLowerCase())
       : undefined;
-    await createDebt({
+    setCreating(true);
+    try {
+    const created = await createDebt({
       clientId: client?.id,
       clientName: partyName,
       creditorName: currentDirection === 'payable' ? creditorName : undefined,
       direction: currentDirection,
-      totalAmount,
+      totalAmount: creditTotal,
       paidAmount: 0,
-      remainingAmount: totalAmount,
+      remainingAmount: creditTotal,
       currency,
       dueDate,
       status: 'pending',
@@ -133,15 +162,20 @@ export default function Debts() {
       notificationSent: false,
       clientWhatsapp: clientWhatsapp || undefined,
       clientEmail: clientEmail || undefined,
-      productService: productService || undefined,
+      productService: creditItem ? `${productService} × ${creditQuantity}` : productService || undefined,
+      creditItem,
     });
+    if (!created) return;
+    if (creditProduct) await refreshProducts();
     setShowCreate(false);
     resetForm();
+    } finally { setCreating(false); }
   };
 
   const resetForm = () => {
     setClientName(''); setCreditorName(''); setTotalAmount(0); setNotes(''); setDueDate('');
     setClientWhatsapp(''); setClientEmail(''); setProductService('');
+    setCatalogId(''); setCreditQuantity(1); setCreditPrice(0);
   };
 
   const handlePayment = async () => {
@@ -498,21 +532,31 @@ export default function Debts() {
             )}
             
             <div className="space-y-2">
-              <Label>Produit / Service en crédit</Label>
-              <Input value={productService} onChange={e => setProductService(e.target.value)} placeholder="Ex: Sac de ciment x10" list="debt-products" />
+              <Label htmlFor="debt-product-service">Produit / Service en crédit</Label>
+              {currentDirection === 'receivable' && <CreditCatalogPicker products={products} services={services} value={catalogId} onChange={selectCatalogItem} />}
+              <Input id="debt-product-service" disabled={!!creditItem} value={productService} onChange={e => setProductService(e.target.value)} placeholder="Ex: Sac de ciment x10" list="debt-products" />
               <datalist id="debt-products">
-                {products.map(p => <option key={p.id} value={p.name} />)}
+                {products.filter(p => p.isActive).map(p => <option key={p.id} value={p.name} />)}
+                {services.filter(s => s.isActive).map(s => <option key={s.id} value={s.name} />)}
               </datalist>
             </div>
+
+            {creditItem && <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2"><Label htmlFor="credit-quantity">Quantité *</Label><Input id="credit-quantity" type="number" min={1} step={1} max={creditProduct?.quantityInStock} value={creditQuantity || ''} onChange={e => setCreditQuantity(Number(e.target.value))} /></div>
+                <div className="space-y-2"><Label htmlFor="credit-price">Prix unitaire ({currency}) *</Label><Input id="credit-price" type="number" min="0.01" step="0.01" value={creditPrice || ''} onChange={e => setCreditPrice(Number(e.target.value))} /></div>
+              </div>
+              {creditProduct && <p className={creditQuantity > creditProduct.quantityInStock ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>Stock : {creditProduct.quantityInStock} → {creditProduct.quantityInStock - creditQuantity} {creditProduct.unit}{creditQuantity > creditProduct.quantityInStock ? ' · Stock insuffisant' : ''}</p>}
+            </>}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Montant *</Label>
-                <Input type="number" value={totalAmount || ''} onChange={e => setTotalAmount(Number(e.target.value))} />
+                <Input aria-label="Montant du crédit" type="number" readOnly={!!creditItem} value={creditTotal || ''} onChange={e => setTotalAmount(Number(e.target.value))} />
               </div>
               <div className="space-y-2">
                 <Label>Devise</Label>
-                <Select value={currency} onValueChange={setCurrency}>
+                <Select value={currency} onValueChange={setCurrency} disabled={!!creditItem}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {ALL_CURRENCIES.map((c) => (
@@ -548,7 +592,7 @@ export default function Debts() {
             </div>
             <div className="flex justify-end gap-3">
               <Button variant="outline" onClick={() => setShowCreate(false)}>Annuler</Button>
-              <Button onClick={handleCreate} className="bg-gradient-to-r from-primary to-secondary text-white">Créer</Button>
+              <Button disabled={creating} onClick={handleCreate} className="bg-gradient-to-r from-primary to-secondary text-primary-foreground">{creating ? 'Enregistrement…' : 'Créer'}</Button>
             </div>
           </div>
         </DialogContent>

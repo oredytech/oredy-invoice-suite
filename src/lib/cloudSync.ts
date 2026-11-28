@@ -41,6 +41,10 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
   }
 
   if (item.type === 'debt') {
+    if (item.action === 'create' && data.creditItem) {
+      throwIfError(await supabase.rpc('create_credit_debt', { p_debt: data }));
+      return;
+    }
     if (item.action === 'delete') {
       throwIfError(await supabase.from('debts').update({ deleted_at: new Date().toISOString() }).eq('id', data.id).eq('user_id', userId));
       return;
@@ -53,7 +57,23 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
       client_whatsapp: data.clientWhatsapp || null, client_email: data.clientEmail || null,
       product_service: data.productService || null, direction: data.direction || 'receivable',
       creditor_name: data.creditorName || null,
+      credit_item: data.creditItem || null,
     }));
+    return;
+  }
+
+  if (item.type === 'product') {
+    if (item.action === 'delete') {
+      throwIfError(await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', data.id).eq('user_id', userId));
+    } else {
+      throwIfError(await supabase.from('products').upsert({
+        id: data.id, user_id: userId, name: data.name, description: data.description || null,
+        sku: data.sku || null, price: data.price, currency: data.currency,
+        quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
+        category: data.category || null, unit: data.unit, is_active: data.isActive,
+        cost_price: data.costPrice ?? null, supplier: data.supplier || null,
+      }));
+    }
     return;
   }
 

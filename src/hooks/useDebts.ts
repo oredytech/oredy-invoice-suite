@@ -4,12 +4,14 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 import {
   saveDebtOffline,
+  saveCreditDebtOffline,
   getDebtsOffline,
   deleteDebtOffline,
   bulkSaveDebts,
   addToSyncQueue,
   getSyncQueue,
 } from '@/lib/offlineDatabase';
+import type { CreditItem } from '@/lib/creditSale';
 
 export interface Debt {
   id: string;
@@ -28,6 +30,7 @@ export interface Debt {
   clientWhatsapp?: string;
   clientEmail?: string;
   productService?: string;
+  creditItem?: CreditItem;
   direction?: 'receivable' | 'payable';
   creditorName?: string;
   createdAt: string;
@@ -52,6 +55,7 @@ function mapDebt(row: any): Debt {
     clientWhatsapp: row.client_whatsapp || row.clientWhatsapp,
     clientEmail: row.client_email || row.clientEmail,
     productService: row.product_service || row.productService,
+    creditItem: row.credit_item ?? row.creditItem ?? undefined,
     direction: (row.direction === 'payable' ? 'payable' : 'receivable'),
     creditorName: row.creditor_name || row.creditorName,
     createdAt: row.created_at || row.createdAt,
@@ -148,6 +152,21 @@ export function useDebts() {
     };
 
     try {
+      if (newDebt.creditItem) {
+        if (isOnline && !user.isOffline) {
+          const { data: saved, error } = await supabase.rpc('create_credit_debt', { p_debt: newDebt as any });
+          if (error) throw error;
+          const credit = mapDebt(saved);
+          await saveDebtOffline(credit);
+          setDebts(prev => [...prev, credit]);
+          toast.success('Vente à crédit enregistrée');
+          return credit;
+        }
+        await saveCreditDebtOffline(newDebt);
+        setDebts(prev => [...prev, newDebt]);
+        toast.success('Vente à crédit enregistrée hors ligne');
+        return newDebt;
+      }
       await saveDebtOffline(newDebt);
       setDebts(prev => [...prev, newDebt].sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()));
 
@@ -177,7 +196,7 @@ export function useDebts() {
       return newDebt;
     } catch (e) {
       console.error('Error creating debt:', e);
-      toast.error('Erreur lors de la création de la dette');
+      toast.error((e as { message?: string })?.message || 'Erreur lors de la création de la dette');
       return null;
     }
   };

@@ -102,12 +102,15 @@ export function useOfflineSync() {
       }
 
       const mainQueue = await getMainSyncQueue();
+      const blockedIds = new Set<string>();
       for (const item of mainQueue) {
         if (item.data?.userId && item.data.userId !== user.id) continue;
+        if (blockedIds.has(item.data.id) || blockedIds.has(item.data.creditItem?.id)) continue;
         try {
           await syncOfflineQueueItem(item, user.id);
           await removeMainSyncQueueItem(item.id);
         } catch (error) {
+          blockedIds.add(item.data.id);
           console.error('Main offline sync item failed:', error);
         }
       }

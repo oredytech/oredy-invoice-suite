@@ -8,6 +8,7 @@ import {
   deleteProductOffline,
   bulkSaveProducts,
   addToSyncQueue,
+  getSyncQueue,
 } from '@/lib/offlineDatabase';
 
 export interface Product {
@@ -65,8 +66,27 @@ export function useProducts() {
       .order('name', { ascending: true });
     if (error) throw error;
     const mapped = (data || []).map(mapFromDB);
-    await bulkSaveProducts(mapped);
-    return mapped;
+    const queue = (await getSyncQueue()).filter(q => q.data.userId === user.id);
+    const pendingCredits = queue.filter(q => q.type === 'debt' && q.action === 'create' && q.data.creditItem?.kind === 'product');
+    const committedIds = new Set<string>();
+    if (pendingCredits.length) {
+      const committed = await supabase.from('debts').select('id').eq('user_id', user.id).in('id', pendingCredits.map(q => q.data.id));
+      if (committed.error) throw committed.error;
+      committed.data?.forEach(d => committedIds.add(d.id));
+    }
+    const merged = new Map(mapped.map(p => [p.id, p]));
+    for (const q of queue) {
+      if (q.type === 'product') {
+        if (q.action === 'delete') merged.delete(q.data.id);
+        else merged.set(q.data.id, mapFromDB(q.data));
+      } else if (q.type === 'debt' && q.action === 'create' && q.data.creditItem?.kind === 'product' && !committedIds.has(q.data.id)) {
+        const p = merged.get(q.data.creditItem.id);
+        if (p) merged.set(p.id, { ...p, quantityInStock: Math.max(0, p.quantityInStock - q.data.creditItem.quantity) });
+      }
+    }
+    const result = [...merged.values()];
+    await bulkSaveProducts(result);
+    return result;
   }, [user]);
 
   const fetchProducts = useCallback(async () => {
