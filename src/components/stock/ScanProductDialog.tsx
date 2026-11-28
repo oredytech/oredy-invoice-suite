@@ -10,6 +10,8 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import type { Product } from '@/hooks/useProducts';
+import { readProductImage, validateProductImage } from '@/lib/productImage';
+import { useNavigate } from 'react-router-dom';
 import { rankProducts, scanTotals, normalizeText, type ScanMode, type ScanResult } from '@/lib/productMatch';
 
 type Props = {
@@ -31,13 +33,18 @@ async function toDataUrl(file: File): Promise<string> {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(img.width * scale);
   canvas.height = Math.round(img.height * scale);
-  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('Image illisible');
+  context.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close();
   return canvas.toDataURL('image/jpeg', 0.8);
 }
 
 const NEW = '__new__';
 
 export function ScanProductDialog(p: Props) {
+  const navigate = useNavigate();
+  const [productPhoto, setProductPhoto] = useState<string | null>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
@@ -53,7 +60,7 @@ export function ScanProductDialog(p: Props) {
   const [saving, setSaving] = useState(false);
 
   const reset = () => {
-    setPreview(null); setScan(null); setSearch(''); setSelectedId(null); setMode('sale');
+    setProductPhoto(null); setPreview(null); setScan(null); setSearch(''); setSelectedId(null); setMode('sale');
     setQty(1); setUnitPrice(0); setNewSalePrice(0); setRecordExpense(true);
   };
 
@@ -85,11 +92,12 @@ export function ScanProductDialog(p: Props) {
 
   const onFile = async (file?: File | null) => {
     if (!file) return;
-    if (!file.type.startsWith('image/')) { toast.error('Choisissez une photo'); return; }
+    const photoError = validateProductImage(file);
+    if (photoError) { toast.error(photoError); return; }
     setScanning(true); setScan(null); setSelectedId(null); setSearch('');
     try {
       const dataUrl = await toDataUrl(file);
-      setPreview(dataUrl);
+      setPreview(dataUrl); setProductPhoto(dataUrl);
       const { data, error } = await supabase.functions.invoke('scan-product-label', { body: { image: dataUrl } });
       if (error) {
         const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
@@ -112,16 +120,21 @@ export function ScanProductDialog(p: Props) {
   });
   const currency = selected?.currency || p.defaultCurrency;
   const fmt = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
-  const canConfirm = !saving && totals.quantity > 0 && (selected || (isNew && mode === 'purchase' && newName)) && !totals.insufficient;
+  const canConfirm = !saving && totals.quantity > 0 && (selected || (isNew && mode === 'purchase' && newName && productPhoto)) && !totals.insufficient;
 
   const confirm = async () => {
     if (!canConfirm) return;
+    if (mode === 'sale' && selected) {
+      p.onOpenChange(false);
+      navigate('/create', { state: { stockSale: true, productId: selected.id, quantity: totals.quantity, unitPrice } });
+      reset(); return;
+    }
     setSaving(true);
     try {
       const today = new Date().toISOString().slice(0, 10);
       if (isNew) {
         const created = await p.createProduct({
-          name: newName, description: '', sku: '', price: newSalePrice, currency, quantityInStock: totals.quantity,
+          imageUrl: productPhoto, name: newName, description: '', sku: '', price: newSalePrice, currency, quantityInStock: totals.quantity,
           minStockAlert: 5, category: '', unit: 'pièce', isActive: true, costPrice: unitPrice || null, supplier: null,
         });
         if (!created) return;
@@ -235,7 +248,10 @@ export function ScanProductDialog(p: Props) {
               </div>
             </div>
             {isNew && (
-              <div>
+              <div className="space-y-2">
+                <Label htmlFor="scan-product-photo">Photo du produit * · 1 Mo max</Label>
+                <Input id="scan-product-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={async e => { const file = e.target.files?.[0]; e.target.value = ''; if (!file) return; try { setProductPhoto(await readProductImage(file)); } catch (err) { toast.error(err instanceof Error ? err.message : 'Image illisible'); } }} />
+                {productPhoto && <img src={productPhoto} alt="Photo du nouveau produit" className="w-full h-24 object-contain" />}
                 <Label htmlFor="scan-sale">Prix de vente prévu</Label>
                 <Input id="scan-sale" type="number" inputMode="decimal" min={0} step="0.01" value={newSalePrice || ''} onChange={e => setNewSalePrice(Number(e.target.value))} />
               </div>
@@ -253,7 +269,7 @@ export function ScanProductDialog(p: Props) {
               </div>
             )}
             <Button className="w-full" onClick={confirm} disabled={!canConfirm}>
-              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === 'sale' ? 'Valider la vente' : 'Valider l’achat'}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : mode === 'sale' ? 'Créer la facture de vente' : 'Valider l’achat'}
             </Button>
           </div>
         )}

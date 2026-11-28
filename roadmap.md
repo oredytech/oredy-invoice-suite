@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Stock : vente avec facture, statistiques et rapports de ventes ; vente de 3 unités vérifiée
+- [x] Produits : photo obligatoire à la création, image de 1 Mo maximum ; ajout et affichage public vérifiés
+- [x] FACELECT Boutique : catalogue public opt-in, produits propres et fournisseurs, commande WhatsApp confirmée et vérifiée
 - [ ] Dettes : sélectionner produits/services, calculer le crédit et enregistrer les sorties de stock
 - [ ] Fournisseurs : corriger et vérifier l’email d’invitation
 - [ ] Vérifier et terminer l’enregistrement des avances sur les factures, documents et rapports
@@ -7,5 +10,5 @@
 - [ ] Ajouter fournisseur, coût d’achat par période ou par mois et bénéfice net aux abonnements et rapports
 - [ ] Vérifier les règles de calcul par des tests et les parcours principaux dans l’aperçu
 - [ ] Corriger le PDF A5 des factures courtes
-- [ ] Vente par scan : création facultative d’une facture ou d’un reçu (à décider)
+- [x] Vente par scan : passage à la facture avec produit, quantité et prix sélectionnés
 - [ ] Membres d’équipe : accès au stock du propriétaire (à décider)

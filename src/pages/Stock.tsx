@@ -1,6 +1,11 @@
 import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useMemo, useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { SalesPanel } from '@/components/stock/SalesPanel';
+import { readProductImage } from '@/lib/productImage';
 import {
+  ShoppingCart, Store, ImagePlus,
   Package, Plus, Trash2, Edit, AlertTriangle, Search,
   ArrowUp, ArrowDown, BarChart3, Clock, Download, ClipboardCheck, TrendingUp, Truck, ScanLine,
 } from 'lucide-react';
@@ -31,6 +36,13 @@ import { toast } from 'sonner';
 type StatusFilter = 'all' | 'out' | 'low' | 'ok';
 
 export default function Stock() {
+  const navigate = useNavigate();
+  const { invoices } = useOfflineInvoices();
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+  const [isListed, setIsListed] = useState(false);
+  const [orderPhone, setOrderPhone] = useState('');
+  const [photoLoading, setPhotoLoading] = useState(false);
+  const [savingProduct, setSavingProduct] = useState(false);
   const { products, loading, createProduct, updateProduct, deleteProduct, adjustStock, refetch: refetchProducts } = useProducts();
   const { movements, loading: movementsLoading, logMovement, refetch: refetchMovements } = useStockMovements();
   const { createExpense } = useExpenses();
@@ -91,6 +103,7 @@ export default function Stock() {
   const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR');
 
   const resetForm = () => {
+    setImageUrl(null); setIsListed(false); setOrderPhone('');
     setName(''); setDescription(''); setSku(''); setPrice(0); setCostPrice(''); setSupplier('');
     setCurrency(primaryCurrency || 'USD'); setQuantityInStock(0); setMinStockAlert(5);
     setCategory(''); setUnit('pièce'); setEditingProduct(null);
@@ -99,6 +112,7 @@ export default function Stock() {
   const openEditor = (product?: Product) => {
     if (product) {
       setEditingProduct(product);
+      setImageUrl(product.imageUrl || null); setIsListed(product.isListed || false); setOrderPhone(product.orderPhone || '');
       setName(product.name);
       setDescription(product.description || '');
       setSku(product.sku || '');
@@ -117,20 +131,24 @@ export default function Stock() {
   };
 
   const handleSave = async () => {
+    if (savingProduct || photoLoading) return;
     if (!name.trim()) { toast.error('Entrez le nom du produit'); return; }
+    if (!editingProduct && !imageUrl) { toast.error('Ajoutez une photo du produit.'); return; }
+    if (isListed && (!imageUrl || !/^\+?\d{8,15}$/.test(orderPhone))) { toast.error('Pour publier, ajoutez une photo et un numéro WhatsApp avec indicatif pays.'); return; }
     if (price < 0 || (costPrice !== '' && costPrice < 0)) { toast.error('Les prix ne peuvent pas être négatifs'); return; }
 
     const data = {
+      imageUrl, isListed, orderPhone: orderPhone || null,
       name: name.trim(), description, sku, price, currency, quantityInStock,
       minStockAlert, category: category.trim(), unit, isActive: true,
       costPrice: costPrice === '' ? null : Number(costPrice), supplier: supplier.trim() || null,
     };
 
-    if (editingProduct) await updateProduct(editingProduct.id, data);
-    else await createProduct(data);
-
-    setShowDialog(false);
-    resetForm();
+    setSavingProduct(true);
+    try {
+      const result = editingProduct ? await updateProduct(editingProduct.id, data) : await createProduct(data);
+      if (result) { setShowDialog(false); resetForm(); }
+    } finally { setSavingProduct(false); }
   };
 
   const openAdjust = (product: Product, type: 'add' | 'remove', qty = 0) => {
@@ -244,6 +262,8 @@ export default function Stock() {
           <p className="text-muted-foreground mt-1 text-sm">Produits, prix d'achat, marges, inventaire et approvisionnements</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button onClick={() => navigate('/create', { state: { stockSale: true } })} className="gap-2"><ShoppingCart className="w-4 h-4" />Vendre</Button>
+          <Link to="/boutique"><Button variant="outline" className="gap-2"><Store className="w-4 h-4" />Boutique publique</Button></Link>
           <Button onClick={() => setShowScan(true)} className="gap-2">
             <ScanLine className="w-4 h-4" /> Scanner
           </Button>
@@ -337,13 +357,16 @@ export default function Stock() {
       )}
 
       <Tabs defaultValue="products" className="space-y-4">
-        <TabsList>
+        <TabsList className="flex flex-wrap h-auto justify-start gap-1">
           <TabsTrigger value="products">Produits</TabsTrigger>
+          <TabsTrigger value="sales">Ventes & statistiques</TabsTrigger>
           <TabsTrigger value="history">Historique mouvements</TabsTrigger>
           <TabsTrigger value="suppliers" className="gap-1">
             Fournisseurs{pendingDeliveries > 0 && <Badge className="h-5 px-1.5 text-[10px]">{pendingDeliveries}</Badge>}
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="sales"><SalesPanel invoices={invoices} currency={primaryCurrency} value={toPrimary} /></TabsContent>
 
         <TabsContent value="suppliers" forceMount className="data-[state=inactive]:hidden">
           <SuppliersPanel products={products} onPendingCount={setPendingDeliveries}
@@ -388,6 +411,7 @@ export default function Stock() {
                 const margin = marginPercent(product.price, product.costPrice);
                 return (
                   <Card key={product.id} className="group hover:shadow-lg transition-all duration-300 overflow-hidden border-0 shadow-md rounded-xl">
+                    {product.imageUrl && <img src={product.imageUrl} alt={product.name} className="w-full h-44 object-contain bg-muted/30" loading="lazy" />}
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-center gap-3 min-w-0">
@@ -437,9 +461,11 @@ export default function Stock() {
                         </Badge>
                       </div>
                       <div className="flex flex-wrap gap-1">
+                        {product.isListed && <Badge variant="secondary" className="gap-1"><Store className="w-3 h-3" />En boutique</Badge>}
                         {product.category && <Badge variant="outline" className="text-xs">{product.category}</Badge>}
                         {product.supplier && <Badge variant="outline" className="text-xs gap-1"><Truck className="w-3 h-3" />{product.supplier}</Badge>}
                       </div>
+                      <Button className="w-full gap-2" disabled={product.quantityInStock <= 0} onClick={() => navigate('/create', { state: { stockSale: true, productId: product.id } })}><ShoppingCart className="h-4 w-4" />Vendre ce produit</Button>
                       <div className="flex gap-2 pt-2 border-t">
                         <Button variant="outline" size="sm" className="flex-1 gap-1 text-green-600" onClick={() => openAdjust(product, 'add')}>
                           <ArrowUp className="w-3 h-3" /> Entrée
@@ -525,6 +551,16 @@ export default function Stock() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="p-photo">Photo du produit {!editingProduct && '*' } · JPEG, PNG, WebP · 1 Mo max</Label>
+              {imageUrl ? <img src={imageUrl} alt="Photo du produit" className="w-full h-40 object-contain rounded-xl bg-muted/30" /> : <div className="h-24 flex items-center justify-center bg-muted/30 rounded-xl border border-dashed"><ImagePlus className="w-8 h-8 text-muted-foreground" /></div>}
+              <Input id="p-photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={photoLoading} onChange={async e => {
+                const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+                setPhotoLoading(true);
+                try { setImageUrl(await readProductImage(file)); } catch (err) { toast.error(err instanceof Error ? err.message : 'Image illisible'); }
+                finally { setPhotoLoading(false); }
+              }} />
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="p-name">Nom *</Label>
@@ -593,9 +629,13 @@ export default function Stock() {
                 <Input id="p-supplier" value={supplier} onChange={(e) => setSupplier(e.target.value)} placeholder="Facultatif" />
               </div>
             </div>
+            <div className="border-t pt-4 space-y-3">
+              <div className="flex items-center justify-between gap-3"><Label htmlFor="p-listed">Vendre sur FACELECT Boutique</Label><Switch id="p-listed" checked={isListed} onCheckedChange={setIsListed} /></div>
+              {isListed && <div className="space-y-2"><Label htmlFor="p-order-phone">WhatsApp de commande (public)</Label><Input id="p-order-phone" type="tel" placeholder="+243…" value={orderPhone} onChange={e => setOrderPhone(e.target.value.replace(/[\s()-]/g, ''))} /><p className="text-xs text-muted-foreground">Ce numéro et les informations du produit seront visibles dans la boutique publique.</p></div>}
+            </div>
             <div className="flex justify-end gap-3 pt-4">
               <Button variant="outline" onClick={() => setShowDialog(false)}>Annuler</Button>
-              <Button onClick={handleSave} className="bg-gradient-to-r from-primary to-secondary text-primary-foreground">
+              <Button onClick={handleSave} disabled={savingProduct || photoLoading} className="bg-gradient-to-r from-primary to-secondary text-primary-foreground">
                 {editingProduct ? 'Mettre à jour' : 'Créer'}
               </Button>
             </div>

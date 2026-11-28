@@ -65,6 +65,8 @@ export const useOfflineInvoices = () => {
             updatedAt: inv.updated_at,
             items: (items || []).map((item) => ({
               id: item.id,
+              productId: item.product_id || undefined,
+              unitCost: item.unit_cost == null ? null : Number(item.unit_cost),
               designation: item.designation,
               description: item.description,
               priceHT: Number(item.price_ht),
@@ -228,6 +230,8 @@ export const useOfflineInvoices = () => {
             await supabase.from('invoice_items').insert(
               invoice.items.map((item, idx) => ({
                 invoice_id: newInvoice.id,
+                product_id: item.productId || null,
+                unit_cost: item.unitCost ?? null,
                 designation: item.designation,
                 description: item.description,
                 price_ht: item.priceHT,
@@ -323,6 +327,8 @@ export const useOfflineInvoices = () => {
             const { error: itemsError } = await supabase.from('invoice_items').insert(
               invoice.items.map((item, idx) => ({
                 invoice_id: id,
+                product_id: item.productId || null,
+                unit_cost: item.unitCost ?? null,
                 designation: item.designation,
                 description: item.description,
                 price_ht: item.priceHT,

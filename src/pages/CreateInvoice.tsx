@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Plus,
   Trash2,
@@ -39,6 +39,8 @@ import { SubscriptionOptions } from '@/components/invoice/SubscriptionOptions';
 import { PreviewDialog } from '@/components/invoice/PreviewDialog';
 import { ProductSelector } from '@/components/invoice/ProductSelector';
 import { generateOptimizedPDF } from '@/lib/pdfGenerator';
+import { validateSaleQuantities } from '@/lib/productSales';
+import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
 import { computeInvoiceBalance, statusWithAdvance } from '@/lib/invoiceAdvance';
 
 const defaultNote =
@@ -46,6 +48,9 @@ const defaultNote =
 
 export default function CreateInvoice() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { convert } = useCurrencyConverter();
+  const saleInitialized = useRef(false);
   const { addInvoice, invoices } = useOfflineInvoices();
   const { templates, getDefaultTemplate, getNextInvoiceNumber, incrementInvoiceNumber } =
     useOfflineTemplates();
@@ -98,7 +103,7 @@ export default function CreateInvoice() {
   });
 
   // ---- Persistance du brouillon (évite la perte de saisie) ----
-  const DRAFT_KEY = 'facelect_create_invoice_draft';
+  const DRAFT_KEY = location.state?.stockSale ? 'facelect_stock_sale_draft' : 'facelect_create_invoice_draft';
   const [draftLoaded, setDraftLoaded] = useState(false);
 
   useEffect(() => {
@@ -258,10 +263,26 @@ export default function CreateInvoice() {
     );
   };
 
+  useEffect(() => {
+    if (!draftLoaded || saleInitialized.current || !location.state?.stockSale) return;
+    const product = products.find(p => p.id === location.state?.productId);
+    if (location.state?.productId && !product) return;
+    saleInitialized.current = true;
+    setDocumentType('facture'); setPaymentStatus('paid'); setPaymentMethod('Espèces'); setNote('');
+    if (product) {
+      const id = crypto.randomUUID();
+      setCurrency(product.currency as Currency);
+      const quantity = Math.min(product.quantityInStock, Math.max(1, Math.floor(Number(location.state?.quantity) || 1)));
+      const unitPrice = typeof location.state?.unitPrice === 'number' ? location.state.unitPrice : product.price;
+      setItems([{ id, designation: product.name, description: product.description || '', priceHT: unitPrice, quantity, sortOrder: 0, productId: product.id, unitCost: product.costPrice }]);
+      setStockItems({ [id]: { productId: product.id, maxQty: product.quantityInStock } });
+    }
+  }, [draftLoaded, products, location.state]);
+
   const handleProductSelect = (product: Product, itemId: string) => {
     setItems(items.map(i =>
       i.id === itemId
-        ? { ...i, designation: product.name, description: product.description || '', priceHT: product.price, quantity: 1 }
+        ? { ...i, designation: product.name, description: product.description || '', priceHT: convert(product.price, product.currency as Currency, currency), quantity: 1, productId: product.id, unitCost: product.costPrice == null ? null : convert(product.costPrice, product.currency as Currency, currency) }
         : i
     ));
     setStockItems(prev => ({ ...prev, [itemId]: { productId: product.id, maxQty: product.quantityInStock } }));
@@ -277,6 +298,9 @@ export default function CreateInvoice() {
       return;
     }
 
+    if (saving) return;
+    const stockError = validateSaleQuantities(items, products);
+    if (stockError) { toast.error(stockError); return; }
     setSaving(true);
 
     // Auto-add client to address book if not exists
@@ -301,7 +325,10 @@ export default function CreateInvoice() {
       date,
       paymentMethod,
       note,
-      items,
+      items: items.map(item => {
+        const product = products.find(p => p.id === item.productId);
+        return product ? { ...item, unitCost: product.costPrice == null ? null : convert(product.costPrice, product.currency as Currency, currency) } : item;
+      }),
       total,
       advanceAmount: balance.advance,
       invoiceNumber,
@@ -313,27 +340,20 @@ export default function CreateInvoice() {
         await incrementInvoiceNumber(selectedTemplate.id);
       }
 
-      // Deduct stock for items from inventory
+      // Aggregate repeated products before one stock update per product.
+      const quantities = new Map<string, number>();
       for (const item of items) {
-        const stockInfo = stockItems[item.id];
-        if (stockInfo && item.quantity > 0) {
-          const product = products.find(p => p.id === stockInfo.productId);
-          if (product) {
-            const prevStock = product.quantityInStock;
-            const newStock = Math.max(0, prevStock - item.quantity);
-            await adjustStock(stockInfo.productId, -item.quantity);
-            await logMovement({
-              productId: stockInfo.productId,
-              movementType: 'exit',
-              quantity: item.quantity,
-              previousStock: prevStock,
-              newStock,
-              referenceType: 'invoice',
-              referenceId: result.id || undefined,
-              reason: `Vente - ${documentType} ${invoiceNumber}`,
-            });
-          }
-        }
+        const id = item.productId || stockItems[item.id]?.productId;
+        if (id && item.quantity > 0) quantities.set(id, (quantities.get(id) || 0) + item.quantity);
+      }
+      for (const [productId, quantity] of quantities) {
+        const product = products.find(p => p.id === productId);
+        if (!product) continue;
+        const ok = await adjustStock(productId, -quantity);
+        if (!ok) { toast.error('Facture enregistrée, sortie de stock à vérifier.'); continue; }
+        await logMovement({ productId, movementType: 'exit', quantity,
+          previousStock: product.quantityInStock, newStock: product.quantityInStock - quantity,
+          referenceType: 'invoice', referenceId: result.id, reason: `Vente - ${documentType} ${invoiceNumber}` });
       }
 
       // Create debt if credit sale

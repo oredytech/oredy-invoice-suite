@@ -899,8 +899,10 @@ export type Database = {
           id: string
           invoice_id: string
           price_ht: number
+          product_id: string | null
           quantity: number | null
           sort_order: number | null
+          unit_cost: number | null
         }
         Insert: {
           created_at?: string
@@ -909,8 +911,10 @@ export type Database = {
           id?: string
           invoice_id: string
           price_ht?: number
+          product_id?: string | null
           quantity?: number | null
           sort_order?: number | null
+          unit_cost?: number | null
         }
         Update: {
           created_at?: string
@@ -919,8 +923,10 @@ export type Database = {
           id?: string
           invoice_id?: string
           price_ht?: number
+          product_id?: string | null
           quantity?: number | null
           sort_order?: number | null
+          unit_cost?: number | null
         }
         Relationships: [
           {
@@ -1536,9 +1542,12 @@ export type Database = {
           deleted_at: string | null
           description: string | null
           id: string
+          image_url: string | null
           is_active: boolean
+          is_listed: boolean
           min_stock_alert: number
           name: string
+          order_phone: string | null
           price: number
           quantity_in_stock: number
           sku: string | null
@@ -1555,9 +1564,12 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean
+          is_listed?: boolean
           min_stock_alert?: number
           name: string
+          order_phone?: string | null
           price?: number
           quantity_in_stock?: number
           sku?: string | null
@@ -1574,9 +1586,12 @@ export type Database = {
           deleted_at?: string | null
           description?: string | null
           id?: string
+          image_url?: string | null
           is_active?: boolean
+          is_listed?: boolean
           min_stock_alert?: number
           name?: string
+          order_phone?: string | null
           price?: number
           quantity_in_stock?: number
           sku?: string | null
@@ -3175,6 +3190,7 @@ export type Database = {
           tax_number: string
         }[]
       }
+      get_public_shop_products: { Args: never; Returns: Json }
       get_team_permission: {
         Args: { _feature: string; _owner_id: string; _user_id: string }
         Returns: string

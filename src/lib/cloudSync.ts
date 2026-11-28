@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { uploadProductImage } from '@/lib/productImage';
 import type { SyncQueueItem } from '@/lib/offlineDatabase';
 
 function throwIfError(result: { error: unknown | null }) {
@@ -33,7 +34,7 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
     throwIfError(await supabase.from('invoice_items').delete().eq('invoice_id', data.id));
     if (data.items?.length) {
       throwIfError(await supabase.from('invoice_items').insert(data.items.map((line: any, index: number) => ({
-        invoice_id: data.id, designation: line.designation, description: line.description || null,
+        invoice_id: data.id, product_id: line.productId || null, unit_cost: line.unitCost ?? null, designation: line.designation, description: line.description || null,
         price_ht: line.priceHT, quantity: line.quantity || 1, sort_order: index,
       }))));
     }
@@ -66,12 +67,14 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
     if (item.action === 'delete') {
       throwIfError(await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', data.id).eq('user_id', userId));
     } else {
+      const imageUrl = await uploadProductImage(data.imageUrl, userId);
       throwIfError(await supabase.from('products').upsert({
         id: data.id, user_id: userId, name: data.name, description: data.description || null,
         sku: data.sku || null, price: data.price, currency: data.currency,
         quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
         category: data.category || null, unit: data.unit, is_active: data.isActive,
         cost_price: data.costPrice ?? null, supplier: data.supplier || null,
+        image_url: imageUrl, is_listed: data.isListed ?? false, order_phone: data.orderPhone || null,
       }));
     }
     return;

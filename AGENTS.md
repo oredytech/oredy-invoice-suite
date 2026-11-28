@@ -1,4 +1,6 @@
 # Project rules
+- Product sales reuse the invoice workflow and persist product IDs and purchase-cost snapshots on invoice lines; reports never infer product identity from mutable names or treat missing costs as zero.
+- Public shop listings are opt-in and read via a restricted RPC; private purchase costs and account IDs remain hidden, while product photos use Storage with local data URLs queued offline.
 - Subscription cash renewals pay one displayed due period using existing offline invoice and subscription persistence, preserving unpaid arrears and recording the payment method.
 - Subscription reminder sharing uses the same editable message and payment link for Email and WhatsApp; WhatsApp sharing opens the user's app rather than sending automatically.
 - Sidebar navigation and dashboard module shortcuts share one grouped catalog, filtered by existing sector and feature permissions, to prevent duplicated or missing destinations.

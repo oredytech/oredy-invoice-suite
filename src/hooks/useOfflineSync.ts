@@ -82,6 +82,8 @@ export function useOfflineSync() {
                 await supabase.from('invoice_items').insert(
                   item.data.items.map((i: any, idx: number) => ({
                     invoice_id: item.data.id,
+                    product_id: i.productId || null,
+                    unit_cost: i.unitCost ?? null,
                     designation: i.designation,
                     description: i.description,
                     price_ht: i.priceHT,
@@ -163,6 +165,8 @@ export function useOfflineSync() {
           updatedAt: inv.updated_at,
           items: (items || []).map((item) => ({
             id: item.id,
+            productId: item.product_id || undefined,
+            unitCost: item.unit_cost == null ? null : Number(item.unit_cost),
             designation: item.designation,
             description: item.description,
             priceHT: Number(item.price_ht),

@@ -21,6 +21,7 @@ import Templates from "@/pages/Templates";
 import Settings from "@/pages/Settings";
 import Clients from "@/pages/Clients";
 import Subscriptions from "@/pages/Subscriptions";
+import Boutique from "@/pages/Boutique";
 import Stock from "@/pages/Stock";
 import Contracts from "@/pages/Contracts";
 import SignContract from "@/pages/SignContract";
@@ -120,6 +121,7 @@ function App() {
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />
+              <Route path="/boutique" element={<Boutique />} />
               <Route path="/logements" element={<Listings />} />
               <Route path="/pour/:metier" element={<ForProfession />} />
               <Route path="/confidentialite" element={<Privacy />} />

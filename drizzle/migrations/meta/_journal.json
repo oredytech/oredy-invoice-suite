@@ -162,6 +162,20 @@
       "when": 1795850006612,
       "tag": "0022_debt_credit_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795864039946,
+      "tag": "0023_stock_product_images_and_sale_lines",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1795864084821,
+      "tag": "0024_public_facelect_product_catalog",
+      "breakpoints": true
     }
   ]
 }

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
+import { uploadProductImage } from '@/lib/productImage';
 import {
   saveProductOffline,
   getProductsOffline,
@@ -25,6 +26,9 @@ export interface Product {
   unit: string;
   costPrice?: number | null;
   supplier?: string | null;
+  imageUrl?: string | null;
+  isListed?: boolean;
+  orderPhone?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -45,6 +49,9 @@ function mapFromDB(p: any): Product {
     unit: p.unit || 'pièce',
     costPrice: (p.cost_price ?? p.costPrice) === null || (p.cost_price ?? p.costPrice) === undefined ? null : Number(p.cost_price ?? p.costPrice),
     supplier: p.supplier ?? null,
+    imageUrl: p.image_url ?? p.imageUrl ?? null,
+    isListed: p.is_listed ?? p.isListed ?? false,
+    orderPhone: p.order_phone ?? p.orderPhone ?? null,
     isActive: p.is_active ?? p.isActive ?? true,
     createdAt: p.created_at || p.createdAt,
     updatedAt: p.updated_at || p.updatedAt,
@@ -128,14 +135,20 @@ export function useProducts() {
 
       if (isOnline && !user.isOffline) {
         try {
-          await supabase.from('products').insert({
+          const imageUrl = await uploadProductImage(data.imageUrl, user.id);
+          const { error } = await supabase.from('products').insert({
             id: newProduct.id, user_id: user.id,
             name: data.name, description: data.description || null, sku: data.sku || null,
             price: data.price, currency: data.currency,
             quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
             category: data.category || null, unit: data.unit, is_active: data.isActive,
             cost_price: data.costPrice ?? null, supplier: data.supplier || null,
+            image_url: imageUrl, is_listed: data.isListed ?? false, order_phone: data.orderPhone || null,
           });
+          if (error) throw error;
+          newProduct.imageUrl = imageUrl;
+          await saveProductOffline(newProduct);
+          setProducts(prev => prev.map(p => p.id === newProduct.id ? { ...newProduct } : p));
         } catch (e) { await addToSyncQueue('product', 'create', newProduct); }
       } else {
         await addToSyncQueue('product', 'create', newProduct);
@@ -175,7 +188,16 @@ export function useProducts() {
           if (data.isActive !== undefined) updateData.is_active = data.isActive;
           if (data.costPrice !== undefined) updateData.cost_price = data.costPrice;
           if (data.supplier !== undefined) updateData.supplier = data.supplier || null;
-          await supabase.from('products').update(updateData).eq('id', id);
+          if (data.imageUrl !== undefined) {
+            updateData.image_url = await uploadProductImage(data.imageUrl, existing.userId);
+            updated.imageUrl = updateData.image_url;
+          }
+          if (data.isListed !== undefined) updateData.is_listed = data.isListed;
+          if (data.orderPhone !== undefined) updateData.order_phone = data.orderPhone;
+          const { error } = await supabase.from('products').update(updateData).eq('id', id);
+          if (error) throw error;
+          await saveProductOffline(updated);
+          setProducts(prev => prev.map(p => p.id === id ? { ...updated } : p));
         } catch (e) { await addToSyncQueue('product', 'update', updated); }
       } else {
         await addToSyncQueue('product', 'update', updated);

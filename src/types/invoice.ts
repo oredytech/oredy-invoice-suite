@@ -68,6 +68,8 @@ export const FONT_FAMILIES: { value: FontFamily; label: string }[] = [
 ];
 
 export interface InvoiceItem {
+  productId?: string;
+  unitCost?: number | null;
   id: string;
   designation: string;
   description?: string;
