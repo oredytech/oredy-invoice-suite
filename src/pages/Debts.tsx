@@ -100,7 +100,7 @@ export default function Debts() {
   const [creating, setCreating] = useState(false);
   const creditProduct = products.find(p => `product:${p.id}` === catalogId);
   const creditService = services.find(s => `service:${s.id}` === catalogId);
-  const creditItem: CreditItem | undefined = currentDirectionForCredit(directionTab) && (creditProduct || creditService)
+  const creditItem: CreditItem | undefined = directionTab === 'receivable' && (creditProduct || creditService)
     ? { kind: creditProduct ? 'product' : 'service', id: creditProduct?.id || creditService?.id || '', quantity: creditQuantity, unitPrice: creditPrice }
     : undefined;
   const creditTotal = creditItem ? Math.round(creditQuantity * creditPrice * 100) / 100 : totalAmount;
