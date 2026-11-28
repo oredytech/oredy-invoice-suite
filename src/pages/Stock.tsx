@@ -1,7 +1,12 @@
-import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
+import { ALL_CURRENCIES, CURRENCY_CONFIG, type Currency, type Invoice } from '@/types/invoice';
 import { useMemo, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
+import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import { useOfflineProfile } from '@/hooks/useOfflineProfile';
+import { StockSaleDialog, type SaleSubmission } from '@/components/stock/StockSaleDialog';
+import { SaleReceiptDialog } from '@/components/stock/SaleReceiptDialog';
+import { buildStockSale, nextStockSaleNumber } from '@/lib/stockSale';
 import { SalesPanel } from '@/components/stock/SalesPanel';
 import { readProductImage } from '@/lib/productImage';
 import {
@@ -36,8 +41,12 @@ import { toast } from 'sonner';
 type StatusFilter = 'all' | 'out' | 'low' | 'ok';
 
 export default function Stock() {
-  const navigate = useNavigate();
-  const { invoices } = useOfflineInvoices();
+  const { invoices, addInvoice } = useOfflineInvoices();
+  const { getDefaultTemplate, incrementInvoiceNumber } = useOfflineTemplates();
+  const { profile } = useOfflineProfile();
+  const [showSale, setShowSale] = useState(false);
+  const [saleProductId, setSaleProductId] = useState<string>();
+  const [saleReceipt, setSaleReceipt] = useState<Invoice | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isListed, setIsListed] = useState(false);
   const [orderPhone, setOrderPhone] = useState('');
@@ -244,6 +253,43 @@ export default function Stock() {
     URL.revokeObjectURL(url);
   };
 
+  const openSale = (productId?: string) => {
+    setSaleProductId(productId);
+    setShowSale(true);
+  };
+
+  const confirmSale = async (sale: SaleSubmission) => {
+    const { items, total } = buildStockSale(sale.lines, products, sale.currency, convert);
+    const template = getDefaultTemplate('facture');
+    const invoiceNumber = nextStockSaleNumber(invoices, template ? template.customNumberPrefix || '' : 'FAC-', template?.nextInvoiceNumber);
+    const result = await addInvoice({
+      documentType: 'facture', templateId: template?.id, invoiceNumber,
+      clientName: sale.clientName, paymentStatus: 'paid', currency: sale.currency,
+      date: new Date().toLocaleDateString('en-CA'), paymentMethod: sale.paymentMethod,
+      note: '', advanceAmount: 0, items, total,
+    });
+    if (!result) return false;
+    // Reuse invoice-linked stock exits; the receipt is a view, not a second sale.
+    try {
+      for (const line of sale.lines) {
+        const product = products.find(p => p.id === line.productId);
+        if (!product) continue;
+        const ok = await adjustStock(product.id, -line.quantity);
+        if (!ok) { toast.error(`Vente enregistrée, sortie de stock à vérifier : ${product.name}.`); continue; }
+        await logMovement({ productId: product.id, movementType: 'exit', quantity: line.quantity,
+          previousStock: product.quantityInStock, newStock: product.quantityInStock - line.quantity,
+          referenceType: 'invoice', referenceId: result.id, reason: `Vente - facture ${invoiceNumber}` });
+      }
+      if (template) await incrementInvoiceNumber(template.id);
+      refetchMovements();
+    } catch {
+      toast.error('Vente enregistrée, mouvements de stock à vérifier.');
+    }
+    setShowSale(false);
+    setSaleReceipt(result);
+    return true;
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -262,7 +308,7 @@ export default function Stock() {
           <p className="text-muted-foreground mt-1 text-sm">Produits, prix d'achat, marges, inventaire et approvisionnements</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => navigate('/create', { state: { stockSale: true } })} className="gap-2"><ShoppingCart className="w-4 h-4" />Vendre</Button>
+          <Button onClick={() => openSale()} className="gap-2"><ShoppingCart className="w-4 h-4" />Vendre</Button>
           <Link to="/boutique"><Button variant="outline" className="gap-2"><Store className="w-4 h-4" />Boutique publique</Button></Link>
           <Button onClick={() => setShowScan(true)} className="gap-2">
             <ScanLine className="w-4 h-4" /> Scanner
@@ -465,7 +511,7 @@ export default function Stock() {
                         {product.category && <Badge variant="outline" className="text-xs">{product.category}</Badge>}
                         {product.supplier && <Badge variant="outline" className="text-xs gap-1"><Truck className="w-3 h-3" />{product.supplier}</Badge>}
                       </div>
-                      <Button className="w-full gap-2" disabled={product.quantityInStock <= 0} onClick={() => navigate('/create', { state: { stockSale: true, productId: product.id } })}><ShoppingCart className="h-4 w-4" />Vendre ce produit</Button>
+                      <Button className="w-full gap-2" disabled={product.quantityInStock <= 0} onClick={() => openSale(product.id)}><ShoppingCart className="h-4 w-4" />Vendre ce produit</Button>
                       <div className="flex gap-2 pt-2 border-t">
                         <Button variant="outline" size="sm" className="flex-1 gap-1 text-green-600" onClick={() => openAdjust(product, 'add')}>
                           <ArrowUp className="w-3 h-3" /> Entrée
@@ -534,6 +580,12 @@ export default function Stock() {
           )}
         </TabsContent>
       </Tabs>
+
+      <StockSaleDialog open={showSale} onOpenChange={setShowSale} products={products}
+        initialProductId={saleProductId} defaultCurrency={primaryCurrency as Currency}
+        convert={convert} onConfirm={confirmSale} />
+      <SaleReceiptDialog invoice={saleReceipt} profile={profile}
+        logoUrl={getDefaultTemplate('facture')?.logoUrl} onClose={() => setSaleReceipt(null)} />
 
       <ScanProductDialog
         open={showScan} onOpenChange={setShowScan} products={products} defaultCurrency={primaryCurrency}

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Stock : fenêtre de vente, reçu automatique et impression 58 mm ; vente de 3 articles, stock 5→2, rapports et persistance vérifiés sur ordinateur/téléphone (imprimante physique non testée)
 - [x] Stock : vente avec facture, statistiques et rapports de ventes ; vente de 3 unités vérifiée
 - [x] Produits : photo obligatoire à la création, image de 1 Mo maximum ; ajout et affichage public vérifiés
 - [x] FACELECT Boutique : catalogue public opt-in, produits propres et fournisseurs, commande WhatsApp confirmée et vérifiée
