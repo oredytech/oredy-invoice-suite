@@ -85,6 +85,7 @@ import Listings from './pages/Listings';
 import ListingDetail from './pages/ListingDetail';
 import MyFeatures from './pages/MyFeatures';
 import ReminderPayments from './pages/ReminderPayments';
+import Feedback from './pages/Feedback';
 import Referral from './pages/Referral';
 import ForProfession from './pages/ForProfession';
 import Privacy from './pages/Privacy';
@@ -129,6 +130,7 @@ function App() {
               <Route path="/conditions" element={<Terms />} />
               <Route path="/parrainage" element={<ProtectedPage><Referral /></ProtectedPage>} />
               <Route path="/logements/:id" element={<ListingDetail />} />
+              <Route path="/suggestions" element={<ProtectedPage><Feedback /></ProtectedPage>} />
               <Route path="/paiements-rappels" element={<ProtectedPage><ReminderPayments /></ProtectedPage>} />
               <Route path="/mes-fonctionnalites" element={<ProtectedPage><MyFeatures /></ProtectedPage>} />
               <Route path="/loyer/:token" element={<TenantPortal />} />

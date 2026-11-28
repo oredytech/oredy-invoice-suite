@@ -90,7 +90,7 @@ export function isFeatureEnabled(sectorKey: string | null, feature: string): boo
 }
 
 // Modules available to every sector regardless of configuration
-const UNIVERSAL_NAV = ['/fournisseur', '/rentals', '/mon-loyer', '/logements', '/transfert', '/mes-fonctionnalites', '/parrainage', '/settings', '/team', '/trash', '/guide'];
+const UNIVERSAL_NAV = ['/fournisseur', '/rentals', '/mon-loyer', '/logements', '/transfert', '/mes-fonctionnalites', '/suggestions', '/parrainage', '/settings', '/team', '/trash', '/guide'];
 
 export function isNavItemVisible(sectorKey: string | null, path: string): boolean {
   if (UNIVERSAL_NAV.includes(path)) return true;

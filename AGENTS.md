@@ -14,3 +14,4 @@
 - Invoice emails are built only in `supabase/functions/_shared/invoiceEmail.ts` from database records with escaped text; there is no public send-email endpoint.
 - Client money stats (Clients page) are computed from offline invoices via `clientMoneyStats`: only non-cancelled 'facture' documents, converted to the primary currency, unpaid = amount due after advances.
 - Transfers debit only numbers in `verified_sender_phones`, added solely by `verify-sender-phone` after an SMS code (Twilio), so a user cannot trigger debits on someone else's Mobile Money.
+- Admin broadcast emails accept editor HTML only after server-side sanitize-html (allowlisted tags/styles) and https-only CTA links, to prevent injected markup in mass emails.

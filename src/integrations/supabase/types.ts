@@ -817,6 +817,48 @@ export type Database = {
           },
         ]
       }
+      feedback: {
+        Row: {
+          admin_reply: string | null
+          created_at: string
+          id: string
+          kind: string
+          message: string
+          page: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_email: string | null
+          user_id: string
+        }
+        Insert: {
+          admin_reply?: string | null
+          created_at?: string
+          id?: string
+          kind: string
+          message: string
+          page?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string
+        }
+        Update: {
+          admin_reply?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          message?: string
+          page?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       grades: {
         Row: {
           class_id: string

@@ -9,6 +9,8 @@ import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { EmailComposer } from '@/components/admin/EmailComposer';
+import { FeedbackAdmin } from '@/components/admin/FeedbackAdmin';
 import { Loader2, RefreshCw, ShieldCheck, Copy } from 'lucide-react';
 
 const CALLBACK = `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co/functions/v1/pawapay-callback`;
@@ -50,7 +52,7 @@ export default function AdminConsole() {
   const [w, setW] = useState({ amount: '', currency: 'CDF', phone: '' });
   const [busy, setBusy] = useState(false);
   const [cbFilter, setCbFilter] = useState('all');
-  const [mail, setMail] = useState({ audience: 'all', subject: '', message: '' });
+  const [mail, setMail] = useState({ audience: 'all', subject: '', html: '', ctaLabel: '', ctaUrl: '' });
   const [retrying, setRetrying] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -91,7 +93,7 @@ export default function AdminConsole() {
     try {
       const r = await call({ action: 'broadcast', ...mail, test });
       toast({ title: test ? 'Test envoyé à votre adresse' : `${r.sent} / ${r.total} emails envoyés`, description: r.errors?.length ? r.errors[0] : undefined, variant: r.errors?.length ? 'destructive' : undefined });
-      if (!test && !r.errors?.length) setMail({ ...mail, subject: '', message: '' });
+      if (!test && !r.errors?.length) setMail({ ...mail, subject: '', html: '', ctaLabel: '', ctaUrl: '' });
       load();
     } catch (e) { toast({ title: 'Envoi impossible', description: (e as Error).message, variant: 'destructive' }); }
     finally { setBusy(false); }
@@ -146,6 +148,7 @@ export default function AdminConsole() {
           <TabsTrigger value="users">Utilisateurs</TabsTrigger>
           <TabsTrigger value="commissions">Commissions</TabsTrigger>
           <TabsTrigger value="emails">Emails</TabsTrigger>
+          <TabsTrigger value="feedback">Retours</TabsTrigger>
           <TabsTrigger value="callbacks">Callbacks pawaPay</TabsTrigger>
           <TabsTrigger value="log">Journal</TabsTrigger>
           <TabsTrigger value="setup">Liens pawaPay</TabsTrigger>
@@ -272,14 +275,15 @@ export default function AdminConsole() {
                 <Button key={v} size="sm" variant={mail.audience === v ? 'default' : 'outline'} onClick={() => setMail({ ...mail, audience: v })}>{l}</Button>
               ))}
             </div>
-            <Input placeholder="Objet" value={mail.subject} onChange={(e) => setMail({ ...mail, subject: e.target.value })} maxLength={200} />
-            <Textarea placeholder="Votre message…" rows={8} value={mail.message} onChange={(e) => setMail({ ...mail, message: e.target.value })} maxLength={10000} />
+            <EmailComposer value={mail} onChange={(d) => setMail({ ...mail, ...d })} />
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" disabled={busy} onClick={() => broadcast(true)}>M’envoyer un test</Button>
               <Button disabled={busy} onClick={() => broadcast(false)}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Envoyer</Button>
             </div>
           </CardContent></Card>
         </TabsContent>
+
+        <TabsContent value="feedback"><FeedbackAdmin /></TabsContent>
 
         <TabsContent value="callbacks" className="space-y-2">
           <div className="flex flex-wrap gap-2">

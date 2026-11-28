@@ -37,7 +37,7 @@ export function selectedFeatures(mode: UsageMode, modes: string[]) {
   return picked.length ? picked : all;
 }
 
-const ALWAYS = ['/settings', '/team', '/trash', '/guide', '/mes-fonctionnalites', '/parrainage', '/admin'];
+const ALWAYS = ['/settings', '/team', '/trash', '/guide', '/mes-fonctionnalites', '/suggestions', '/parrainage', '/admin'];
 
 /** Which usage mode a navigation path belongs to. */
 export function modeOfPath(path: string): UsageMode {

@@ -1,3 +1,4 @@
+import sanitizeHtml from 'npm:sanitize-html@2';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { pawapay, predictProvider, FACELECT_RATE, PAWAPAY_RATE } from '../_shared/pawapay.ts';
@@ -99,7 +100,11 @@ Deno.serve(async (req) => {
 
     if (action === 'broadcast') {
       const subject = String(body.subject || '').trim().slice(0, 200);
-      const message = String(body.message || '').trim().slice(0, 10000);
+      const rawHtml = String(body.html || '').slice(0, 50000);
+      const clean = sanitizeHtml(rawHtml, { allowedTags: ['p','br','strong','b','em','i','u','s','h1','h2','h3','ul','ol','li','blockquote','hr','code','mark','span','table','thead','tbody','tr','th','td'], allowedAttributes: { '*': ['style'] }, allowedStyles: { '*': { color: [/^#[0-9a-f]{3,8}$/i, /^rgb\([\d ,]+\)$/], 'background-color': [/^#[0-9a-f]{3,8}$/i, /^rgb\([\d ,]+\)$/], 'text-align': [/^(left|right|center|justify)$/] } } });
+      const message = clean.replace(/<[^>]+>/g, '').trim();
+      const ctaLabel = String(body.ctaLabel || '').trim().slice(0, 60);
+      let ctaUrl = ''; try { const u = new URL(String(body.ctaUrl || '')); if (u.protocol === 'https:') ctaUrl = u.toString(); } catch { /* no button */ }
       const audience = String(body.audience || 'all');
       const test = body.test === true;
       if (subject.length < 3 || message.length < 10) return json({ error: 'Objet (3 caractères min.) et message (10 caractères min.) requis' }, 400);
@@ -120,8 +125,8 @@ Deno.serve(async (req) => {
       const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;color:#1f2937">
         <div style="background:linear-gradient(90deg,#2563eb,#10b981);color:#fff;padding:16px 20px;border-radius:12px;font-weight:bold;font-size:20px">FACELECT</div>
-        <h2 style="margin:24px 0 12px">${esc(subject)}</h2>
-        <div style="line-height:1.6;white-space:pre-wrap">${esc(message)}</div>
+        <div style="line-height:1.6;margin-top:20px">${clean}</div>
+        ${ctaLabel && ctaUrl ? `<p style="text-align:center;margin:28px 0"><a href="${esc(ctaUrl).replace(/"/g, '&quot;')}" style="background:#2563eb;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold">${esc(ctaLabel)}</a></p>` : ''}
         <p style="margin-top:32px;font-size:12px;color:#6b7280">Vous recevez ce message car vous avez un compte FACELECT.</p></div>`;
       const key = Deno.env.get('RESEND_API_KEY')!, lk = Deno.env.get('LOVABLE_API_KEY')!;
       let sent = 0; const errors: string[] = [];

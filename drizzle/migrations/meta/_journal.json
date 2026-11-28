@@ -176,6 +176,13 @@
       "when": 1795864084821,
       "tag": "0024_public_facelect_product_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795870051499,
+      "tag": "0025_create_feedback",
+      "breakpoints": true
     }
   ]
 }
