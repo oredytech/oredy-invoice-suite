@@ -107,6 +107,32 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_update_draft_registry: {
+        Row: {
+          draft_id: string | null
+          registered_at: string
+          release_id: string
+        }
+        Insert: {
+          draft_id?: string | null
+          registered_at?: string
+          release_id: string
+        }
+        Update: {
+          draft_id?: string | null
+          registered_at?: string
+          release_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_update_draft_registry_draft_id_fkey"
+            columns: ["draft_id"]
+            isOneToOne: false
+            referencedRelation: "admin_email_drafts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_withdrawals: {
         Row: {
           admin_id: string
@@ -3246,6 +3272,15 @@ export type Database = {
       create_credit_debt: { Args: { p_debt: Json }; Returns: Json }
       create_lease_payment_request: {
         Args: { p_months?: number; p_token: string }
+        Returns: string
+      }
+      ensure_update_email_draft: {
+        Args: {
+          p_guide_url: string
+          p_html: string
+          p_release_id: string
+          p_subject: string
+        }
         Returns: string
       }
       generate_student_matricule: {

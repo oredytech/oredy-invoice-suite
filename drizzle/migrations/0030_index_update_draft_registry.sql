@@ -1,0 +1,1 @@
+CREATE INDEX admin_update_draft_registry_draft_id_idx ON public.admin_update_draft_registry(draft_id);

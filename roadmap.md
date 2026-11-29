@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Nouveautés : brouillons automatiques sans emojis, captures réelles, lien guide et actualisation des rubriques sans doublon ; vérifier le parcours admin
 - [x] Paiements des rappels : tous les liens réglés (dettes, factures, abonnements, loyers, autres), filtres et totaux par devise ; accès menu élargi, tests et affichage mobile vérifiés avec données de test
 - [x] Ajout à une dette existante : produit/service, quantité, calcul automatique, stock atomique et paiements conservés ; 20 tests passent, achat connecté/hors ligne, reconnexion sans doublon et mobile vérifiés
 - [x] Stock : fenêtre de vente, reçu automatique et impression 58 mm ; vente de 3 articles, stock 5→2, rapports et persistance vérifiés sur ordinateur/téléphone (imprimante physique non testée)
