@@ -10,4 +10,8 @@ describe('feature selection', () => {
     expect(isPathInModes('/stock', m)).toBe(false);
   });
   it('hides a mode not chosen', () => expect(isPathInModes('/transfert', ['billing'])).toBe(false));
+  it('shows reminder payments when only debts are selected', () => expect(isPathInModes('/paiements-rappels', ['billing', 'feat:debts'] as never)).toBe(true));
+  it('shows reminder payments when only invoices are selected', () => expect(isPathInModes('/paiements-rappels', ['billing', 'feat:invoices'] as never)).toBe(true));
+  it('shows reminder payments to landlords without subscriptions', () => expect(isPathInModes('/paiements-rappels', ['landlord'])).toBe(true));
+  it('does not show reminder payments for stock only', () => expect(isPathInModes('/paiements-rappels', ['billing', 'feat:stock'] as never)).toBe(false));
 });

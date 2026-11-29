@@ -14,11 +14,11 @@ export const navigationGroups: { label: string; items: NavigationItem[] }[] = [
   { label: 'Clients & services', items: [
     { path: '/clients', label: 'Clients', icon: Users, feature: 'clients' },
     { path: '/subscriptions', label: 'Abonnements', icon: RefreshCw, feature: 'subscriptions' },
-    { path: '/paiements-rappels', label: 'Paiements des rappels', icon: BadgeCheck, feature: 'subscriptions' },
     { path: '/stock', label: 'Stock & produits', icon: Package, feature: 'stock' },
     { path: '/fournisseur', label: 'Espace fournisseur', icon: Truck },
   ] },
   { label: 'Paiements & finances', items: [
+    { path: '/paiements-rappels', label: 'Paiements des rappels', icon: BadgeCheck },
     { path: '/debts', label: 'Dettes & créances', icon: CreditCard, feature: 'debts' },
     { path: '/expenses', label: 'Dépenses & bénéfices', icon: Receipt },
     { path: '/transfert', label: 'Transfert d’argent', icon: Send },

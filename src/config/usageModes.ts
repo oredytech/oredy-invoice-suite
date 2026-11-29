@@ -15,7 +15,7 @@ export const MODE_FEATURES: Partial<Record<UsageMode, { key: string; label: stri
   billing: [
     { key: 'invoices', label: 'Factures & documents', paths: ['/create', '/history', '/templates'] },
     { key: 'clients', label: 'Clients', paths: ['/clients'] },
-    { key: 'subscriptions', label: 'Abonnements', paths: ['/subscriptions', '/paiements-rappels'] },
+    { key: 'subscriptions', label: 'Abonnements', paths: ['/subscriptions'] },
     { key: 'stock', label: 'Stock, ventes & boutique', paths: ['/stock'] },
     { key: 'debts', label: 'Dettes & créances', paths: ['/debts'] },
     { key: 'expenses', label: 'Dépenses & bénéfices', paths: ['/expenses'] },
@@ -55,6 +55,9 @@ export function isPathInModes(path: string, modes: UsageMode[] | null | undefine
   if (ALWAYS.includes(path)) return true;
   const mode = modeOfPath(path);
   const list = modes as string[];
+  if (path === '/paiements-rappels') {
+    return list.includes('landlord') || (list.includes('billing') && selectedFeatures('billing', list).some(f => ['invoices', 'debts', 'subscriptions'].includes(f.key)));
+  }
   const owner = (Object.keys(MODE_FEATURES) as UsageMode[]).find((m) => MODE_FEATURES[m]!.some((f) => f.paths.includes(path)));
   if (owner && list.includes(owner)) return selectedFeatures(owner, list).some((f) => f.paths.includes(path));
   if (path === '/logements' && list.includes('tenant')) return true;
