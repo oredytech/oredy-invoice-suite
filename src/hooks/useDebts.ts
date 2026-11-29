@@ -5,13 +5,14 @@ import { toast } from 'sonner';
 import {
   saveDebtOffline,
   saveCreditDebtOffline,
+  addCreditAmountOffline,
   getDebtsOffline,
   deleteDebtOffline,
   bulkSaveDebts,
   addToSyncQueue,
   getSyncQueue,
 } from '@/lib/offlineDatabase';
-import type { CreditItem } from '@/lib/creditSale';
+import type { CreditItem, CreditAddition } from '@/lib/creditSale';
 
 export interface Debt {
   id: string;
@@ -243,9 +244,32 @@ export function useDebts() {
     }
   };
 
-  const addAmount = async (id: string, amount: number) => {
+  const addAmount = async (id: string, amount: number, addition?: CreditAddition) => {
     const debt = debts.find(d => d.id === id);
     if (!debt || !Number.isFinite(amount) || amount <= 0) return false;
+    if (addition) {
+      if (!user || debt.direction === 'payable') return false;
+      try {
+        const pending = (await getSyncQueue()).some(q => q.type === 'debt' && q.data.id === id);
+        let updated: Debt;
+        if (isOnline && !user.isOffline && !pending) {
+          const { data, error } = await supabase.rpc('add_debt_catalog_amount', {
+            p_debt_id: id, p_operation_id: addition.operationId, p_item: addition.item as any,
+          });
+          if (error) throw error;
+          updated = mapDebt(data);
+          await saveDebtOffline(updated);
+        } else {
+          updated = await addCreditAmountOffline(debt, addition);
+        }
+        setDebts(prev => prev.map(d => d.id === id ? updated : d));
+        toast.success('Produit ou service ajouté à la dette');
+        return true;
+      } catch (error) {
+        toast.error((error as { message?: string }).message || 'Impossible d’ajouter cette vente à crédit');
+        return false;
+      }
+    }
     return updateDebt(id, increaseDebt(debt, amount));
   };
 

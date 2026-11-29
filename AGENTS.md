@@ -1,4 +1,5 @@
 # Project rules
+- Additions of catalog items to existing debts use an idempotent atomic RPC and one IndexedDB transaction for debt, stock and queue; keep payments intact and never queue a separate stock decrement, to prevent duplicate exits on reconnect.
 - Stock checkout persists one paid invoice through offline hooks, then shows a derived 58 mm receipt; never persist a second receipt sale, to avoid duplicate revenue and stock exits.
 - Product sales reuse the invoice workflow and persist product IDs and purchase-cost snapshots on invoice lines; reports never infer product identity from mutable names or treat missing costs as zero.
 - Public shop listings are opt-in and read via a restricted RPC; private purchase costs and account IDs remain hidden, while product photos use Storage with local data URLs queued offline.

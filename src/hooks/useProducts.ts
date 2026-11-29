@@ -76,6 +76,13 @@ export function useProducts() {
     const queue = (await getSyncQueue()).filter(q => q.data.userId === user.id);
     const pendingCredits = queue.filter(q => q.type === 'debt' && q.action === 'create' && q.data.creditItem?.kind === 'product');
     const committedIds = new Set<string>();
+    const pendingAdditions = queue.filter(q => q.type === 'debt' && q.data.creditAddition?.item.kind === 'product');
+    const committedAdditions = new Set<string>();
+    if (pendingAdditions.length) {
+      const committed = await supabase.from('debt_history').select('id').eq('user_id', user.id).in('id', pendingAdditions.map(q => q.data.creditAddition.operationId));
+      if (committed.error) throw committed.error;
+      committed.data?.forEach(h => committedAdditions.add(h.id));
+    }
     if (pendingCredits.length) {
       const committed = await supabase.from('debts').select('id').eq('user_id', user.id).in('id', pendingCredits.map(q => q.data.id));
       if (committed.error) throw committed.error;
@@ -89,6 +96,10 @@ export function useProducts() {
       } else if (q.type === 'debt' && q.action === 'create' && q.data.creditItem?.kind === 'product' && !committedIds.has(q.data.id)) {
         const p = merged.get(q.data.creditItem.id);
         if (p) merged.set(p.id, { ...p, quantityInStock: Math.max(0, p.quantityInStock - q.data.creditItem.quantity) });
+      } else if (q.type === 'debt' && q.data.creditAddition?.item.kind === 'product' && !committedAdditions.has(q.data.creditAddition.operationId)) {
+        const item = q.data.creditAddition.item;
+        const p = merged.get(item.id);
+        if (p) merged.set(p.id, { ...p, quantityInStock: Math.max(0, p.quantityInStock - item.quantity) });
       }
     }
     const result = [...merged.values()];

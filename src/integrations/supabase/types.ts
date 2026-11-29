@@ -3231,6 +3231,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_debt_catalog_amount: {
+        Args: { p_debt_id: string; p_item: Json; p_operation_id: string }
+        Returns: Json
+      }
       apply_referral: { Args: { p_code: string }; Returns: boolean }
       claim_lease: { Args: { p_token: string }; Returns: boolean }
       claim_supplier_invite: { Args: { p_token: string }; Returns: number }

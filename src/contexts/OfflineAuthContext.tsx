@@ -423,7 +423,15 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
               });
             }
           } else if (item.type === 'debt') {
-            if (item.action === 'delete') {
+            if (item.data.creditAddition && item.action === 'update') {
+              const { error } = await supabase.rpc('add_debt_catalog_amount', {
+                p_debt_id: item.data.id, p_operation_id: item.data.creditAddition.operationId, p_item: item.data.creditAddition.item,
+              });
+              if (error) throw error;
+            } else if (item.action === 'create' && item.data.creditItem) {
+              const { error } = await supabase.rpc('create_credit_debt', { p_debt: item.data });
+              if (error) throw error;
+            } else if (item.action === 'delete') {
               await supabase.from('debts').update({ deleted_at: new Date().toISOString() }).eq('id', item.data.id);
             } else {
               await supabase.from('debts').upsert({

@@ -13,3 +13,17 @@ export function creditSaleTotals(item: CreditItem, stock?: number) {
   if (!Number.isFinite(total)) throw new Error('Montant invalide');
   return { total, newStock: item.kind === 'product' && stock !== undefined ? stock - item.quantity : undefined };
 }
+
+export interface CreditAddition {
+  operationId: string;
+  item: CreditItem;
+  name: string;
+}
+
+export function creditDebtAddition(debt: { totalAmount: number; paidAmount: number; dueDate: string; productService?: string }, item: CreditItem, name: string, stock?: number) {
+  const { total, newStock } = creditSaleTotals(item, stock);
+  const totalAmount = Math.round((debt.totalAmount + total) * 100) / 100;
+  const remainingAmount = Math.max(0, Math.round((totalAmount - debt.paidAmount) * 100) / 100);
+  const status: 'paid' | 'partial' | 'overdue' | 'pending' = remainingAmount <= 0 ? 'paid' : debt.paidAmount > 0 ? 'partial' : debt.dueDate < new Date().toISOString().slice(0, 10) ? 'overdue' : 'pending';
+  return { totalAmount, remainingAmount, status, productService: [debt.productService, `${name} × ${item.quantity}`].filter(Boolean).join('\n'), newStock };
+}

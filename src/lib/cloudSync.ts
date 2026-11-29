@@ -42,6 +42,12 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
   }
 
   if (item.type === 'debt') {
+    if (item.action === 'update' && data.creditAddition) {
+      throwIfError(await supabase.rpc('add_debt_catalog_amount', {
+        p_debt_id: data.id, p_operation_id: data.creditAddition.operationId, p_item: data.creditAddition.item,
+      }));
+      return;
+    }
     if (item.action === 'create' && data.creditItem) {
       throwIfError(await supabase.rpc('create_credit_debt', { p_debt: data }));
       return;

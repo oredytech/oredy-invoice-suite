@@ -29,12 +29,16 @@ import { Pencil } from 'lucide-react';
 import EditDebtDialog from '@/components/debts/EditDebtDialog';
 import CreditCatalogPicker from '@/components/debts/CreditCatalogPicker';
 import { useSubscriptionServices } from '@/hooks/useSubscriptionServices';
-import { creditSaleTotals, type CreditItem } from '@/lib/creditSale';
+import { creditSaleTotals, creditDebtAddition, type CreditItem } from '@/lib/creditSale';
 
 export default function Debts() {
   const { debts, loading, createDebt, updateDebt, addAmount, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
   const [increaseTarget, setIncreaseTarget] = useState<Debt | null>(null);
   const [increaseAmount, setIncreaseAmount] = useState('');
+  const [increaseCatalogId, setIncreaseCatalogId] = useState('');
+  const [increaseQuantity, setIncreaseQuantity] = useState('1');
+  const [increasePrice, setIncreasePrice] = useState('');
+  const [increaseOperationId, setIncreaseOperationId] = useState('');
   const [increasing, setIncreasing] = useState(false);
   const [editDebt, setEditDebt] = useState<Debt | null>(null);
   const { clients } = useClients();
@@ -111,6 +115,27 @@ export default function Debts() {
     setProductService(p?.name || s?.name || '');
     setCreditPrice(p?.price ?? s?.defaultPrice ?? 0);
     if (p || s) setCurrency(p?.currency || s?.defaultCurrency || 'USD');
+  };
+
+  const increaseProduct = products.find(p => `product:${p.id}` === increaseCatalogId);
+  const increaseService = services.find(s => `service:${s.id}` === increaseCatalogId);
+  const increaseItem: CreditItem | undefined = increaseProduct || increaseService
+    ? { kind: increaseProduct ? 'product' : 'service', id: increaseProduct?.id || increaseService?.id || '', quantity: Number(increaseQuantity), unitPrice: Number(increasePrice) }
+    : undefined;
+  let increaseError = '';
+  let increasePreview: ReturnType<typeof creditDebtAddition> | undefined;
+  if (increaseItem && increaseTarget) {
+    try { increasePreview = creditDebtAddition(increaseTarget, increaseItem, increaseProduct?.name || increaseService?.name || '', increaseProduct?.quantityInStock); }
+    catch (error) { increaseError = (error as Error).message; }
+  }
+  const addedAmount = increaseItem ? (increasePreview ? Math.round(increaseItem.quantity * increaseItem.unitPrice * 100) / 100 : 0) : Number(increaseAmount);
+  const selectIncreaseItem = (id: string) => {
+    setIncreaseCatalogId(id); setIncreaseQuantity('1');
+    const p = products.find(p => `product:${p.id}` === id);
+    const s = services.find(s => `service:${s.id}` === id);
+    const price = p?.price ?? s?.defaultPrice ?? 0;
+    const sourceCurrency = p?.currency || s?.defaultCurrency || increaseTarget?.currency || 'USD';
+    setIncreasePrice(String(Math.round(convert(price, sourceCurrency as ExtendedCurrency, (increaseTarget?.currency || 'USD') as ExtendedCurrency) * 1000000) / 1000000));
   };
 
   const currentDirection = directionTab;
@@ -451,7 +476,9 @@ export default function Debts() {
                   
                   {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-2 border-t">
-                    <Button variant="outline" size="sm" className="gap-1" onClick={() => { setIncreaseTarget(debt); setIncreaseAmount(''); }}>
+                    <Button variant="outline" size="sm" className="gap-1" onClick={() => {
+                      setIncreaseTarget(debt); setIncreaseAmount(''); setIncreaseCatalogId(''); setIncreaseQuantity('1'); setIncreasePrice(''); setIncreaseOperationId(crypto.randomUUID());
+                    }}>
                       <Plus className="w-3 h-3" /> Ajouter un montant
                     </Button>
                     {debt.status !== 'paid' && (
@@ -632,18 +659,41 @@ export default function Debts() {
         <DialogContent className="max-w-sm">
           <DialogHeader><DialogTitle>Ajouter un montant — {increaseTarget?.clientName}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">Dette actuelle : {increaseTarget?.totalAmount.toLocaleString()} {increaseTarget?.currency}</p>
+          {increaseTarget?.direction !== 'payable' && <div className="space-y-2">
+            <Label>Produit ou service</Label>
+            <CreditCatalogPicker products={products} services={services} value={increaseCatalogId} onChange={selectIncreaseItem} />
+          </div>}
+          {increaseItem && <div className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2"><Label htmlFor="increase-quantity">Quantité</Label>
+                <Input id="increase-quantity" type="number" min="1" step="1" max={increaseProduct?.quantityInStock} value={increaseQuantity} onChange={e => setIncreaseQuantity(e.target.value)} />
+              </div>
+              <div className="space-y-2"><Label htmlFor="increase-price">Prix unitaire ({increaseTarget?.currency})</Label>
+                <Input id="increase-price" type="number" min="0.000001" step="any" value={increasePrice} onChange={e => setIncreasePrice(e.target.value)} />
+              </div>
+            </div>
+            {increaseProduct && <p className="text-sm text-muted-foreground">Stock : {increaseProduct.quantityInStock} {increaseProduct.unit} → {increasePreview?.newStock ?? '—'}</p>}
+            {increaseError && <p role="alert" className="text-sm text-destructive">{increaseError}</p>}
+          </div>}
           <div className="space-y-2">
             <Label htmlFor="debt-increase">Montant à ajouter ({increaseTarget?.currency})</Label>
-            <Input id="debt-increase" type="number" min="0.01" step="0.01" value={increaseAmount} onChange={e => setIncreaseAmount(e.target.value)} />
+            <Input id="debt-increase" type="number" min="0.01" step="0.01" readOnly={!!increaseItem} value={increaseItem ? addedAmount || '' : increaseAmount} onChange={e => setIncreaseAmount(e.target.value)} />
           </div>
-          <p className="text-sm">Nouveau total : {((increaseTarget?.totalAmount || 0) + (Number(increaseAmount) || 0)).toLocaleString()} {increaseTarget?.currency}</p>
-          <p className="text-sm font-semibold">Reste à payer : {Math.max(0, Math.round(((increaseTarget?.remainingAmount || 0) + (Number(increaseAmount) || 0)) * 100) / 100).toLocaleString()} {increaseTarget?.currency}</p>
+          <p className="text-sm break-words">Déjà payé : {increaseTarget?.paidAmount.toLocaleString()} {increaseTarget?.currency}</p>
+          <p className="text-sm break-words">Nouveau total : {(Math.round(((increaseTarget?.totalAmount || 0) + (addedAmount || 0)) * 100) / 100).toLocaleString()} {increaseTarget?.currency}</p>
+          <p className="text-sm font-semibold break-words">Reste à payer : {Math.max(0, Math.round(((increaseTarget?.totalAmount || 0) + (addedAmount || 0) - (increaseTarget?.paidAmount || 0)) * 100) / 100).toLocaleString()} {increaseTarget?.currency}</p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" disabled={increasing} onClick={() => setIncreaseTarget(null)}>Annuler</Button>
-            <Button disabled={increasing || !Number.isFinite(Number(increaseAmount)) || Number(increaseAmount) <= 0} onClick={async () => {
+            <Button disabled={increasing || !!increaseError || !Number.isFinite(addedAmount) || addedAmount <= 0} onClick={async () => {
               if (!increaseTarget || increasing) return;
               setIncreasing(true);
-              try { if (await addAmount(increaseTarget.id, Number(increaseAmount))) setIncreaseTarget(null); }
+              try {
+                const addition = increaseItem ? { operationId: increaseOperationId, item: increaseItem, name: increaseProduct?.name || increaseService?.name || '' } : undefined;
+                if (await addAmount(increaseTarget.id, addedAmount, addition)) {
+                  if (increaseProduct) await refreshProducts();
+                  setIncreaseTarget(null);
+                }
+              }
               finally { setIncreasing(false); }
             }}>{increasing ? 'Enregistrement…' : 'Confirmer l’ajout'}</Button>
           </div>

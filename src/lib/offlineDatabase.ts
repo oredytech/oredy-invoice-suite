@@ -1,7 +1,7 @@
 import { openDB, IDBPDatabase } from 'idb';
 import { Invoice, DocumentTemplate } from '@/types/invoice';
 import type { Debt } from '@/hooks/useDebts';
-import { creditSaleTotals } from '@/lib/creditSale';
+import { creditSaleTotals, creditDebtAddition, type CreditAddition } from '@/lib/creditSale';
 
 const DB_NAME = 'facelect-offline-db';
 const DB_VERSION = 3;
@@ -246,6 +246,29 @@ export async function saveCreditDebtOffline(debt: Debt): Promise<void> {
 export async function getDebtsOffline(userId: string): Promise<any[]> {
   const all = await getAllFromStore('debts', userId);
   return all.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+}
+
+/** Append a credit sale and reserve its stock atomically, without a separate product sync. */
+export async function addCreditAmountOffline(debt: Debt, addition: CreditAddition): Promise<Debt> {
+  const db = await getDB();
+  const tx = db.transaction(['products', 'debts', 'syncQueue'], 'readwrite');
+  try {
+    const current: Debt = await tx.objectStore('debts').get(debt.id) || debt;
+    if (current.userId !== debt.userId || current.direction === 'payable') throw new Error('Créance indisponible');
+    const product = addition.item.kind === 'product' ? await tx.objectStore('products').get(addition.item.id) : undefined;
+    if (addition.item.kind === 'product' && (!product || product.userId !== debt.userId || !product.isActive)) throw new Error('Produit indisponible');
+    const { newStock, ...patch } = creditDebtAddition(current, addition.item, addition.name, product?.quantityInStock);
+    const updated = { ...current, ...patch, updatedAt: new Date().toISOString() };
+    if (product) await tx.objectStore('products').put({ ...product, quantityInStock: newStock, updatedAt: updated.updatedAt });
+    await tx.objectStore('debts').put(updated);
+    await tx.objectStore('syncQueue').put({ id: addition.operationId, type: 'debt', action: 'update', data: { ...updated, creditAddition: addition }, timestamp: Date.now(), retryCount: 0 });
+    await tx.done;
+    return updated;
+  } catch (error) {
+    tx.abort();
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function deleteDebtOffline(id: string): Promise<void> {
