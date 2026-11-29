@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Printer, Receipt, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Invoice } from '@/types/invoice';
+import type { Invoice, DocumentTemplate } from '@/types/invoice';
 import type { Profile } from '@/hooks/useOfflineProfile';
 import { RECEIPT_WIDTH_MM } from '@/lib/stockSale';
 import { Button } from '@/components/ui/button';
@@ -10,18 +10,23 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import receiptCss from './thermalReceipt.css?inline';
 import './thermalReceipt.css';
 
-type Props = { invoice: Invoice | null; profile: Profile | null; logoUrl?: string; onClose: () => void };
+type Props = { invoice: Invoice | null; profile: Profile | null; logoUrl?: string; template?: DocumentTemplate | null; onClose: () => void };
 const amount = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function ThermalReceipt({ invoice, profile, logoUrl }: { invoice: Invoice; profile: Profile | null; logoUrl?: string }) {
+function ThermalReceipt({ invoice, profile, logoUrl, template }: { invoice: Invoice; profile: Profile | null; logoUrl?: string; template?: DocumentTemplate | null }) {
   const legal = invoice.legalSnapshot || profile;
+  // The user's POS template drives the receipt; company identity always comes from the profile.
+  logoUrl = template?.logoUrl || logoUrl;
+  const accent = template?.primaryColor;
+  const phone = profile?.companyPhone || template?.footerPhone;
+  const email = profile?.companyEmail || template?.footerEmail;
   return <article className="thermal-receipt" aria-label="Reçu de vente">
     <header>
       {logoUrl && <img src={logoUrl} alt="Logo du vendeur" />}
-      <h2>{profile?.companyName || 'FACELECT'}</h2>
+      <h2 style={accent ? { color: accent } : undefined}>{profile?.companyName || template?.headerTitle || 'FACELECT'}</h2>
       {profile?.companyAddress && <p>{profile.companyAddress}</p>}
-      {profile?.companyPhone && <p>{profile.companyPhone}</p>}
-      {profile?.companyEmail && <p>{profile.companyEmail}</p>}
+      {phone && <p>{phone}</p>}
+      {email && <p>{email}</p>}
       {legal?.rccm && <p>RCCM : {legal.rccm}</p>}
       {legal?.idNat && <p>ID Nat : {legal.idNat}</p>}
       {legal?.taxNumber && <p>N° fiscal : {legal.taxNumber}</p>}
@@ -44,11 +49,17 @@ function ThermalReceipt({ invoice, profile, logoUrl }: { invoice: Invoice; profi
       <div className="receipt-row"><span>Reste à payer</span><span>{amount(0)} {invoice.currency}</span></div>
       <p>Paiement : {invoice.paymentMethod}</p>
     </section>
-    <footer><p>Merci pour votre achat !</p><p>Créé avec FACELECT</p></footer>
+    <footer>
+      {(template?.signatureUrl || template?.stampUrl) && <div className="receipt-marks">
+        {template?.signatureUrl && <img src={template.signatureUrl} alt="Signature" />}
+        {template?.stampUrl && <img src={template.stampUrl} alt="Cachet" />}
+      </div>}
+      {template?.footerWebsite && <p>{template.footerWebsite}</p>}
+      <p>Merci pour votre achat !</p><p>Créé avec FACELECT</p></footer>
   </article>;
 }
 
-export function SaleReceiptDialog({ invoice, profile, logoUrl, onClose }: Props) {
+export function SaleReceiptDialog({ invoice, profile, logoUrl, template, onClose }: Props) {
   const [printing, setPrinting] = useState(false);
   const print = async () => {
     if (!invoice || printing) return;
@@ -62,7 +73,7 @@ export function SaleReceiptDialog({ invoice, profile, logoUrl, onClose }: Props)
       const win = frame.contentWindow;
       if (!doc || !win) throw new Error('Impression indisponible.');
       doc.open();
-      doc.write(`<!doctype html><html lang="fr"><head><meta charset="UTF-8"><title>Reçu de vente</title><style>${receiptCss}\nhtml, body { margin: 0; padding: 0; width: ${RECEIPT_WIDTH_MM}mm; }</style></head><body>${renderToStaticMarkup(<ThermalReceipt invoice={invoice} profile={profile} logoUrl={logoUrl} />)}</body></html>`);
+      doc.write(`<!doctype html><html lang="fr"><head><meta charset="UTF-8"><title>Reçu de vente</title><style>${receiptCss}\nhtml, body { margin: 0; padding: 0; width: ${RECEIPT_WIDTH_MM}mm; }</style></head><body>${renderToStaticMarkup(<ThermalReceipt invoice={invoice} profile={profile} logoUrl={logoUrl} template={template} />)}</body></html>`);
       doc.close();
       await doc.fonts.ready;
       await Promise.all(Array.from(doc.images).map(img => img.decode().catch(() => undefined)));
@@ -84,7 +95,7 @@ export function SaleReceiptDialog({ invoice, profile, logoUrl, onClose }: Props)
     <DialogContent className="max-w-sm max-h-[90dvh] flex flex-col">
       <DialogHeader><DialogTitle className="flex items-center gap-2"><Receipt className="h-5 w-5 text-primary" />Reçu de vente</DialogTitle><DialogDescription>{invoice?.invoiceNumber} · 58 mm</DialogDescription></DialogHeader>
       <div className="overflow-y-auto min-h-0 rounded-xl border bg-muted p-3">
-        {invoice && <ThermalReceipt invoice={invoice} profile={profile} logoUrl={logoUrl} />}
+        {invoice && <ThermalReceipt invoice={invoice} profile={profile} logoUrl={logoUrl} template={template} />}
       </div>
       <div className="flex gap-2 shrink-0">
         <Button variant="outline" className="flex-1" onClick={onClose}>Fermer</Button>

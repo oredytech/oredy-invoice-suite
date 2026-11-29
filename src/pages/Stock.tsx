@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
 import { useOfflineTemplates } from '@/hooks/useOfflineTemplates';
+import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { StockSaleDialog, type SaleSubmission } from '@/components/stock/StockSaleDialog';
 import { SaleReceiptDialog } from '@/components/stock/SaleReceiptDialog';
@@ -42,7 +43,17 @@ type StatusFilter = 'all' | 'out' | 'low' | 'ok';
 
 export default function Stock() {
   const { invoices, addInvoice } = useOfflineInvoices();
-  const { getDefaultTemplate, incrementInvoiceNumber } = useOfflineTemplates();
+  const { templates, getDefaultTemplate, incrementInvoiceNumber } = useOfflineTemplates();
+  const { adminTemplates } = useAdminTemplates();
+  // Receipt uses the user's POS template first, then a ready-made one.
+  const ownTemplates = templates.filter(t => !t.isAdminTemplate);
+  const isPos = (t: { documentType: string; paperFormat: string }) => t.documentType === 'recu' || String(t.paperFormat).startsWith('THERMAL');
+  const posTemplate = ownTemplates.find(t => isPos(t) && t.isDefault) || ownTemplates.find(isPos) || (() => {
+    const ready = adminTemplates.find(isPos);
+    if (!ready) return null;
+    const id = ownTemplates.find(t => t.logoUrl || t.signatureUrl || t.stampUrl);
+    return { ...ready, logoUrl: id?.logoUrl || '', signatureUrl: id?.signatureUrl || '', stampUrl: id?.stampUrl || '', footerPhone: id?.footerPhone || '', footerEmail: id?.footerEmail || '', footerWebsite: id?.footerWebsite || '' };
+  })();
   const { profile } = useOfflineProfile();
   const [showSale, setShowSale] = useState(false);
   const [saleProductId, setSaleProductId] = useState<string>();
@@ -585,7 +596,7 @@ export default function Stock() {
         initialProductId={saleProductId} defaultCurrency={primaryCurrency as Currency}
         convert={convert} onConfirm={confirmSale} />
       <SaleReceiptDialog invoice={saleReceipt} profile={profile}
-        logoUrl={getDefaultTemplate('facture')?.logoUrl} onClose={() => setSaleReceipt(null)} />
+        logoUrl={getDefaultTemplate('facture')?.logoUrl} template={posTemplate} onClose={() => setSaleReceipt(null)} />
 
       <ScanProductDialog
         open={showScan} onOpenChange={setShowScan} products={products} defaultCurrency={primaryCurrency}

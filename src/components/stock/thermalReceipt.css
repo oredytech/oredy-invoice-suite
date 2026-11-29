@@ -19,6 +19,8 @@
 .thermal-receipt p { margin: 3px 0; }
 .thermal-receipt header, .thermal-receipt footer { text-align: center; }
 .thermal-receipt img { display: block; max-width: 30mm; max-height: 15mm; object-fit: contain; margin: 0 auto 5px; }
+.thermal-receipt .receipt-marks { display: flex; justify-content: center; gap: 4mm; margin-bottom: 4px; }
+.thermal-receipt .receipt-marks img { max-width: 20mm; max-height: 14mm; margin: 0; }
 .thermal-receipt section { padding: 7px 0; border-top: 1px dashed currentColor; margin-top: 7px; }
 .thermal-receipt .receipt-row { display: flex; justify-content: space-between; gap: 6px; margin: 3px 0; }
 .thermal-receipt .receipt-row > :last-child { text-align: right; }

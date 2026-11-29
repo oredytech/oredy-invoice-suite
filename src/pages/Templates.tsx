@@ -240,8 +240,18 @@ export default function Templates() {
 
   // Copy admin template to user's templates
   const handleCopyAdminTemplate = async (template: DocumentTemplate) => {
+    // Ready-made templates are filled with the user's own identity (logo, seal, signature, contacts).
+    const own = templates.filter(t => !t.isAdminTemplate);
+    const identity = own.find(t => t.isDefault && (t.logoUrl || t.signatureUrl || t.stampUrl)) || own.find(t => t.logoUrl || t.signatureUrl || t.stampUrl);
     const newTemplate = {
       ...template,
+      logoUrl: identity?.logoUrl || '',
+      signatureUrl: identity?.signatureUrl || '',
+      stampUrl: identity?.stampUrl || '',
+      headerTitle: profile?.companyName || identity?.headerTitle || template.headerTitle,
+      footerPhone: profile?.companyPhone || identity?.footerPhone || '',
+      footerEmail: profile?.companyEmail || identity?.footerEmail || '',
+      footerWebsite: identity?.footerWebsite || '',
       name: `${template.name} (Copie)`,
       isAdminTemplate: false,
       isDefault: false,
@@ -325,9 +335,9 @@ export default function Templates() {
               Modèle Admin
             </Button>
           )}
-          <Button onClick={() => handleOpenEditor()} className="btn-facelect gap-2">
+          <Button onClick={() => { setIsCreatingAdminTemplate(activeTab === 'admin-templates' && isAdmin); handleOpenEditor(); }} className="btn-facelect gap-2">
             <Plus className="w-4 h-4" />
-            Nouveau modèle
+            {activeTab === 'admin-templates' && isAdmin ? 'Nouveau modèle prêt à l’emploi' : 'Nouveau modèle'}
           </Button>
         </div>
       </div>
@@ -341,7 +351,7 @@ export default function Templates() {
           </TabsTrigger>
           <TabsTrigger value="admin-templates" className="gap-2">
             <Shield className="w-4 h-4" />
-            Modèles officiels
+            Modèles prêts à l’emploi
           </TabsTrigger>
         </TabsList>
 
@@ -450,7 +460,7 @@ export default function Templates() {
                     className="absolute top-2 left-2 z-10 bg-primary/90 text-primary-foreground"
                   >
                     <Shield className="w-3 h-3 mr-1" />
-                    Officiel
+                    Prêt à l’emploi
                   </Badge>
                   <div
                     className="h-24 md:h-32 relative"
@@ -533,9 +543,9 @@ export default function Templates() {
               {adminTemplates.length === 0 && (
                 <div className="col-span-full text-center py-16">
                   <Shield className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-                  <p className="text-muted-foreground">Aucun modèle officiel disponible</p>
+                  <p className="text-muted-foreground">Aucun modèle prêt à l’emploi disponible</p>
                   <p className="text-sm text-muted-foreground mt-2">
-                    Les modèles officiels sont créés par l'administrateur
+                    Pas le temps de créer un modèle ? Ces modèles sont fournis par FACELECT et se remplissent avec votre logo, cachet, signature et coordonnées.
                   </p>
                 </div>
               )}
