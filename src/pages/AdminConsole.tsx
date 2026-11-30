@@ -148,7 +148,7 @@ export default function AdminConsole() {
           <TabsTrigger value="users">Utilisateurs</TabsTrigger>
           <TabsTrigger value="commissions">Commissions</TabsTrigger>
           <TabsTrigger value="emails">Emails</TabsTrigger>
-          <TabsTrigger value="feedback">Retours</TabsTrigger>
+          <TabsTrigger value="feedback">Suggestions & problèmes</TabsTrigger>
           <TabsTrigger value="callbacks">Callbacks pawaPay</TabsTrigger>
           <TabsTrigger value="log">Journal</TabsTrigger>
           <TabsTrigger value="setup">Liens pawaPay</TabsTrigger>

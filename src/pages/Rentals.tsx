@@ -6,7 +6,7 @@ import { useFileUpload } from '@/hooks/useFileUpload';
 import { createPaymentRequest, buildPaymentUrl } from '@/lib/shwary';
 import {
   overduePeriods, nextDueDate, renewEndDate, daysUntil, formatMoney, periodKey, periodLabel,
-  defaultLeaseTerms, printDocument, receiptHtml, leaseHtml,
+  defaultLeaseTerms, printDocument, receiptHtml, leaseHtml, guaranteeSchedule,
 } from '@/lib/rentals';
 import { ALL_CURRENCIES } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
@@ -27,14 +27,8 @@ import {
 
 type Row = Record<string, any>;
 const today = () => new Date().toISOString().slice(0, 10);
-const addMonths = (iso: string, m: number) => {
-  const [y, mo, d] = iso.split('-').map(Number);
-  const last = new Date(Date.UTC(y, mo - 1 + m + 1, 0)).getUTCDate();
-  const dt = new Date(Date.UTC(y, mo - 1 + m, Math.min(d, last)));
-  return dt.toISOString().slice(0, 10);
-};
 const guaranteeMonths = (l: Row) => {
-  if (l.guarantee_months !== undefined) return l.guarantee_months;
+  if (l.guarantee_months != null) return l.guarantee_months;
   const rent = Number(l.rent_amount || 0), dep = Number(l.deposit_amount || 0);
   return rent > 0 && dep > 0 ? Math.round(dep / rent) : 0;
 };
@@ -118,16 +112,20 @@ export default function Rentals() {
 
   const saveLease = async () => {
     if (!user || !leaseDlg?.property_id || !leaseDlg?.tenant_name) return toast.error('Bien et locataire requis');
+    const months = guaranteeMonths(leaseDlg);
+    const schedule = guaranteeSchedule({ ...leaseDlg, rent_amount: Number(leaseDlg.rent_amount), guarantee_months: months });
+    if (!Number.isInteger(months) || months < 0 || months > 120 || (months > 0 && !schedule.dueDate)) return toast.error('Vérifiez la durée de garantie et la date de paiement');
     const prop = properties.find((p) => p.id === leaseDlg.property_id);
     const terms = leaseDlg.terms || defaultLeaseTerms({
       landlord: landlordName, tenant: leaseDlg.tenant_name, property: prop?.name || '', address: prop?.address,
       rent: Number(leaseDlg.rent_amount || 0), currency: leaseDlg.currency, dueDay: Number(leaseDlg.due_day || 5),
-      deposit: Number(leaseDlg.deposit_amount || 0), start: leaseDlg.start_date, end: leaseDlg.end_date,
+      deposit: schedule.total, start: leaseDlg.start_date, end: leaseDlg.end_date,
     });
     const { id, public_token, created_at, updated_at, guarantee_months, ...rest } = leaseDlg;
     const payload = {
-      ...rest, terms, user_id: user.id, rent_amount: Number(rest.rent_amount || 0), due_day: Number(rest.due_day || 5),
-      deposit_amount: Number(rest.deposit_amount || 0), end_date: rest.end_date || null,
+      ...rest, terms, user_id: user.id, rent_amount: Number(rest.rent_amount || 0), due_day: schedule.dueDay || Number(rest.due_day || 5),
+      guarantee_months: months, rent_paid_on: rest.rent_paid_on || null,
+      deposit_amount: schedule.total, end_date: rest.end_date || null,
       tenant_email: rest.tenant_email?.trim() || null,
     };
     const { error } = id
@@ -473,17 +471,13 @@ export default function Rentals() {
               <div><Label>Email</Label><Input type="email" value={leaseDlg.tenant_email || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, tenant_email: e.target.value })} /></div>
               <div><Label>Loyer mensuel</Label><Input type="number" value={leaseDlg.rent_amount} onChange={(e) => setLeaseDlg({ ...leaseDlg, rent_amount: e.target.value })} /></div>
               <div><Label>Devise</Label><CurrencySelect value={leaseDlg.currency} onChange={(v) => setLeaseDlg({ ...leaseDlg, currency: v })} /></div>
-              <div><Label>Jour d'échéance</Label><Input type="number" min={1} max={31} value={leaseDlg.due_day} onChange={(e) => setLeaseDlg({ ...leaseDlg, due_day: e.target.value })} /></div>
-              <div><Label>Garantie (mois)</Label><Input type="number" min={0} value={guaranteeMonths(leaseDlg)} onChange={(e) => {
-                const m = Math.max(0, Number(e.target.value) || 0);
-                setLeaseDlg({ ...leaseDlg, guarantee_months: m, deposit_amount: m * Number(leaseDlg.rent_amount || 0), end_date: m && leaseDlg.start_date ? addMonths(leaseDlg.start_date, m) : leaseDlg.end_date });
-              }} /></div>
-              <div><Label>Montant garantie</Label><Input type="number" value={leaseDlg.deposit_amount} onChange={(e) => setLeaseDlg({ ...leaseDlg, deposit_amount: e.target.value, guarantee_months: undefined })} /></div>
-              <div><Label>Début</Label><Input type="date" value={leaseDlg.start_date} onChange={(e) => {
-                const m = guaranteeMonths(leaseDlg);
-                setLeaseDlg({ ...leaseDlg, start_date: e.target.value, end_date: m && e.target.value ? addMonths(e.target.value, m) : leaseDlg.end_date });
-              }} /></div>
-              <div><Label>Fin</Label><Input type="date" value={leaseDlg.end_date || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, end_date: e.target.value })} /></div>
+              <div><Label htmlFor="lease-due-day">Jour d'échéance</Label><Input id="lease-due-day" type="number" min={1} max={31} readOnly={!!leaseDlg.rent_paid_on && guaranteeMonths(leaseDlg) > 0} value={leaseDlg.rent_paid_on && guaranteeMonths(leaseDlg) > 0 ? Number(leaseDlg.rent_paid_on.slice(-2)) : leaseDlg.due_day} onChange={(e) => setLeaseDlg({ ...leaseDlg, due_day: e.target.value })} /></div>
+              <div><Label htmlFor="lease-guarantee">Garantie (mois)</Label><Input id="lease-guarantee" type="number" min={0} max={120} step={1} value={guaranteeMonths(leaseDlg)} onChange={(e) => setLeaseDlg({ ...leaseDlg, guarantee_months: Number(e.target.value) })} /></div>
+              <div><Label htmlFor="lease-paid-on">Date de paiement du loyer</Label><Input id="lease-paid-on" type="date" value={leaseDlg.rent_paid_on || ''} onChange={e => setLeaseDlg({ ...leaseDlg, rent_paid_on: e.target.value || null })} /></div>
+              <div><Label htmlFor="lease-guarantee-total">Montant total de garantie</Label><Input id="lease-guarantee-total" readOnly value={formatMoney(guaranteeSchedule({ ...leaseDlg, rent_amount: Number(leaseDlg.rent_amount), guarantee_months: guaranteeMonths(leaseDlg) }).total, leaseDlg.currency)} /></div>
+              <div className="col-span-2"><Label htmlFor="lease-guarantee-due">Échéance de garantie</Label><Input id="lease-guarantee-due" type="date" readOnly value={guaranteeSchedule({ ...leaseDlg, rent_amount: Number(leaseDlg.rent_amount), guarantee_months: guaranteeMonths(leaseDlg) }).dueDate || ''} /></div>
+              <div><Label>Début du bail</Label><Input type="date" value={leaseDlg.start_date} onChange={e => setLeaseDlg({ ...leaseDlg, start_date: e.target.value })} /></div>
+              <div><Label>Fin du bail</Label><Input type="date" value={leaseDlg.end_date || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, end_date: e.target.value })} /></div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <div><Label>Statut garantie</Label>

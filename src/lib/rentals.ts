@@ -1,4 +1,6 @@
 // Pure helpers for the rental (loyer) module.
+import { guaranteeSchedule, guaranteeCoversDate } from '../../supabase/functions/_shared/rentalGuarantee';
+export { guaranteeSchedule } from '../../supabase/functions/_shared/rentalGuarantee';
 
 export interface LeaseLike {
   start_date: string;
@@ -6,6 +8,8 @@ export interface LeaseLike {
   due_day: number;
   rent_amount: number;
   currency: string;
+  guarantee_months?: number | null;
+  rent_paid_on?: string | null;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -44,16 +48,23 @@ export function dueDateOf(key: string, dueDay: number): Date {
 export function overduePeriods(lease: LeaseLike, paidPeriods: string[], today = new Date()): string[] {
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const paid = new Set(paidPeriods);
-  return leasePeriods(lease, today).filter((p) => !paid.has(p) && dueDateOf(p, lease.due_day) < t);
+  const { dueDay } = guaranteeSchedule(lease);
+  return leasePeriods(lease, today).filter((p) => {
+    const due = dueDateOf(p, dueDay || lease.due_day);
+    const iso = `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}`;
+    return !paid.has(p) && !guaranteeCoversDate(lease, iso) && due < t;
+  });
 }
 
 /** Next due date from today for unpaid upcoming rent. */
 export function nextDueDate(lease: LeaseLike, paidPeriods: string[], today = new Date()): Date {
   const paid = new Set(paidPeriods);
+  const { dueDate, dueDay } = guaranteeSchedule(lease);
+  if (dueDate && dueDate >= `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}` && !paid.has(dueDate.slice(0, 7))) return new Date(dueDate + 'T00:00:00');
   const cur = new Date(today.getFullYear(), today.getMonth(), 1);
   for (let i = 0; i < 24; i++) {
     const k = periodKey(cur);
-    if (!paid.has(k)) return dueDateOf(k, lease.due_day);
+    if (!paid.has(k)) return dueDateOf(k, dueDay || lease.due_day);
     cur.setMonth(cur.getMonth() + 1);
   }
   return dueDateOf(periodKey(cur), lease.due_day);

@@ -1145,10 +1145,12 @@ export type Database = {
           deposit_status: string
           due_day: number
           end_date: string | null
+          guarantee_months: number | null
           id: string
           property_id: string
           public_token: string
           rent_amount: number
+          rent_paid_on: string | null
           start_date: string
           status: string
           tenant_email: string | null
@@ -1169,10 +1171,12 @@ export type Database = {
           deposit_status?: string
           due_day?: number
           end_date?: string | null
+          guarantee_months?: number | null
           id?: string
           property_id: string
           public_token?: string
           rent_amount?: number
+          rent_paid_on?: string | null
           start_date?: string
           status?: string
           tenant_email?: string | null
@@ -1193,10 +1197,12 @@ export type Database = {
           deposit_status?: string
           due_day?: number
           end_date?: string | null
+          guarantee_months?: number | null
           id?: string
           property_id?: string
           public_token?: string
           rent_amount?: number
+          rent_paid_on?: string | null
           start_date?: string
           status?: string
           tenant_email?: string | null
@@ -3163,6 +3169,7 @@ export type Database = {
           currency: string
           due_day: number
           end_date: string | null
+          guarantee_months: number
           id: string
           landlord_email: string | null
           landlord_name: string
@@ -3171,6 +3178,7 @@ export type Database = {
           notes: string | null
           payments: Json
           rent_amount: number
+          rent_paid_on: string | null
           start_date: string
           updated_at: string
           user_id: string
@@ -3181,6 +3189,7 @@ export type Database = {
           currency?: string
           due_day?: number
           end_date?: string | null
+          guarantee_months?: number
           id?: string
           landlord_email?: string | null
           landlord_name: string
@@ -3189,6 +3198,7 @@ export type Database = {
           notes?: string | null
           payments?: Json
           rent_amount: number
+          rent_paid_on?: string | null
           start_date: string
           updated_at?: string
           user_id: string
@@ -3199,6 +3209,7 @@ export type Database = {
           currency?: string
           due_day?: number
           end_date?: string | null
+          guarantee_months?: number
           id?: string
           landlord_email?: string | null
           landlord_name?: string
@@ -3207,6 +3218,7 @@ export type Database = {
           notes?: string | null
           payments?: Json
           rent_amount?: number
+          rent_paid_on?: string | null
           start_date?: string
           updated_at?: string
           user_id?: string

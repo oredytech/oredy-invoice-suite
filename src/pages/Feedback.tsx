@@ -24,14 +24,15 @@ export default function Feedback() {
   };
   useEffect(() => { load(); }, [user?.id]);
   const send = async () => {
+    if (!user) return toast.error('Connectez-vous pour envoyer votre message');
     if (title.trim().length < 3) return toast.error('Donnez un titre (3 caractères min.)');
     if (message.trim().length < 5) return toast.error('Décrivez votre demande');
     if (!navigator.onLine) return toast.error('Connectez-vous à Internet pour envoyer');
     setBusy(true);
-    const { error } = await supabase.from('feedback').insert({ user_id: user!.id, user_email: user!.email, kind, title: title.trim(), message: message.trim(), page: document.referrer ? new URL(document.referrer).pathname : null });
+    const { error } = await supabase.from('feedback').insert({ user_id: user.id, user_email: user.email, kind, title: title.trim(), message: message.trim(), page: window.location.pathname }).select('id').single();
     setBusy(false);
-    if (error) return toast.error('Envoi impossible, réessayez');
-    toast.success('Merci ! Votre message a été envoyé');
+    if (error) return toast.error('Envoi impossible : ' + error.message);
+    toast.success('Votre message est enregistré dans les suggestions de l’administration');
     setTitle(''); setMessage(''); load();
   };
   return (

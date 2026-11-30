@@ -1,6 +1,7 @@
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { guaranteeCoversDate, guaranteeSchedule } from '../_shared/rentalGuarantee.ts';
 
 // Rappels de loyer automatiques (quotidien) :
 // - "before" : 3 jours avant l'échéance du mois en cours (une fois par période)
@@ -42,12 +43,14 @@ Deno.serve(async (req) => {
     const now = new Date();
     const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const { data: leases, error } = await admin.from('leases')
-      .select('id, user_id, property_id, tenant_name, tenant_email, tenant_phone, rent_amount, currency, due_day, start_date, end_date, public_token')
+      .select('id, user_id, property_id, tenant_name, tenant_email, tenant_phone, rent_amount, currency, due_day, start_date, end_date, public_token, guarantee_months, rent_paid_on')
       .eq('status', 'active');
     if (error) throw error;
 
     let sent = 0, skipped = 0, errors = 0;
     for (const l of leases || []) {
+      const schedule = guaranteeSchedule(l);
+      const dueDay = schedule.dueDay || l.due_day;
       const { data: paidRows } = await admin.from('rent_payments').select('period').eq('lease_id', l.id);
       const paid = new Set((paidRows || []).map((p: any) => p.period));
       const start = new Date(l.start_date + 'T00:00:00Z');
@@ -58,7 +61,8 @@ Deno.serve(async (req) => {
       const cur = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1));
       while (cur <= today && (!end || cur <= end)) {
         const k = key(cur);
-        if (!paid.has(k) && dueOf(k, l.due_day) < today) overdue.push(k);
+        const due = dueOf(k, dueDay);
+        if (!paid.has(k) && !guaranteeCoversDate(l, due.toISOString().slice(0, 10)) && due < today) overdue.push(k);
         cur.setUTCMonth(cur.getUTCMonth() + 1);
       }
       let kind: 'before' | 'overdue' | null = null;
@@ -73,7 +77,8 @@ Deno.serve(async (req) => {
           const k = key(d);
           if (paid.has(k) || d < new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1))) continue;
           if (end && d > end) continue;
-          const diff = Math.round((dueOf(k, l.due_day).getTime() - today.getTime()) / 86400000);
+          if (guaranteeCoversDate(l, dueOf(k, dueDay).toISOString().slice(0, 10))) continue;
+          const diff = Math.round((dueOf(k, dueDay).getTime() - today.getTime()) / 86400000);
           if (diff >= 0 && diff <= BEFORE_DAYS) { kind = 'before'; period = k; }
           break;
         }
@@ -128,7 +133,7 @@ Deno.serve(async (req) => {
       const portalUrl = `${site}/loyer/${l.public_token}`;
       const company = (prof as any)?.company_name || 'Votre bailleur';
       const amount = Number(l.rent_amount) * months;
-      const due = dueOf(period, l.due_day).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
+      const due = dueOf(period, dueDay).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
 
       const subject = kind === 'before'
         ? `Rappel : loyer de ${label(period)} à payer avant le ${due}`
