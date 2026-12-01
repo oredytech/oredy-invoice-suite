@@ -1,7 +1,7 @@
 # Roadmap
-- [ ] Location : garantie en mois, total et échéance depuis la date de paiement, bailleur et locataire ; tests et parcours enregistrés
+- [x] Location : garantie en mois, total et échéance depuis la date de paiement, bailleur et locataire ; tests et parcours enregistrés
 - [ ] Suggestions : diagnostiquer et vérifier envoi utilisateur puis réception admin
-- [ ] Actualiser le guide illustré et vérifier le brouillon automatique de cette mise à jour
+- [x] Actualiser le guide (texte ; nouvelles captures à faire) ; brouillon à vérifier — et vérifier le brouillon automatique de cette mise à jour
 - [ ] Nouveautés : brouillons automatiques sans emojis, captures réelles, lien guide et actualisation des rubriques sans doublon ; vérifier le parcours admin
 - [x] Paiements des rappels : tous les liens réglés (dettes, factures, abonnements, loyers, autres), filtres et totaux par devise ; accès menu élargi, tests et affichage mobile vérifiés avec données de test
 - [x] Ajout à une dette existante : produit/service, quantité, calcul automatique, stock atomique et paiements conservés ; 20 tests passent, achat connecté/hors ligne, reconnexion sans doublon et mobile vérifiés

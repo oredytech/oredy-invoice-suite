@@ -105,6 +105,8 @@ const LESSONS: Lesson[] = [
       'Rappels automatiques : le locataire reçoit un email 3 jours avant l’échéance, puis chaque semaine en cas de retard.',
       'En cas de retard, vous recevez une alerte dans FACELECT et un email avec un bouton « Relancer sur WhatsApp ».',
       'Votre locataire n’a pas besoin de FACELECT : ajoutez-le avec « Ajouter un locataire » (nom, email, numéro WhatsApp). Il reçoit les rappels et le lien de paiement.',
+      'Garantie : indiquez le nombre de mois (3, 6…) et la date de paiement du loyer. Le montant total et la date d’échéance se calculent seuls (ex. payé le 21 octobre 2026 + 3 mois = échéance le 21 janvier 2027). Même calcul dans « Mon logement loué » côté locataire.',
+      'Pas encore de logement ? « Ajouter un locataire » vous fait d’abord créer le bien, puis le locataire.',
       'Renseignez en haut de la page « Mon numéro Mobile Money » : les loyers payés via le lien y arrivent directement.',
       'Côté locataire : menu « Loyers · Locataire » pour suivre son loyer, chercher un logement et suivre ses candidatures. Les annonces publiques sont sur la page « Logements à louer ».',
     ],
