@@ -270,7 +270,11 @@ export default function Rentals() {
         </div>
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" className="rounded-xl" onClick={() => setPropDlg({ name: '', property_type: 'appartement', currency: 'USD', default_rent: 0 })}><Plus className="w-4 h-4 mr-1" />Bien</Button>
-          <Button className="rounded-xl" disabled={!properties.length} onClick={() => newLease(properties[0]?.id)}><Plus className="w-4 h-4 mr-1" />Ajouter un locataire</Button>
+          <Button className="rounded-xl" onClick={() => {
+            if (properties.length) { newLease(properties[0]?.id); return; }
+            toast.info('Ajoutez d’abord le logement à louer, puis votre locataire.');
+            setPropDlg({ name: '', property_type: 'appartement', currency: 'USD', default_rent: 0 });
+          }}><Plus className="w-4 h-4 mr-1" />Ajouter un locataire</Button>
         </div>
       </div>
 
