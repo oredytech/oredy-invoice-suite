@@ -19,3 +19,4 @@
 - [ ] Corriger le PDF A5 des factures courtes
 - [x] Vente par scan : passage à la facture avec produit, quantité et prix sélectionnés
 - [ ] Membres d’équipe : accès au stock du propriétaire (à décider)
+- [ ] Clarifier les ajouts de fichier ; scanner vidéo en fenêtre avec identification automatique ; vérification, captures, guide et brouillon

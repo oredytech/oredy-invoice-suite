@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { Camera, ImageUp, Loader2, ScanLine, ShoppingCart, PackagePlus, Check } from 'lucide-react';
+import { Loader2, ScanLine, ShoppingCart, PackagePlus, Check } from 'lucide-react';
+import { LiveProductScanner } from './LiveProductScanner';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -10,7 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import type { Product } from '@/hooks/useProducts';
-import { readProductImage, validateProductImage } from '@/lib/productImage';
+import { readProductImage } from '@/lib/productImage';
 import { useNavigate } from 'react-router-dom';
 import { rankProducts, scanTotals, normalizeText, type ScanMode, type ScanResult } from '@/lib/productMatch';
 
@@ -26,27 +27,12 @@ type Props = {
   onDone: () => void;
 };
 
-/** Shrinks the photo so it uploads fast on mobile data. */
-async function toDataUrl(file: File): Promise<string> {
-  const img = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(img.width * scale);
-  canvas.height = Math.round(img.height * scale);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('Image illisible');
-  context.drawImage(img, 0, 0, canvas.width, canvas.height);
-  img.close();
-  return canvas.toDataURL('image/jpeg', 0.8);
-}
-
 const NEW = '__new__';
 
 export function ScanProductDialog(p: Props) {
   const navigate = useNavigate();
   const [productPhoto, setProductPhoto] = useState<string | null>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const session = useRef(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scan, setScan] = useState<ScanResult | null>(null);
@@ -60,6 +46,8 @@ export function ScanProductDialog(p: Props) {
   const [saving, setSaving] = useState(false);
 
   const reset = () => {
+    session.current += 1;
+    setScanning(false);
     setProductPhoto(null); setPreview(null); setScan(null); setSearch(''); setSelectedId(null); setMode('sale');
     setQty(1); setUnitPrice(0); setNewSalePrice(0); setRecordExpense(true);
   };
@@ -70,7 +58,7 @@ export function ScanProductDialog(p: Props) {
     const ranked = rankProducts(q, p.products.filter(x => x.isActive), 5).map(r => r.product);
     if (search.trim()) {
       const n = normalizeText(search);
-      for (const x of p.products) if (normalizeText(x.name).includes(n) && !ranked.includes(x)) ranked.push(x);
+      for (const x of p.products) if (x.isActive && normalizeText(x.name).includes(n) && !ranked.includes(x)) ranked.push(x);
     }
     return ranked.slice(0, 6);
   }, [scan, search, p.products]);
@@ -80,6 +68,8 @@ export function ScanProductDialog(p: Props) {
   const newName = (search.trim() || [scan?.brand, scan?.product_name, scan?.variant].filter(Boolean).join(' ')).trim();
 
   const choose = (id: string, m = mode) => {
+    session.current += 1;
+    setScanning(false);
     setSelectedId(id);
     const prod = p.products.find(x => x.id === id);
     if (prod) setUnitPrice(m === 'sale' ? prod.price : (prod.costPrice ?? 0));
@@ -90,28 +80,28 @@ export function ScanProductDialog(p: Props) {
     if (selected) setUnitPrice(m === 'sale' ? selected.price : (selected.costPrice ?? 0));
   };
 
-  const onFile = async (file?: File | null) => {
-    if (!file) return;
-    const photoError = validateProductImage(file);
-    if (photoError) { toast.error(photoError); return; }
-    setScanning(true); setScan(null); setSelectedId(null); setSearch('');
+  const readLabel = async (dataUrl: string): Promise<boolean> => {
+    const currentSession = session.current;
+    if (!navigator.onLine) throw new Error('Le scan nécessite une connexion. Recherchez le produit par son nom hors ligne.');
+    setScanning(true);
     try {
-      const dataUrl = await toDataUrl(file);
-      setPreview(dataUrl); setProductPhoto(dataUrl);
       const { data, error } = await supabase.functions.invoke('scan-product-label', { body: { image: dataUrl } });
+      if (currentSession !== session.current) return false;
       if (error) {
         const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
         throw new Error(details?.error || 'Lecture impossible');
       }
-      if (!data?.readable) { toast.error('Étiquette illisible : reprenez la photo de plus près ou cherchez le produit'); setScan(null); return; }
+      if (!data?.readable) return false;
       const result: ScanResult = { product_name: data.product_name, brand: data.brand, variant: data.variant, keywords: data.keywords };
       setScan(result);
       const best = rankProducts(result, p.products.filter(x => x.isActive), 1)[0];
-      if (best && best.score >= 0.6) choose(best.product.id);
-    } catch (e: any) {
-      toast.error(e?.message || 'Lecture de l’étiquette impossible. Cherchez le produit à la main.');
+      if (best && best.score >= 0.6) {
+        setPreview(dataUrl); setProductPhoto(dataUrl); choose(best.product.id);
+        return true;
+      }
+      return false;
     } finally {
-      setScanning(false);
+      if (currentSession === session.current) setScanning(false);
     }
   };
 
@@ -172,16 +162,10 @@ export function ScanProductDialog(p: Props) {
       <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><ScanLine className="w-5 h-5 text-primary" /> Scanner un produit</DialogTitle>
-          <DialogDescription>Photographiez l’étiquette : le produit s’affiche, vous saisissez la quantité et tout se calcule.</DialogDescription>
+          <DialogDescription>Identification du produit par son nom ou son étiquette.</DialogDescription>
         </DialogHeader>
 
-        <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={e => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
-
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" onClick={() => cameraRef.current?.click()} disabled={scanning} className="gap-2"><Camera className="w-4 h-4" /> Prendre une photo</Button>
-          <Button type="button" variant="outline" onClick={() => fileRef.current?.click()} disabled={scanning} className="gap-2"><ImageUp className="w-4 h-4" /> Choisir une image</Button>
-        </div>
+        <LiveProductScanner active={p.open && !selectedId} onFrame={readLabel} />
 
         {preview && (
           <div className="relative rounded-xl overflow-hidden border bg-muted">
@@ -200,7 +184,7 @@ export function ScanProductDialog(p: Props) {
 
         <div className="space-y-2">
           <Label htmlFor="scan-search">{scan ? 'Pas le bon produit ? Cherchez-le' : 'Ou cherchez le produit'}</Label>
-          <Input id="scan-search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Nom ou référence du produit" />
+          <Input id="scan-search" value={search} onChange={e => { session.current += 1; setSearch(e.target.value); setSelectedId(null); }} placeholder="Nom ou référence du produit" />
         </div>
 
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Type d’opération">
