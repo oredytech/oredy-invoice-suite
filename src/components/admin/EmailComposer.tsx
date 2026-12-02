@@ -5,6 +5,7 @@ import RichTextEditor from '@/components/contracts/RichTextEditor';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { UPDATE_RELEASES, releaseEmail, GUIDE_URL } from '@/config/updateReleases';
 
 export type MailDraft = { subject: string; html: string; ctaLabel: string; ctaUrl: string };
 
@@ -31,7 +32,16 @@ export function EmailComposer({ value, onChange }: { value: MailDraft; onChange:
     const { data } = await supabase.from('admin_email_drafts').select('*').order('updated_at', { ascending: false }).limit(50);
     setDrafts(data || []);
   };
-  useEffect(() => { loadDrafts(); }, []);
+  useEffect(() => {
+    (async () => {
+      // Register one draft per release; the RPC keeps admin edits and remembers deletions.
+      for (const r of UPDATE_RELEASES) {
+        const { subject, html } = releaseEmail(r, window.location.origin);
+        await supabase.rpc('ensure_update_email_draft', { p_release_id: r.releaseId, p_subject: subject, p_html: html, p_guide_url: GUIDE_URL });
+      }
+      loadDrafts();
+    })();
+  }, []);
   const saveDraft = async () => {
     if (!value.subject.trim() && !value.html.replace(/<[^>]+>/g, '').trim()) { toast.error('Brouillon vide'); return; }
     setSaving(true);

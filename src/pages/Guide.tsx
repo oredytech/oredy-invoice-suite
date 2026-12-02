@@ -15,12 +15,13 @@ import settings from '@/assets/guide/settings.jpg';
 import rentals from '@/assets/guide/rentals.jpg';
 import templates from '@/assets/guide/templates.jpg';
 import templateEditor from '@/assets/guide/template-editor.jpg';
+import { UPDATE_RELEASES } from '@/config/updateReleases';
 
 // x / y are percentages of the screenshot where the arrow points.
 type Pin = { x: number; y: number; text: string };
 type Lesson = { id: string; title: string; intro: string; image: string; pins: Pin[]; tips?: string[] };
 
-const LESSONS: Lesson[] = [
+const BASE_LESSONS: Lesson[] = [
   {
     id: 'parametres', title: '1. Configurer votre entreprise', image: settings,
     intro: 'Commencez par renseigner votre entreprise : ces informations apparaissent automatiquement sur tous vos documents.',
@@ -154,6 +155,17 @@ const LESSONS: Lesson[] = [
     ],
   },
 ];
+
+// Releases replace a lesson with the same feature ID, otherwise they are appended.
+const LESSONS: Lesson[] = (() => {
+  const list = [...BASE_LESSONS];
+  for (const r of UPDATE_RELEASES) {
+    const lesson: Lesson = { id: r.featureId, title: r.title, intro: r.intro, image: r.image, pins: r.pins, tips: r.steps };
+    const i = list.findIndex((l) => l.id === r.featureId);
+    if (i >= 0) list[i] = { ...lesson, title: list[i].title }; else list.push({ ...lesson, title: `${list.length + 1}. ${r.title}` });
+  }
+  return list;
+})();
 
 function Annotated({ lesson }: { lesson: Lesson }) {
   const [active, setActive] = useState<number | null>(null);
