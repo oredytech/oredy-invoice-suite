@@ -46,7 +46,7 @@ export function useClients() {
     const mapped = (data || []).map(mapClient);
     await bulkSaveClients(mapped);
     return mapped;
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   // Money stats are computed by the page from offline invoices (see lib/clientStats).
   const buildStats = useCallback(async (clientsList: Client[]): Promise<ClientWithStats[]> =>
@@ -76,7 +76,7 @@ export function useClients() {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud, buildStats]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud, buildStats]);
 
   useEffect(() => { fetchClients(); }, [fetchClients]);
 
@@ -95,28 +95,7 @@ export function useClients() {
       await saveClientOffline(newClient);
       setClients(prev => [...prev, { ...newClient, totalInvoices: 0, totalAmount: 0, unpaidAmount: 0 }]);
 
-      if (isOnline && !user.isOffline) {
-        try {
-          await supabase.from('clients').insert({
-            id: newClient.id,
-            user_id: user.id,
-            name: clientData.name,
-            email: clientData.email,
-            phone: clientData.phone,
-            address: clientData.address,
-            city: clientData.city,
-            country: clientData.country,
-            postal_code: clientData.postalCode,
-            tax_number: clientData.taxNumber,
-            website: clientData.website,
-            notes: clientData.notes,
-          });
-        } catch (e) {
-          await addToSyncQueue('client', 'create', newClient);
-        }
-      } else {
-        await addToSyncQueue('client', 'create', newClient);
-      }
+      await addToSyncQueue('client', 'create', newClient);
 
       toast.success('Client créé avec succès');
       return newClient;
@@ -137,26 +116,7 @@ export function useClients() {
       await saveClientOffline(updated);
       setClients(prev => prev.map(c => c.id === id ? { ...c, ...updated } : c));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          await supabase.from('clients').update({
-            name: clientData.name,
-            email: clientData.email,
-            phone: clientData.phone,
-            address: clientData.address,
-            city: clientData.city,
-            country: clientData.country,
-            postal_code: clientData.postalCode,
-            tax_number: clientData.taxNumber,
-            website: clientData.website,
-            notes: clientData.notes,
-          }).eq('id', id);
-        } catch (e) {
-          await addToSyncQueue('client', 'update', updated);
-        }
-      } else {
-        await addToSyncQueue('client', 'update', updated);
-      }
+      await addToSyncQueue('client', 'update', updated);
 
       toast.success('Client mis à jour');
       return true;
@@ -172,15 +132,7 @@ export function useClients() {
       await deleteClientOffline(id);
       setClients(prev => prev.filter(c => c.id !== id));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          await supabase.from('clients').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-        } catch (e) {
-          await addToSyncQueue('client', 'delete', { id });
-        }
-      } else {
-        await addToSyncQueue('client', 'delete', { id });
-      }
+      await addToSyncQueue('client', 'delete', { id, userId: user?.id });
 
       toast.success('Client supprimé');
       return true;

@@ -20,3 +20,5 @@
 - [x] Vente par scan : passage à la facture avec produit, quantité et prix sélectionnés
 - [ ] Membres d’équipe : accès au stock du propriétaire (à décider)
 - [ ] Clarifier les ajouts de fichier ; scanner vidéo en fenêtre avec identification automatique ; vérification, captures, guide et brouillon
+
+- [ ] Reprise après veille : préserver les formulaires fiscaux, profil local complet, téléchargement silencieux et envoi différé ; tests, guide et brouillon

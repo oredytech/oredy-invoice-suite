@@ -11,7 +11,7 @@ import {
   bulkSaveInvoices,
   getSyncQueue,
   getDebtsOffline,
-  saveDebtOffline,
+  saveDebtOffline, getProfileOffline,
 } from '@/lib/offlineDatabase';
 import { logActivity } from '@/lib/activityLog';
 import { debtStatusForInvoice, invoiceDebtBalance } from '@/lib/invoiceDebt';
@@ -91,7 +91,7 @@ export const useOfflineInvoices = () => {
       console.error('Error fetching from cloud:', error);
       throw error;
     }
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   const fetchInvoices = useCallback(async () => {
     if (!user) {
@@ -126,7 +126,7 @@ export const useOfflineInvoices = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {
     fetchInvoices();
@@ -143,42 +143,11 @@ export const useOfflineInvoices = () => {
     // Capture the legal information version used for this document
     let legalSnapshot: any = (invoice as any).legalSnapshot ?? null;
     let legalHistoryId: string | null = (invoice as any).legalHistoryId ?? null;
-    if (!legalSnapshot && isOnline && !user.isOffline) {
-      try {
-        const { data: prof } = await supabase
-          .from('profiles')
-          .select('legal_form, rccm, id_nat, tax_number, vat_number, share_capital, bank_details, legal_mentions, legal_fields_config')
-          .eq('user_id', user.id)
-          .maybeSingle();
-        if (prof) {
-          const p: any = prof;
-          legalSnapshot = buildLegalSnapshot(
-            {
-              legalForm: p.legal_form,
-              rccm: p.rccm,
-              idNat: p.id_nat,
-              taxNumber: p.tax_number,
-              vatNumber: p.vat_number,
-              shareCapital: p.share_capital,
-              bankDetails: p.bank_details,
-              legalMentions: p.legal_mentions,
-            },
-            normalizeLegalFields(p.legal_fields_config)
-          );
-          const hasValue = ALL_LEGAL_FIELDS.some((k) => (legalSnapshot as any)[k]);
-          if (!hasValue) legalSnapshot = null;
-        }
-        if (legalSnapshot) {
-          const { data: hist } = await (supabase.from('profile_legal_history' as any) as any)
-            .select('id')
-            .eq('user_id', user.id)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-          legalHistoryId = hist?.id ?? null;
-        }
-      } catch (e) {
-        console.log('Legal snapshot unavailable', e);
+    if (!legalSnapshot) {
+      const localProfile = await getProfileOffline(user.id);
+      if (localProfile) {
+        legalSnapshot = buildLegalSnapshot(localProfile, normalizeLegalFields(localProfile.legalFieldsConfig));
+        if (!ALL_LEGAL_FIELDS.some(k => legalSnapshot[k])) legalSnapshot = null;
       }
     }
 
@@ -198,56 +167,8 @@ export const useOfflineInvoices = () => {
       setInvoices((prev) => [newInvoice, ...prev]);
 
       // If online, save to cloud
-      if (isOnline && !user.isOffline) {
-        try {
-          const { data: cloudInvoice, error: invoiceError } = await supabase
-            .from('invoices')
-            .insert({
-              id: newInvoice.id,
-              user_id: user.id,
-              template_id: invoice.templateId,
-              document_type: invoice.documentType,
-              invoice_number: invoice.invoiceNumber,
-              client_name: invoice.clientName,
-              client_website: invoice.clientWebsite,
-              client_tva: invoice.clientTVA,
-              payment_status: invoice.paymentStatus,
-              currency: invoice.currency,
-              invoice_date: invoice.date,
-              payment_method: invoice.paymentMethod,
-              note: invoice.note,
-              total: invoice.total,
-              advance_amount: invoice.advanceAmount || 0,
-              legal_snapshot: legalSnapshot,
-              legal_history_id: legalHistoryId,
-            } as any)
-            .select()
-            .single();
-
-          if (invoiceError) throw invoiceError;
-
-          if (invoice.items.length > 0) {
-            await supabase.from('invoice_items').insert(
-              invoice.items.map((item, idx) => ({
-                invoice_id: newInvoice.id,
-                product_id: item.productId || null,
-                unit_cost: item.unitCost ?? null,
-                designation: item.designation,
-                description: item.description,
-                price_ht: item.priceHT,
-                quantity: item.quantity || 1,
-                sort_order: idx,
-              }))
-            );
-          }
-        } catch (cloudError) {
-          console.error('Cloud save failed, queued for sync:', cloudError);
-          await addToSyncQueue('invoice', 'create', newInvoice);
-        }
-      } else {
-        // Queue for later sync
+      // Queue for later sync
         await addToSyncQueue('invoice', 'create', newInvoice);
-      }
 
       toast.success('Facture enregistrée');
       logActivity({ userId: user.id, action: 'created', entityType: 'invoice', entityId: newInvoice.id, entityLabel: newInvoice.invoiceNumber || newInvoice.clientName });
@@ -296,72 +217,10 @@ export const useOfflineInvoices = () => {
       }
 
       // If online, update cloud
-      if (isOnline && !user.isOffline) {
-        try {
-          const { error: updateError } = await supabase
-            .from('invoices')
-            .update({
-              template_id: invoice.templateId,
-              document_type: invoice.documentType,
-              invoice_number: invoice.invoiceNumber,
-              client_name: invoice.clientName,
-              client_website: invoice.clientWebsite,
-              client_tva: invoice.clientTVA,
-              payment_status: invoice.paymentStatus,
-              currency: invoice.currency,
-              invoice_date: invoice.date,
-              payment_method: invoice.paymentMethod,
-              note: invoice.note,
-              total: invoice.total,
-              advance_amount: invoice.advanceAmount || 0,
-            } as any)
-            .eq('id', id)
-            .select('id')
-            .single();
-          if (updateError) throw updateError;
-
-          const { error: deleteError } = await supabase.from('invoice_items').delete().eq('invoice_id', id);
-          if (deleteError) throw deleteError;
-
-          if (invoice.items.length > 0) {
-            const { error: itemsError } = await supabase.from('invoice_items').insert(
-              invoice.items.map((item, idx) => ({
-                invoice_id: id,
-                product_id: item.productId || null,
-                unit_cost: item.unitCost ?? null,
-                designation: item.designation,
-                description: item.description,
-                price_ht: item.priceHT,
-                quantity: item.quantity || 1,
-                sort_order: idx,
-              }))
-            );
-            if (itemsError) throw itemsError;
-          }
-        } catch (cloudError) {
-          console.error('Cloud update failed, queued for sync:', cloudError);
-          await addToSyncQueue('invoice', 'update', updatedInvoice);
-        }
-      } else {
-        await addToSyncQueue('invoice', 'update', updatedInvoice);
-      }
+      await addToSyncQueue('invoice', 'update', updatedInvoice);
 
       if (updatedDebt) {
-        if (isOnline && !user.isOffline) {
-          try {
-            const { error } = await supabase.from('debts').update({
-              total_amount: updatedDebt.totalAmount,
-              paid_amount: updatedDebt.paidAmount,
-              remaining_amount: updatedDebt.remainingAmount,
-              status: updatedDebt.status,
-            }).eq('id', updatedDebt.id).eq('user_id', user.id);
-            if (error) throw error;
-          } catch {
-            await addToSyncQueue('debt', 'update', updatedDebt);
-          }
-        } else {
-          await addToSyncQueue('debt', 'update', updatedDebt);
-        }
+        await addToSyncQueue('debt', 'update', updatedDebt);
       }
 
       toast.success('Facture mise à jour');
@@ -381,36 +240,7 @@ export const useOfflineInvoices = () => {
       setInvoices((prev) => prev.filter((inv) => inv.id !== id));
 
       // If online, delete from cloud
-      if (isOnline && !user?.isOffline) {
-        try {
-          // Cascade-delete linked records first (some FKs are soft-linked)
-          await Promise.all([
-            supabase.from('expenses').delete().eq('invoice_id', id),
-            supabase.from('debts').delete().eq('invoice_id', id),
-            supabase.from('payment_requests').delete().eq('invoice_id', id),
-            supabase.from('pdf_links').delete().eq('invoice_id', id),
-          ]);
-          await supabase.from('invoices').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-          // Clean local caches for related items
-          try {
-            const keys = ['facelect_expenses_cache', 'facelect_debts_cache'];
-            for (const k of keys) {
-              const raw = localStorage.getItem(k);
-              if (!raw) continue;
-              const arr = JSON.parse(raw);
-              if (Array.isArray(arr)) {
-                localStorage.setItem(k, JSON.stringify(arr.filter((x: any) => x.invoice_id !== id && x.invoiceId !== id)));
-              }
-            }
-            window.dispatchEvent(new CustomEvent('invoice-deleted', { detail: { id } }));
-          } catch {}
-        } catch (cloudError) {
-          console.error('Cloud delete failed, queued for sync:', cloudError);
-          await addToSyncQueue('invoice', 'delete', { id });
-        }
-      } else {
-        await addToSyncQueue('invoice', 'delete', { id });
-      }
+      await addToSyncQueue('invoice', 'delete', { id, userId: user?.id });
 
       toast.success('Facture supprimée');
       logActivity({ userId: user?.id, action: 'deleted', entityType: 'invoice', entityId: id });
@@ -444,23 +274,7 @@ export const useOfflineInvoices = () => {
       );
 
       // If online, update cloud
-      if (isOnline && !user.isOffline) {
-        try {
-          await supabase
-            .from('invoices')
-            .update({
-              document_type: 'facture',
-              payment_status: 'paid',
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', id);
-        } catch (cloudError) {
-          console.error('Cloud update failed, queued for sync:', cloudError);
-          await addToSyncQueue('invoice', 'update', updatedInvoice);
-        }
-      } else {
-        await addToSyncQueue('invoice', 'update', updatedInvoice);
-      }
+      await addToSyncQueue('invoice', 'update', updatedInvoice);
 
       toast.success('Proforma convertie en facture!');
       return true;

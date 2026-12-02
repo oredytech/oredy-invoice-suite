@@ -120,7 +120,7 @@ export const useOfflineTemplates = () => {
       console.error('Error fetching templates from cloud:', error);
       throw error;
     }
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   const fetchTemplates = useCallback(async () => {
     if (!user) {
@@ -156,7 +156,7 @@ export const useOfflineTemplates = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {
     fetchTemplates();
@@ -179,7 +179,7 @@ export const useOfflineTemplates = () => {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, fetchTemplates]);
+  }, [user?.id, user?.isOffline, fetchTemplates]);
 
   const createTemplate = async (
     template: Omit<DocumentTemplate, 'id' | 'userId' | 'createdAt' | 'updatedAt'>
@@ -200,45 +200,7 @@ export const useOfflineTemplates = () => {
       setTemplates((prev) => [newTemplate, ...prev]);
 
       // If online, save to cloud
-      if (isOnline && !user.isOffline) {
-        try {
-          await supabase.from('document_templates').insert({
-            id: newTemplate.id,
-            user_id: user.id,
-            name: template.name,
-            document_type: template.documentType,
-            logo_url: template.logoUrl,
-            signature_url: template.signatureUrl,
-            primary_color: template.primaryColor,
-            secondary_color: template.secondaryColor,
-            accent_color: template.accentColor,
-            header_bg_color: template.headerBgColor,
-            paper_format: template.paperFormat,
-            show_curves: template.showCurves,
-            show_footer: template.showFooter,
-            footer_website: template.footerWebsite,
-            footer_phone: template.footerPhone,
-            footer_email: template.footerEmail,
-            header_title: template.headerTitle,
-            custom_number_prefix: template.customNumberPrefix,
-            next_invoice_number: template.nextInvoiceNumber,
-            signature_size: template.signatureSize,
-            logo_size: template.logoSize,
-            stamp_url: template.stampUrl || null,
-            stamp_size: template.stampSize || 80,
-            is_default: template.isDefault,
-            header_layout: (template as any).headerLayout || 'left',
-            signature_stamp_overlap: (template as any).signatureStampOverlap || false,
-            signature_stamp_offset_x: (template as any).signatureStampOffsetX || 0,
-            signature_stamp_offset_y: (template as any).signatureStampOffsetY || 0,
-          });
-        } catch (cloudError) {
-          console.error('Cloud save failed, queued for sync:', cloudError);
-          await addToSyncQueue('template', 'create', newTemplate);
-        }
-      } else {
-        await addToSyncQueue('template', 'create', newTemplate);
-      }
+      await addToSyncQueue('template', 'create', newTemplate);
 
       toast.success('Modèle créé avec succès');
       return newTemplate;
@@ -270,46 +232,7 @@ export const useOfflineTemplates = () => {
       setTemplates((prev) => prev.map((t) => (t.id === id ? updatedTemplate : t)));
 
       // If online, update cloud
-      if (isOnline && !user.isOffline) {
-        try {
-          await supabase
-            .from('document_templates')
-            .update({
-              name: updates.name,
-              document_type: updates.documentType,
-              logo_url: updates.logoUrl,
-              signature_url: updates.signatureUrl,
-              primary_color: updates.primaryColor,
-              secondary_color: updates.secondaryColor,
-              accent_color: updates.accentColor,
-              header_bg_color: updates.headerBgColor,
-              paper_format: updates.paperFormat,
-              show_curves: updates.showCurves,
-              show_footer: updates.showFooter,
-              footer_website: updates.footerWebsite,
-              footer_phone: updates.footerPhone,
-              footer_email: updates.footerEmail,
-              header_title: updates.headerTitle,
-              custom_number_prefix: updates.customNumberPrefix,
-              next_invoice_number: updates.nextInvoiceNumber,
-              signature_size: updates.signatureSize,
-              logo_size: updates.logoSize,
-              stamp_url: updates.stampUrl,
-              stamp_size: updates.stampSize,
-              is_default: updates.isDefault,
-              header_layout: (updates as any).headerLayout,
-              signature_stamp_overlap: (updates as any).signatureStampOverlap,
-              signature_stamp_offset_x: (updates as any).signatureStampOffsetX,
-              signature_stamp_offset_y: (updates as any).signatureStampOffsetY,
-            })
-            .eq('id', id);
-        } catch (cloudError) {
-          console.error('Cloud update failed, queued for sync:', cloudError);
-          await addToSyncQueue('template', 'update', updatedTemplate);
-        }
-      } else {
-        await addToSyncQueue('template', 'update', updatedTemplate);
-      }
+      await addToSyncQueue('template', 'update', updatedTemplate);
 
       toast.success('Modèle mis à jour');
     } catch (error) {
@@ -325,16 +248,7 @@ export const useOfflineTemplates = () => {
       setTemplates((prev) => prev.filter((t) => t.id !== id));
 
       // If online, delete from cloud
-      if (isOnline && !user?.isOffline) {
-        try {
-          await supabase.from('document_templates').delete().eq('id', id);
-        } catch (cloudError) {
-          console.error('Cloud delete failed, queued for sync:', cloudError);
-          await addToSyncQueue('template', 'delete', { id });
-        }
-      } else {
-        await addToSyncQueue('template', 'delete', { id });
-      }
+      await addToSyncQueue('template', 'delete', { id, userId: user?.id });
 
       toast.success('Modèle supprimé');
     } catch (error) {

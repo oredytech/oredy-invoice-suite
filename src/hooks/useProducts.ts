@@ -105,7 +105,7 @@ export function useProducts() {
     const result = [...merged.values()];
     await bulkSaveProducts(result);
     return result;
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   const fetchProducts = useCallback(async () => {
     if (!user?.id) { setProducts([]); setLoading(false); return; }
@@ -125,7 +125,7 @@ export function useProducts() {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);
 
@@ -144,26 +144,7 @@ export function useProducts() {
       await saveProductOffline(newProduct);
       setProducts(prev => [...prev, newProduct].sort((a, b) => a.name.localeCompare(b.name)));
 
-      if (isOnline && !user.isOffline) {
-        try {
-          const imageUrl = await uploadProductImage(data.imageUrl, user.id);
-          const { error } = await supabase.from('products').insert({
-            id: newProduct.id, user_id: user.id,
-            name: data.name, description: data.description || null, sku: data.sku || null,
-            price: data.price, currency: data.currency,
-            quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
-            category: data.category || null, unit: data.unit, is_active: data.isActive,
-            cost_price: data.costPrice ?? null, supplier: data.supplier || null,
-            image_url: imageUrl, is_listed: data.isListed ?? false, order_phone: data.orderPhone || null,
-          });
-          if (error) throw error;
-          newProduct.imageUrl = imageUrl;
-          await saveProductOffline(newProduct);
-          setProducts(prev => prev.map(p => p.id === newProduct.id ? { ...newProduct } : p));
-        } catch (e) { await addToSyncQueue('product', 'create', newProduct); }
-      } else {
-        await addToSyncQueue('product', 'create', newProduct);
-      }
+      await addToSyncQueue('product', 'create', newProduct);
 
       toast.success('Produit ajouté!');
       return newProduct;
@@ -184,35 +165,7 @@ export function useProducts() {
       await saveProductOffline(updated);
       setProducts(prev => prev.map(p => p.id === id ? updated : p));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const updateData: any = {};
-          if (data.name !== undefined) updateData.name = data.name;
-          if (data.description !== undefined) updateData.description = data.description;
-          if (data.sku !== undefined) updateData.sku = data.sku;
-          if (data.price !== undefined) updateData.price = data.price;
-          if (data.currency !== undefined) updateData.currency = data.currency;
-          if (data.quantityInStock !== undefined) updateData.quantity_in_stock = data.quantityInStock;
-          if (data.minStockAlert !== undefined) updateData.min_stock_alert = data.minStockAlert;
-          if (data.category !== undefined) updateData.category = data.category;
-          if (data.unit !== undefined) updateData.unit = data.unit;
-          if (data.isActive !== undefined) updateData.is_active = data.isActive;
-          if (data.costPrice !== undefined) updateData.cost_price = data.costPrice;
-          if (data.supplier !== undefined) updateData.supplier = data.supplier || null;
-          if (data.imageUrl !== undefined) {
-            updateData.image_url = await uploadProductImage(data.imageUrl, existing.userId);
-            updated.imageUrl = updateData.image_url;
-          }
-          if (data.isListed !== undefined) updateData.is_listed = data.isListed;
-          if (data.orderPhone !== undefined) updateData.order_phone = data.orderPhone;
-          const { error } = await supabase.from('products').update(updateData).eq('id', id);
-          if (error) throw error;
-          await saveProductOffline(updated);
-          setProducts(prev => prev.map(p => p.id === id ? { ...updated } : p));
-        } catch (e) { await addToSyncQueue('product', 'update', updated); }
-      } else {
-        await addToSyncQueue('product', 'update', updated);
-      }
+      await addToSyncQueue('product', 'update', updated);
 
       toast.success('Produit mis à jour');
       return true;
@@ -228,13 +181,7 @@ export function useProducts() {
       await deleteProductOffline(id);
       setProducts(prev => prev.filter(p => p.id !== id));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          await supabase.from('products').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-        } catch (e) { await addToSyncQueue('product', 'delete', { id }); }
-      } else {
-        await addToSyncQueue('product', 'delete', { id });
-      }
+      await addToSyncQueue('product', 'delete', { id, userId: user?.id });
 
       toast.success('Produit supprimé');
       return true;

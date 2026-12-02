@@ -145,7 +145,7 @@ export function useSubscriptions() {
     const result = [...merged.values()];
     await bulkSaveSubscriptions(result);
     return result;
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   const fetchSubscriptions = useCallback(async () => {
     if (!user?.id) { setSubscriptions([]); setLoading(false); return; }
@@ -165,7 +165,7 @@ export function useSubscriptions() {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchSubscriptions(); }, [fetchSubscriptions]);
 
@@ -187,28 +187,7 @@ export function useSubscriptions() {
       await saveSubscriptionOffline(newSub);
       setSubscriptions(prev => [...prev, newSub].sort((a, b) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime()));
 
-      if (isOnline && !user.isOffline) {
-        try {
-          const { error } = await supabase.from('subscriptions').insert({
-            id: newSub.id, user_id: user.id,
-            client_id: data.clientId, client_name: data.clientName,
-            service_name: data.serviceName, frequency: data.frequency,
-            service_instance: data.serviceInstance || '',
-            amount: data.amount, currency: data.currency,
-            provider_name: data.providerName || null,
-            provider_cost: data.isOwnService ? 0 : data.providerCost,
-            provider_cost_frequency: data.providerCostFrequency,
-            is_own_service: data.isOwnService,
-            start_date: data.startDate, next_due_date: data.nextDueDate,
-            end_date: data.endDate || null, payment_method: data.paymentMethod || null,
-            is_active: data.isActive, auto_renew: data.autoRenew,
-            notes: data.notes || null,
-          });
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('subscription', 'create', newSub); }
-      } else {
-        await addToSyncQueue('subscription', 'create', newSub);
-      }
+      await addToSyncQueue('subscription', 'create', newSub);
 
       toast.success('Abonnement créé!');
       return newSub;
@@ -229,35 +208,7 @@ export function useSubscriptions() {
       await saveSubscriptionOffline(updated);
       setSubscriptions(prev => prev.map(s => s.id === id ? updated : s));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const updateData: any = {};
-          if (data.clientName !== undefined) updateData.client_name = data.clientName;
-          if (data.clientId !== undefined) updateData.client_id = data.clientId || null;
-          if (data.serviceName !== undefined) updateData.service_name = data.serviceName;
-          if (data.serviceInstance !== undefined) updateData.service_instance = data.serviceInstance;
-          if (data.frequency !== undefined) updateData.frequency = data.frequency;
-          if (data.amount !== undefined) updateData.amount = data.amount;
-          if (data.currency !== undefined) updateData.currency = data.currency;
-          if (data.providerName !== undefined) updateData.provider_name = data.providerName || null;
-          if (data.providerCost !== undefined || data.isOwnService !== undefined) updateData.provider_cost = data.isOwnService ? 0 : (data.providerCost ?? existing.providerCost);
-          if (data.providerCostFrequency !== undefined) updateData.provider_cost_frequency = data.providerCostFrequency;
-          if (data.isOwnService !== undefined) updateData.is_own_service = data.isOwnService;
-          if (data.startDate !== undefined) updateData.start_date = data.startDate;
-          if (data.endDate !== undefined) updateData.end_date = data.endDate || null;
-          if (data.notes !== undefined) updateData.notes = data.notes;
-          if (data.paymentMethod !== undefined) updateData.payment_method = data.paymentMethod;
-          if (data.nextDueDate !== undefined) updateData.next_due_date = data.nextDueDate;
-          if (data.isActive !== undefined) updateData.is_active = data.isActive;
-          if (data.autoRenew !== undefined) updateData.auto_renew = data.autoRenew;
-          if (data.generatedCount !== undefined) updateData.generated_count = data.generatedCount;
-          if (data.lastGeneratedAt !== undefined) updateData.last_generated_at = data.lastGeneratedAt;
-          const { error } = await supabase.from('subscriptions').update(updateData).eq('id', id);
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('subscription', 'update', updated); }
-      } else {
-        await addToSyncQueue('subscription', 'update', updated);
-      }
+      await addToSyncQueue('subscription', 'update', updated);
 
       return true;
     } catch (error) {
@@ -272,14 +223,7 @@ export function useSubscriptions() {
       await deleteSubscriptionOffline(id);
       setSubscriptions(prev => prev.filter(s => s.id !== id));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const { error } = await supabase.from('subscriptions').delete().eq('id', id);
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('subscription', 'delete', { id }); }
-      } else {
-        await addToSyncQueue('subscription', 'delete', { id });
-      }
+      await addToSyncQueue('subscription', 'delete', { id, userId: user?.id });
 
       toast.success('Abonnement supprimé');
       return true;

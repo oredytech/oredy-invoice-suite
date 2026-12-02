@@ -63,7 +63,7 @@ export function useContracts() {
     const mapped = (data || []).map(mapContract);
     await bulkSaveContracts(mapped);
     return mapped;
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   const fetchContracts = useCallback(async () => {
     if (!user) { setContracts([]); setLoading(false); return; }
@@ -83,7 +83,7 @@ export function useContracts() {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchContracts(); }, [fetchContracts]);
 
@@ -112,24 +112,7 @@ export function useContracts() {
       await saveContractOffline(newContract);
       setContracts(prev => [newContract, ...prev]);
 
-      if (isOnline && !user.isOffline) {
-        try {
-          await supabase.from('contracts').insert({
-            id: newContract.id, user_id: user.id,
-            title: newContract.title, content: newContract.content,
-            status: newContract.status, currency: newContract.currency,
-            total_amount: newContract.totalAmount,
-            start_date: newContract.startDate || null,
-            end_date: newContract.endDate || null,
-            notes: newContract.notes || null,
-            template_id: newContract.templateId || null,
-            client_id: newContract.clientId || null,
-            subscription_id: newContract.subscriptionId || null,
-          } as any);
-        } catch (e) { await addToSyncQueue('contract', 'create', newContract); }
-      } else {
-        await addToSyncQueue('contract', 'create', newContract);
-      }
+      await addToSyncQueue('contract', 'create', newContract);
 
       toast.success('Contrat créé');
       return newContract.id;
@@ -150,24 +133,7 @@ export function useContracts() {
       await saveContractOffline(updated);
       setContracts(prev => prev.map(c => c.id === id ? updated : c));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const updateData: any = {};
-          if (data.title !== undefined) updateData.title = data.title;
-          if (data.content !== undefined) updateData.content = data.content;
-          if (data.status !== undefined) updateData.status = data.status;
-          if (data.currency !== undefined) updateData.currency = data.currency;
-          if (data.totalAmount !== undefined) updateData.total_amount = data.totalAmount;
-          if (data.startDate !== undefined) updateData.start_date = data.startDate;
-          if (data.endDate !== undefined) updateData.end_date = data.endDate;
-          if (data.notes !== undefined) updateData.notes = data.notes;
-          if (data.clientId !== undefined) updateData.client_id = data.clientId;
-          if (data.subscriptionId !== undefined) updateData.subscription_id = data.subscriptionId;
-          await supabase.from('contracts').update(updateData).eq('id', id);
-        } catch (e) { await addToSyncQueue('contract', 'update', updated); }
-      } else {
-        await addToSyncQueue('contract', 'update', updated);
-      }
+      await addToSyncQueue('contract', 'update', updated);
 
       toast.success('Contrat mis à jour');
     } catch (err) {
@@ -181,13 +147,7 @@ export function useContracts() {
       await deleteContractOffline(id);
       setContracts(prev => prev.filter(c => c.id !== id));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          await supabase.from('contracts').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-        } catch (e) { await addToSyncQueue('contract', 'delete', { id }); }
-      } else {
-        await addToSyncQueue('contract', 'delete', { id });
-      }
+      await addToSyncQueue('contract', 'delete', { id, userId: user?.id });
 
       toast.success('Contrat supprimé');
     } catch (err) {

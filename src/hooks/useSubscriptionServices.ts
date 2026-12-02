@@ -106,20 +106,7 @@ export function useSubscriptionServices() {
       await saveSubscriptionServiceOffline(newService);
       setServices(prev => [...prev, newService].sort((a, b) => a.name.localeCompare(b.name)));
 
-      if (isOnline && !user.isOffline) {
-        try {
-          const { error } = await supabase.from('subscription_services').insert({
-            id: newService.id, user_id: user.id,
-            name: data.name, description: data.description || null,
-            default_price: data.defaultPrice || 0,
-            default_currency: data.defaultCurrency || 'USD',
-            default_frequency: data.defaultFrequency || 'monthly',
-          });
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('subscription_service', 'create', newService); }
-      } else {
-        await addToSyncQueue('subscription_service', 'create', newService);
-      }
+      await addToSyncQueue('subscription_service', 'create', newService);
 
       toast.success('Service créé');
       return newService;
@@ -147,20 +134,7 @@ export function useSubscriptionServices() {
       await saveSubscriptionServiceOffline(updated);
       setServices(prev => prev.map(s => s.id === id ? updated : s));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const updateData: Record<string, any> = {};
-          if (data.name !== undefined) updateData.name = data.name;
-          if (data.description !== undefined) updateData.description = data.description || null;
-          if (data.defaultPrice !== undefined) updateData.default_price = data.defaultPrice;
-          if (data.defaultCurrency !== undefined) updateData.default_currency = data.defaultCurrency;
-          if (data.defaultFrequency !== undefined) updateData.default_frequency = data.defaultFrequency;
-          const { error } = await supabase.from('subscription_services').update(updateData).eq('id', id);
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('subscription_service', 'update', updated); }
-      } else {
-        await addToSyncQueue('subscription_service', 'update', updated);
-      }
+      await addToSyncQueue('subscription_service', 'update', updated);
 
       toast.success('Service mis à jour');
       return true;
@@ -176,14 +150,7 @@ export function useSubscriptionServices() {
       await deleteSubscriptionServiceOffline(id);
       setServices(prev => prev.filter(s => s.id !== id));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const { error } = await supabase.from('subscription_services').delete().eq('id', id);
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('subscription_service', 'delete', { id }); }
-      } else {
-        await addToSyncQueue('subscription_service', 'delete', { id });
-      }
+      await addToSyncQueue('subscription_service', 'delete', { id, userId: user?.id });
 
       toast.success('Service supprimé');
     } catch (e) {

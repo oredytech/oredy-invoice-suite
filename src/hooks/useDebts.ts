@@ -117,7 +117,7 @@ export function useDebts() {
     const result = [...merged.values()];
     await bulkSaveDebts(result);
     return result;
-  }, [user]);
+  }, [user?.id, user?.isOffline]);
 
   const fetchDebts = useCallback(async () => {
     if (!user?.id) { setDebts([]); setLoading(false); return; }
@@ -137,7 +137,7 @@ export function useDebts() {
     } finally {
       setLoading(false);
     }
-  }, [user, isOnline, fetchFromCloud]);
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchDebts(); }, [fetchDebts]);
 
@@ -154,44 +154,15 @@ export function useDebts() {
 
     try {
       if (newDebt.creditItem) {
-        if (isOnline && !user.isOffline) {
-          const { data: saved, error } = await supabase.rpc('create_credit_debt', { p_debt: newDebt as any });
-          if (error) throw error;
-          const credit = mapDebt(saved);
-          await saveDebtOffline(credit);
-          setDebts(prev => [...prev, credit]);
-          toast.success('Vente à crédit enregistrée');
-          return credit;
-        }
         await saveCreditDebtOffline(newDebt);
         setDebts(prev => [...prev, newDebt]);
-        toast.success('Vente à crédit enregistrée hors ligne');
+        toast.success('Vente à crédit enregistrée');
         return newDebt;
       }
       await saveDebtOffline(newDebt);
       setDebts(prev => [...prev, newDebt].sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()));
 
-      if (isOnline && !user.isOffline) {
-        try {
-          const { error } = await supabase.from('debts').insert({
-            id: newDebt.id, user_id: user.id,
-            client_id: data.clientId || null, client_name: data.clientName,
-            invoice_id: data.invoiceId || null,
-            total_amount: data.totalAmount, paid_amount: data.paidAmount,
-            remaining_amount: data.remainingAmount, currency: data.currency,
-            due_date: data.dueDate, status: data.status, notes: data.notes || null,
-            notification_sent: false,
-            client_whatsapp: data.clientWhatsapp || null,
-            client_email: data.clientEmail || null,
-            product_service: data.productService || null,
-            direction: data.direction || 'receivable',
-            creditor_name: data.creditorName || null,
-          });
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('debt', 'create', newDebt); }
-      } else {
-        await addToSyncQueue('debt', 'create', newDebt);
-      }
+      await addToSyncQueue('debt', 'create', newDebt);
 
       toast.success('Dette enregistrée');
       return newDebt;
@@ -213,27 +184,7 @@ export function useDebts() {
       await saveDebtOffline(updated);
       setDebts(prev => prev.map(d => d.id === id ? updated : d));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const map: Record<string, string> = {
-            paidAmount: 'paid_amount', remainingAmount: 'remaining_amount', status: 'status', notes: 'notes',
-            notificationSent: 'notification_sent', dueDate: 'due_date', clientWhatsapp: 'client_whatsapp',
-            clientEmail: 'client_email', productService: 'product_service', clientName: 'client_name',
-            creditorName: 'creditor_name', totalAmount: 'total_amount', currency: 'currency',
-          };
-          const updateData: any = {};
-          for (const [k, col] of Object.entries(map)) {
-            if ((data as any)[k] !== undefined) updateData[col] = (data as any)[k] === '' && k !== 'notes' ? null : (data as any)[k];
-          }
-          const { error } = await supabase.from('debts').update(updateData).eq('id', id);
-          if (error) throw error;
-          if (Object.keys(changes).length > 0 && user?.id) {
-            await supabase.from('debt_history').insert({ debt_id: id, user_id: user.id, action, changes: changes as any });
-          }
-        } catch (e) { await addToSyncQueue('debt', 'update', updated); }
-      } else {
-        await addToSyncQueue('debt', 'update', updated);
-      }
+      await addToSyncQueue('debt', 'update', { ...updated, historyEntry: { id: crypto.randomUUID(), action, changes } });
 
       toast.success('Dette mise à jour');
       return true;
@@ -250,18 +201,7 @@ export function useDebts() {
     if (addition) {
       if (!user || debt.direction === 'payable') return false;
       try {
-        const pending = (await getSyncQueue()).some(q => q.type === 'debt' && q.data.id === id);
-        let updated: Debt;
-        if (isOnline && !user.isOffline && !pending) {
-          const { data, error } = await supabase.rpc('add_debt_catalog_amount', {
-            p_debt_id: id, p_operation_id: addition.operationId, p_item: addition.item as any,
-          });
-          if (error) throw error;
-          updated = mapDebt(data);
-          await saveDebtOffline(updated);
-        } else {
-          updated = await addCreditAmountOffline(debt, addition);
-        }
+        const updated = await addCreditAmountOffline(debt, addition);
         setDebts(prev => prev.map(d => d.id === id ? updated : d));
         toast.success('Produit ou service ajouté à la dette');
         return true;
@@ -287,14 +227,7 @@ export function useDebts() {
       await deleteDebtOffline(id);
       setDebts(prev => prev.filter(d => d.id !== id));
 
-      if (isOnline && !user?.isOffline) {
-        try {
-          const { error } = await supabase.from('debts').update({ deleted_at: new Date().toISOString() }).eq('id', id);
-          if (error) throw error;
-        } catch (e) { await addToSyncQueue('debt', 'delete', { id }); }
-      } else {
-        await addToSyncQueue('debt', 'delete', { id });
-      }
+      await addToSyncQueue('debt', 'delete', { id, userId: user?.id });
 
       toast.success('Dette supprimée');
       return true;
