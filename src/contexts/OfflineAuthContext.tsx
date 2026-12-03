@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
+import { useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
+import { retainedContext } from './retainedContext';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import {
@@ -47,7 +48,7 @@ interface OfflineAuthContextType {
   syncData: () => Promise<void>;
 }
 
-const OfflineAuthContext = createContext<OfflineAuthContextType | undefined>(undefined);
+const OfflineAuthContext = retainedContext<OfflineAuthContextType>(import.meta.hot?.data);
 
 export function OfflineAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<HybridUser | null>(null);
