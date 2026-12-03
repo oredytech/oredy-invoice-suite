@@ -1,5 +1,6 @@
 import scannerAsset from '@/assets/guide/stock-scanner-live.png.asset.json';
 import uploadAsset from '@/assets/guide/upload-file-action.png.asset.json';
+import quickTourAsset from '@/assets/guide/quick-tour.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -17,6 +18,15 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-03-quick-tour',
+    featureId: 'guide-rapide',
+    title: 'Découvrir FACELECT avec le guide rapide',
+    intro: 'Une courte visite explique les menus essentiels en les mettant en évidence. Elle est proposée aux nouveaux comptes et peut être relancée avec « Guide rapide », dans le menu ou en haut de l’écran sur téléphone. Seuls les outils accessibles à votre compte sont présentés.',
+    image: quickTourAsset.url,
+    pins: [{ x: 20, y: 21, text: 'Le menu présenté est mis en évidence.' }, { x: 65, y: 47, text: 'Lisez l’explication puis passez au menu suivant.' }],
+    steps: ['Lors du premier accès, suivez la visite proposée ou fermez-la pour travailler.', 'Cliquez sur « Suivant » pour découvrir le menu suivant, ou « Retour » pour revenir.', 'Cliquez sur « Terminer » ou sur la croix pour fermer la visite.', 'Relancez-la avec « Guide rapide » dans le menu ; sur téléphone, touchez le point d’interrogation en haut.', 'Le lien « Voir le guide complet » ouvre les explications illustrées.'],
+  },
   {
     releaseId: '2026-12-scanner-live',
     featureId: 'scanner-produit',

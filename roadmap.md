@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Guide rapide : ouverture au premier accès et relance manuelle, menus essentiels filtrés, parcours ordinateur/téléphone vérifiés, 13 tests, capture anonymisée, rubrique guide et brouillon illustré vérifiés.
 - [x] Location : garantie en mois, total et échéance depuis la date de paiement, bailleur et locataire ; tests et parcours enregistrés
 - [ ] Suggestions : diagnostiquer et vérifier envoi utilisateur puis réception admin
 - [x] Actualiser le guide (texte ; nouvelles captures à faire) ; brouillon à vérifier — et vérifier le brouillon automatique de cette mise à jour

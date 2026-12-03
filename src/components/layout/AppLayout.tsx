@@ -1,6 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LogOut, Menu, X, ShieldCheck } from 'lucide-react';
+import { LogOut, Menu, X, ShieldCheck, CircleHelp } from 'lucide-react';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { navigationGroups, NavigationItem } from '@/config/navigation';
 import { useUsageModes } from '@/hooks/useUsageModes';
@@ -12,6 +12,8 @@ import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
+import { QuickTour } from './QuickTour';
+import { shouldOfferQuickTour, tourStorageKey } from '@/config/quickTour';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -21,11 +23,37 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const { isNavVisible, canAccess, sectorConfig } = usePermissions();
   
   useSubscriptionReminders();
   const { isAdmin, suspended } = useAdminStatus();
-  const { modes } = useUsageModes();
+  const { modes, ready } = useUsageModes();
+
+  const startTour = () => {
+    if (window.innerWidth < 1024) setMobileMenuOpen(true);
+    setTourOpen(true);
+  };
+  const closeTour = () => {
+    if (user) {
+      try { localStorage.setItem(tourStorageKey(user.id), 'seen'); } catch { /* Storage may be unavailable. */ }
+    }
+    setTourOpen(false);
+    setMobileMenuOpen(false);
+  };
+  useEffect(() => {
+    if (!user || !ready) return;
+    let seen = false;
+    try { seen = !!localStorage.getItem(tourStorageKey(user.id)); } catch { seen = true; }
+    if (!shouldOfferQuickTour(user.created_at, seen)) return;
+    const timer = window.setInterval(() => {
+      // Do not stack the welcome tour over another open dialog.
+      if (document.querySelector('[role="dialog"]')) return;
+      window.clearInterval(timer);
+      startTour();
+    }, 800);
+    return () => window.clearInterval(timer);
+  }, [user?.id, ready]);
 
   const groups = useMemo(() => {
     const base = navigationGroups
@@ -70,6 +98,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
         <div className="flex items-center gap-1">
           <OfflineIndicator />
+          <Button variant="ghost" size="icon" aria-label="Guide rapide" title="Guide rapide" onClick={startTour} className="text-primary-foreground hover:bg-sidebar-accent"><CircleHelp className="h-5 w-5" /></Button>
           <Button
             variant="ghost"
             size="icon"
@@ -123,6 +152,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                       <Link
                         key={item.path}
                         to={item.path}
+                        data-tour-path={item.path}
                         onClick={() => setMobileMenuOpen(false)}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 ${
@@ -141,6 +171,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </nav>
 
             <div className="p-4 border-t border-sidebar-border">
+              <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />Guide rapide</Button>
               {user && (
                 <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">{user.email}</p>
               )}
@@ -184,6 +215,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                   <Link
                     key={item.path}
                     to={item.path}
+                    data-tour-path={item.path}
                     aria-current={isActive ? 'page' : undefined}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 ${
                       isActive
@@ -202,6 +234,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
 
         <div className="p-3 border-t border-sidebar-border">
+          <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />Guide rapide</Button>
           <div className="flex items-center gap-2 mb-1">
             <NotificationBell />
             <OfflineIndicator />
@@ -224,6 +257,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <main className="flex-1 lg:ml-64 mt-[52px] lg:mt-0 overflow-auto">
         <div className="p-4 sm:p-6 lg:p-8">{children}</div>
       </main>
+      {!suspended && <QuickTour open={tourOpen} items={groups.flatMap(group => group.items).map(item => ({ ...item, label: getLabel(item) }))} onClose={closeTour} />}
     </div>
   );
 }

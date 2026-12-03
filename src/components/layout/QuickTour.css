@@ -1,0 +1,15 @@
+.quick-tour-spotlight {
+  position: fixed;
+  z-index: 61;
+  pointer-events: none;
+  border-radius: var(--radius);
+  outline: 3px solid hsl(var(--primary));
+  box-shadow: 0 0 0 9999px hsl(var(--foreground) / .65);
+}
+.quick-tour-arrow {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: hsl(var(--popover));
+  transform: rotate(45deg);
+}

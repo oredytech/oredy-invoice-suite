@@ -1,4 +1,5 @@
 # Project rules
+- Quick tours derive their steps from the layout's filtered navigation and remember dismissal per user locally, so hidden tools stay hidden and offline replay works.
 - Visible file inputs share an explicit upload action; product scanning uses a live-camera component that serializes label reads and releases camera tracks on selection or close, so mobile file capture is not required.
 - Rental guarantee totals and calendar due dates share one pure helper between rental forms and reminder jobs; payment dates stay separate from contract dates and do not fabricate revenue.
 - Keep feature-update communication in one versioned registry consumed by the public guide and admin draft generator; stable release IDs plus an atomic registration RPC prevent duplicate drafts, preserve admin edits and remember deletions.
