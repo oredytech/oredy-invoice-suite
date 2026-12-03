@@ -2,13 +2,14 @@ import { openDB, IDBPDatabase } from 'idb';
 import { Invoice, DocumentTemplate } from '@/types/invoice';
 import type { Debt } from '@/hooks/useDebts';
 import { creditSaleTotals, creditDebtAddition, type CreditAddition } from '@/lib/creditSale';
+import type { LegalFieldConfig, LegalFieldKey } from '@/lib/legalInfo';
 
 const DB_NAME = 'facelect-offline-db';
 const DB_VERSION = 3;
 
 let dbInstance: IDBPDatabase | null = null;
 
-export interface OfflineProfile {
+export interface OfflineProfile extends Partial<Record<LegalFieldKey, string | null>> {
   userId: string;
   companyName: string | null;
   companyEmail: string | null;
@@ -18,6 +19,9 @@ export interface OfflineProfile {
   companyCity?: string | null;
   companyCountry?: string | null;
   companyPostalCode?: string | null;
+  sector?: string | null;
+  primaryCurrency?: string | null;
+  legalFieldsConfig?: LegalFieldConfig[] | null;
   updatedAt: number;
 }
 
