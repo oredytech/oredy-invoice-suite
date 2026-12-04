@@ -13,6 +13,7 @@ import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
 import { QuickTour } from './QuickTour';
+import { useUiLanguage } from '@/i18n/uiLanguage';
 import { shouldOfferQuickTour, tourStorageKey } from '@/config/quickTour';
 
 interface AppLayoutProps {
@@ -24,6 +25,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { signOut, user } = useOfflineAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const { lang, setLang, t } = useUiLanguage();
+  const langToggle = (
+    <Button variant="ghost" onClick={() => setLang(lang === 'en' ? 'fr' : 'en')} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent" aria-label={t('Langue')}>
+      <span className="w-4 mr-2 text-xs font-bold">{lang === 'en' ? 'FR' : 'EN'}</span>{lang === 'en' ? 'Français' : 'English'}
+    </Button>
+  );
   const { isNavVisible, canAccess, sectorConfig } = usePermissions();
   
   useSubscriptionReminders();
@@ -79,7 +86,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
     if (item.path === '/clients' && sectorConfig) {
       return sectorConfig.clientLabel;
     }
-    return item.label;
+    return t(item.label);
   };
 
 
@@ -93,7 +100,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
           <div className="leading-tight">
             <h1 className="font-bold text-sm text-white">FACELECT</h1>
-            <p className="text-[10px] text-white/70 truncate max-w-[160px]">{sectorConfig?.label || 'Facture Électronique'}</p>
+            <p className="text-[10px] text-white/70 truncate max-w-[160px]">{sectorConfig?.label || t('Facture Électronique')}</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
@@ -134,16 +141,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 </div>
                 <div>
                   <h1 className="font-bold text-lg text-white">FACELECT</h1>
-                  <p className="text-xs text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
+                  <p className="text-xs text-white/70">{sectorConfig?.label || t('Facture Électronique')}</p>
                 </div>
               </div>
             </div>
 
-            <nav aria-label="Outils" className="flex-1 p-4 space-y-4 overflow-y-auto">
+            <nav aria-label={t('Outils')} className="flex-1 p-4 space-y-4 overflow-y-auto">
               {groups.map((group) => (
                 <div key={group.label} className="space-y-1">
                   <p className="px-4 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
-                    {group.label}
+                    {t(group.label)}
                   </p>
                   {group.items.map((item) => {
                     const isActive = location.pathname === item.path;
@@ -171,7 +178,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </nav>
 
             <div className="p-4 border-t border-sidebar-border">
-              <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />Guide rapide</Button>
+              <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />{t('Guide rapide')}</Button>
+              {langToggle}
               {user && (
                 <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">{user.email}</p>
               )}
@@ -181,7 +189,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
               >
                 <LogOut className="w-4 h-4 mr-2" />
-                Déconnexion
+                {t('Déconnexion')}
               </Button>
             </div>
           </div>
@@ -197,16 +205,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
             <div>
               <h1 className="font-bold text-base text-white">FACELECT</h1>
-              <p className="text-[11px] text-white/70">{sectorConfig?.label || 'Facture Électronique'}</p>
+              <p className="text-[11px] text-white/70">{sectorConfig?.label || t('Facture Électronique')}</p>
             </div>
           </div>
         </div>
 
-        <nav aria-label="Outils" className="flex-1 p-3 space-y-4 overflow-y-auto">
+        <nav aria-label={t('Outils')} className="flex-1 p-3 space-y-4 overflow-y-auto">
           {groups.map((group) => (
             <div key={group.label} className="space-y-1">
               <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/45">
-                {group.label}
+                {t(group.label)}
               </p>
               {group.items.map((item) => {
                 const isActive = location.pathname === item.path;
@@ -234,7 +242,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
 
         <div className="p-3 border-t border-sidebar-border">
-          <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />Guide rapide</Button>
+          <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />{t('Guide rapide')}</Button>
+              {langToggle}
           <div className="flex items-center gap-2 mb-1">
             <NotificationBell />
             <OfflineIndicator />
@@ -248,7 +257,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
           >
             <LogOut className="w-4 h-4 mr-2" />
-            Déconnexion
+            {t('Déconnexion')}
           </Button>
         </div>
       </aside>

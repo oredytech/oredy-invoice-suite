@@ -9,6 +9,7 @@
    DropdownMenuTrigger,
  } from '@/components/ui/dropdown-menu';
  import { getMetadata, setMetadata } from '@/lib/offlineDatabase';
+import { setUiLanguage } from '@/i18n/uiLanguage';
  
  const LANGUAGE_LABELS: Record<Language, { name: string; flag: string }> = {
    fr: { name: 'Français', flag: '🇫🇷' },
@@ -38,7 +39,8 @@
  
    const handleChange = async (lang: Language) => {
      setLanguage(lang);
-     await setMetadata('invoice-language', lang);
+     setUiLanguage(lang);
+    await setMetadata('invoice-language', lang);
      onLanguageChange?.(lang);
    };
  

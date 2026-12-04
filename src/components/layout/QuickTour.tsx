@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/uiLanguage';
 import { useEffect, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ArrowLeft, ArrowRight, X, BookOpen } from 'lucide-react';
@@ -50,12 +51,12 @@ export function QuickTour({ open, items, onClose }: { open: boolean; items: Navi
           <Button size="icon" variant="ghost" aria-label="Fermer le guide rapide" onClick={onClose}><X className="h-4 w-4" /></Button>
         </div>
         <DialogTitle className="text-lg font-semibold mb-2">{step.label}</DialogTitle>
-        <DialogDescription className="text-sm text-muted-foreground leading-relaxed">{step.description}</DialogDescription>
+        <DialogDescription className="text-sm text-muted-foreground leading-relaxed">{translate(step.description)}</DialogDescription>
         <div className="flex justify-between gap-2 mt-5">
-          <Button variant="outline" disabled={index === 0} onClick={() => setIndex(value => value - 1)}><ArrowLeft className="mr-1 h-4 w-4" />Retour</Button>
-          <Button onClick={() => index === steps.length - 1 ? onClose() : setIndex(value => value + 1)}>{index === steps.length - 1 ? 'Terminer' : 'Suivant'}<ArrowRight className="ml-1 h-4 w-4" /></Button>
+          <Button variant="outline" disabled={index === 0} onClick={() => setIndex(value => value - 1)}><ArrowLeft className="mr-1 h-4 w-4" />{translate('Retour')}</Button>
+          <Button onClick={() => index === steps.length - 1 ? onClose() : setIndex(value => value + 1)}>{translate(index === steps.length - 1 ? 'Terminer' : 'Suivant')}<ArrowRight className="ml-1 h-4 w-4" /></Button>
         </div>
-        <Button asChild variant="link" className="px-0 mt-2"><Link to="/guide" onClick={onClose}><BookOpen className="mr-2 h-4 w-4" />Voir le guide complet</Link></Button>
+        <Button asChild variant="link" className="px-0 mt-2"><Link to="/guide" onClick={onClose}><BookOpen className="mr-2 h-4 w-4" />{translate('Voir le guide complet')}</Link></Button>
       </DialogPrimitive.Content>
     </DialogPortal>
   </Dialog>;

@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Anglais : langue d’interface persistante, menus, tableau de bord, guide rapide et choix des fonctionnalités ; vérification ordinateur/hors ligne, capture guide et brouillon illustré.
+- [x] Anglais (étape 1) : langue d’interface mémorisée, menus et guide rapide traduits
+- [ ] Anglais (suite) : tableau de bord, pages principales, choix des fonctionnalités ; capture guide et brouillon illustré
 - [x] Guide rapide : ouverture au premier accès et relance manuelle, menus essentiels filtrés, parcours ordinateur/téléphone vérifiés, 13 tests, capture anonymisée, rubrique guide et brouillon illustré vérifiés.
 - [x] Location : garantie en mois, total et échéance depuis la date de paiement, bailleur et locataire ; tests et parcours enregistrés
 - [ ] Suggestions : diagnostiquer et vérifier envoi utilisateur puis réception admin
