@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { History, Pencil } from 'lucide-react';
 import { Debt, recomputeDebt } from '@/hooks/useDebts';
-import { supabase } from '@/integrations/supabase/client';
+import { DebtHistoryList, useDebtHistory } from './DebtHistory';
 import { ALL_CURRENCIES } from '@/types/invoice';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,32 +11,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-const LABELS: Record<string, string> = {
-  clientName: 'Nom', creditorName: 'Créancier', totalAmount: 'Montant total', paidAmount: 'Montant payé',
-  remainingAmount: 'Reste à payer', currency: 'Devise', dueDate: 'Échéance', status: 'Statut', notes: 'Notes',
-  clientWhatsapp: 'WhatsApp', clientEmail: 'Email', productService: 'Produit / service',
-};
-const STATUS: Record<string, string> = { pending: 'En attente', partial: 'Partiel', paid: 'Payée', overdue: 'En retard' };
-const fmt = (k: string, v: unknown) => (v === null || v === undefined || v === '' ? '—' : k === 'status' ? STATUS[String(v)] || String(v) : String(v));
-
-interface HistoryRow { id: string; action: string; changes: Record<string, { from: unknown; to: unknown }>; created_at: string }
-
-export default function EditDebtDialog({ debt, open, onOpenChange, onSave }: {
+export default function EditDebtDialog({ debt, open, onOpenChange, onSave, initialTab = 'edit' }: {
   debt: Debt | null; open: boolean; onOpenChange: (o: boolean) => void;
+  initialTab?: 'edit' | 'history';
   onSave: (id: string, data: Partial<Debt>) => Promise<boolean>;
 }) {
   const [form, setForm] = useState<Partial<Debt>>({});
-  const [history, setHistory] = useState<HistoryRow[]>([]);
+  const { history, reloadHistory } = useDebtHistory(debt, open);
+  const [tab, setTab] = useState(initialTab);
   const [saving, setSaving] = useState(false);
 
-  const loadHistory = async (id: string) => {
-    const { data } = await supabase.from('debt_history').select('*').eq('debt_id', id).order('created_at', { ascending: false });
-    setHistory((data as any) || []);
-  };
-
   useEffect(() => {
-    if (debt && open) { setForm({ ...debt }); loadHistory(debt.id); }
-  }, [debt, open]);
+    if (debt && open) { setForm({ ...debt }); setTab(initialTab); }
+  }, [debt, open, initialTab]);
 
   if (!debt) return null;
   const isPayable = debt.direction === 'payable';
@@ -54,16 +41,16 @@ export default function EditDebtDialog({ debt, open, onOpenChange, onSave }: {
     setSaving(true);
     const ok = await onSave(debt.id, patch);
     setSaving(false);
-    if (ok) await loadHistory(debt.id);
+    if (ok) reloadHistory();
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-auto">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Pencil className="w-4 h-4" /> Modifier la dette</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">{tab === 'history' ? <History className="w-4 h-4" /> : <Pencil className="w-4 h-4" />} {tab === 'history' ? 'Historique' : 'Modifier la dette'}</DialogTitle>
         </DialogHeader>
-        <Tabs defaultValue="edit">
+        <Tabs value={tab} onValueChange={value => setTab(value === 'history' ? 'history' : 'edit')}>
           <TabsList className="grid grid-cols-2 w-full">
             <TabsTrigger value="edit">Modifier</TabsTrigger>
             <TabsTrigger value="history" className="gap-1"><History className="w-3 h-3" /> Historique ({history.length})</TabsTrigger>
@@ -98,28 +85,7 @@ export default function EditDebtDialog({ debt, open, onOpenChange, onSave }: {
           </TabsContent>
 
           <TabsContent value="history" className="pt-2">
-            {history.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-6">Aucune modification enregistrée.</p>
-            ) : (
-              <ol className="space-y-3">
-                {history.map((h) => (
-                  <li key={h.id} className="rounded-xl border p-3 text-sm">
-                    <div className="flex justify-between text-xs text-muted-foreground mb-1">
-                      <span className="font-medium text-foreground">{h.action === 'payment' ? 'Paiement enregistré' : 'Modification'}</span>
-                      <span>{new Date(h.created_at).toLocaleString('fr-FR')}</span>
-                    </div>
-                    <ul className="space-y-0.5">
-                      {Object.entries(h.changes || {}).map(([k, c]) => (
-                        <li key={k} className="break-words">
-                          <span className="text-muted-foreground">{LABELS[k] || k} : </span>
-                          <span className="line-through text-muted-foreground">{fmt(k, c.from)}</span> → <span className="font-medium">{fmt(k, c.to)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <DebtHistoryList history={history} />
           </TabsContent>
         </Tabs>
       </DialogContent>

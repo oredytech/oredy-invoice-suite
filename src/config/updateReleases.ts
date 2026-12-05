@@ -2,6 +2,7 @@ import scannerAsset from '@/assets/guide/stock-scanner-live.png.asset.json';
 import uploadAsset from '@/assets/guide/upload-file-action.png.asset.json';
 import quickTourAsset from '@/assets/guide/quick-tour.png.asset.json';
 import mobileMenuIconsAsset from '@/assets/guide/mobile-menu-icons-frame.png.asset.json';
+import debtHistoryAsset from '@/assets/guide/guide-debt-history.png.asset.json';
 import localDataAsset from '@/assets/guide/local-data-client-mobile.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
@@ -20,6 +21,26 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-05-debt-addition-history',
+    featureId: 'dettes',
+    title: 'Suivre les dettes, créances et ajouts de montant',
+    intro: 'Dans « On me doit » et « Je dois », chaque ajout de montant figure dans l’historique avec sa date, sa devise, l’ancien total et le nouveau solde. Une description facultative précise la raison de l’ajout. L’historique est accessible directement depuis l’icône en forme d’horloge sur chaque carte, y compris hors connexion.',
+    image: debtHistoryAsset.url,
+    pins: [
+      { x: 8.8, y: 66.7, text: 'Cette icône ouvre directement l’historique de la dette ou de la créance.' },
+      { x: 50, y: 59, text: 'La description de l’ajout est facultative et reste associée à cet ajout.' },
+      { x: 82, y: 52, text: 'Retrouvez le montant ajouté, la description et les totaux avant et après.' },
+    ],
+    steps: [
+      'Ouvrez Dettes & créances puis choisissez « On me doit » ou « Je dois ».',
+      'Cliquez sur « Ajouter un montant » sur la carte concernée.',
+      'Saisissez le montant ; pour une créance, vous pouvez aussi choisir un produit ou service et sa quantité pour calculer le montant automatiquement.',
+      'Ajoutez une description si nécessaire, puis confirmez l’ajout. Les paiements déjà enregistrés restent conservés.',
+      'Cliquez sur l’icône Historique de la carte pour retrouver chaque ajout et ses détails ; cet historique est aussi disponible dans la fenêtre de modification.',
+      'Les ajouts et leur historique sont enregistrés sur cet appareil avant leur synchronisation en arrière-plan.',
+    ],
+  },
   {
     releaseId: '2026-12-05-local-first-weak-network',
     featureId: 'donnees-hors-ligne',
@@ -87,7 +108,8 @@ export const UPDATE_RELEASES: UpdateRelease[] = [
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function releaseEmail(r: UpdateRelease, origin: string) {
-  const img = /^https?:/.test(r.image) ? r.image : origin + r.image;
+  const publicOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(origin) ? 'https://id-preview--69590037-cc5b-4366-9d6b-4baf1c529903.lovable.app' : origin;
+  const img = /^https?:/.test(r.image) ? r.image : publicOrigin + r.image;
   const subject = `Nouveauté FACELECT : ${r.title}`;
   const html = `<h2>${esc(r.title)}</h2><p>Bonjour,</p><p>${esc(r.intro)}</p><p><img src="${img}" alt="${esc(r.title)}" style="max-width:100%;border-radius:12px" /></p><p><strong>Comment l’utiliser</strong></p><ol>${r.steps.map((s) => `<li><p>${esc(s)}</p></li>`).join('')}</ol><p>Retrouvez toutes les explications illustrées dans le <a href="${GUIDE_URL}#${r.featureId}">guide FACELECT</a>.</p><p>Merci de votre confiance,<br>L’équipe FACELECT</p>`;
   return { subject, html };

@@ -91,7 +91,7 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
   if (item.type === 'debt') {
     if (item.action === 'update' && data.creditAddition) {
       throwIfError(await supabase.rpc('add_debt_catalog_amount', {
-        p_debt_id: data.id, p_operation_id: data.creditAddition.operationId, p_item: data.creditAddition.item,
+        p_debt_id: data.id, p_operation_id: data.creditAddition.operationId, p_item: { ...data.creditAddition.item, ...(data.creditAddition.description?.trim() ? { description: data.creditAddition.description.trim() } : {}) },
       }).abortSignal(networkSignal()));
       return;
     }
@@ -114,6 +114,13 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
       credit_item: data.creditItem || null,
       ...(data.createdAt ? { created_at: data.createdAt } : {}),
     }).abortSignal(networkSignal()));
+    if (data.historyEntry) {
+      throwIfError(await supabase.from('debt_history').upsert({
+        id: data.historyEntry.id, debt_id: data.id, user_id: userId,
+        action: data.historyEntry.action, changes: data.historyEntry.changes,
+        created_at: data.historyEntry.created_at || data.updatedAt,
+      }, { onConflict: 'id', ignoreDuplicates: true }).abortSignal(networkSignal()));
+    }
     return;
   }
 

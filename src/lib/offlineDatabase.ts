@@ -2,6 +2,7 @@ import { openDB, IDBPDatabase } from 'idb';
 import { Invoice, DocumentTemplate } from '@/types/invoice';
 import type { Debt } from '@/hooks/useDebts';
 import { creditSaleTotals, creditDebtAddition, type CreditAddition } from '@/lib/creditSale';
+import { amountAdditionChanges, debtHistoryKey, mergeDebtHistory, type DebtHistoryRow } from '@/lib/debtHistory';
 import type { LegalFieldConfig, LegalFieldKey } from '@/lib/legalInfo';
 
 const DB_NAME = 'facelect-offline-db';
@@ -236,6 +237,35 @@ export async function saveDebtOffline(debt: any): Promise<void> {
   await saveToStore('debts', debt);
 }
 
+/** Commit the debt, its history and its queued update together. */
+export async function saveDebtWithHistoryOffline(debt: Debt, history: DebtHistoryRow): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction(['debts', 'metadata', 'syncQueue'], 'readwrite');
+  const key = debtHistoryKey(debt.userId, debt.id);
+  const cached = await tx.objectStore('metadata').get(key);
+  await tx.objectStore('debts').put(debt);
+  await tx.objectStore('metadata').put({ key, value: mergeDebtHistory(cached?.value || [], [history]), updatedAt: Date.now() });
+  await tx.objectStore('syncQueue').put({ id: history.id, type: 'debt', action: 'update', data: { ...debt, historyEntry: history }, timestamp: Date.now(), retryCount: 0 });
+  await tx.done;
+}
+
+export async function getDebtHistoryOffline(userId: string, debtId: string): Promise<DebtHistoryRow[]> {
+  const cached: DebtHistoryRow[] = await getMetadata(debtHistoryKey(userId, debtId)) || [];
+  // Include edits queued before history caching was introduced.
+  const queued = (await getSyncQueue()).filter(q => q.type === 'debt' && q.data.userId === userId && q.data.id === debtId);
+  const pending = queued.flatMap(q => q.data.historyEntry ? [{ ...q.data.historyEntry, debt_id: debtId, user_id: userId, created_at: q.data.historyEntry.created_at || q.data.updatedAt }] : []);
+  return mergeDebtHistory(cached, pending);
+}
+
+export async function cacheDebtHistory(userId: string, debtId: string, rows: DebtHistoryRow[]): Promise<void> {
+  const db = await getDB();
+  const tx = db.transaction('metadata', 'readwrite');
+  const key = debtHistoryKey(userId, debtId);
+  const cached = await tx.store.get(key);
+  await tx.store.put({ key, value: mergeDebtHistory(rows, cached?.value || []), updatedAt: Date.now() });
+  await tx.done;
+}
+
 /** Reserve stock and queue the credit in the same local transaction. */
 export async function saveCreditDebtOffline(debt: Debt): Promise<void> {
   if (!debt.creditItem) throw new Error('Produit ou service requis');
@@ -266,14 +296,19 @@ export async function getDebtsOffline(userId: string): Promise<any[]> {
 /** Append a credit sale and reserve its stock atomically, without a separate product sync. */
 export async function addCreditAmountOffline(debt: Debt, addition: CreditAddition): Promise<Debt> {
   const db = await getDB();
-  const tx = db.transaction(['products', 'debts', 'syncQueue'], 'readwrite');
+  const tx = db.transaction(['products', 'debts', 'syncQueue', 'metadata'], 'readwrite');
   try {
     const current: Debt = await tx.objectStore('debts').get(debt.id) || debt;
     if (current.userId !== debt.userId || current.direction === 'payable') throw new Error('Créance indisponible');
+    const key = debtHistoryKey(debt.userId, debt.id);
+    const cached = await tx.objectStore('metadata').get(key);
+    if ((cached?.value || []).some((row: DebtHistoryRow) => row.id === addition.operationId)) { await tx.done; return current; }
     const product = addition.item.kind === 'product' ? await tx.objectStore('products').get(addition.item.id) : undefined;
     if (addition.item.kind === 'product' && (!product || product.userId !== debt.userId || !product.isActive)) throw new Error('Produit indisponible');
     const { newStock, ...patch } = creditDebtAddition(current, addition.item, addition.name, product?.quantityInStock);
     const updated = { ...current, ...patch, updatedAt: new Date().toISOString() };
+    const history: DebtHistoryRow = { id: addition.operationId, debt_id: debt.id, user_id: debt.userId, action: 'updated', created_at: updated.updatedAt, changes: { ...amountAdditionChanges(current, updated, addition.description), productService: { from: current.productService || null, to: updated.productService }, catalogItem: { from: null, to: addition.item } } };
+    await tx.objectStore('metadata').put({ key, value: mergeDebtHistory(cached?.value || [], [history]), updatedAt: Date.now() });
     if (product) await tx.objectStore('products').put({ ...product, quantityInStock: newStock, updatedAt: updated.updatedAt });
     await tx.objectStore('debts').put(updated);
     await tx.objectStore('syncQueue').put({ id: addition.operationId, type: 'debt', action: 'update', data: { ...updated, creditAddition: addition }, timestamp: Date.now(), retryCount: 0 });

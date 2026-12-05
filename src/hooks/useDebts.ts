@@ -5,6 +5,7 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 import {
   saveDebtOffline,
+  saveDebtWithHistoryOffline,
   saveCreditDebtOffline,
   addCreditAmountOffline,
   getDebtsOffline,
@@ -13,6 +14,7 @@ import {
   addToSyncQueue,
   getSyncQueue,
 } from '@/lib/offlineDatabase';
+import { amountAdditionChanges } from '@/lib/debtHistory';
 import type { CreditItem, CreditAddition } from '@/lib/creditSale';
 
 export interface Debt {
@@ -170,18 +172,16 @@ export function useDebts() {
     }
   };
 
-  const updateDebt = async (id: string, data: Partial<Debt>, action: 'updated' | 'payment' = 'updated') => {
+  const updateDebt = async (id: string, data: Partial<Debt>, action: 'updated' | 'payment' = 'updated', additionDescription?: string, isAddition = false) => {
     const existing = debts.find(d => d.id === id);
     if (!existing) return false;
 
     const updated = { ...existing, ...data, updatedAt: new Date().toISOString() };
-    const changes = computeDebtChanges(existing, data);
+    const changes = { ...computeDebtChanges(existing, data), ...(isAddition ? amountAdditionChanges(existing, updated, additionDescription) : {}) };
 
     try {
-      await saveDebtOffline(updated);
+      await saveDebtWithHistoryOffline(updated, { id: crypto.randomUUID(), debt_id: id, user_id: existing.userId, action, changes, created_at: updated.updatedAt });
       setDebts(prev => prev.map(d => d.id === id ? updated : d));
-
-      await addToSyncQueue('debt', 'update', { ...updated, historyEntry: { id: crypto.randomUUID(), action, changes } });
 
       toast.success('Dette mise à jour');
       return true;
@@ -192,13 +192,13 @@ export function useDebts() {
     }
   };
 
-  const addAmount = async (id: string, amount: number, addition?: CreditAddition) => {
+  const addAmount = async (id: string, amount: number, addition?: CreditAddition, description?: string) => {
     const debt = debts.find(d => d.id === id);
     if (!debt || !Number.isFinite(amount) || amount <= 0) return false;
     if (addition) {
       if (!user || debt.direction === 'payable') return false;
       try {
-        const updated = await addCreditAmountOffline(debt, addition);
+        const updated = await addCreditAmountOffline(debt, { ...addition, description });
         setDebts(prev => prev.map(d => d.id === id ? updated : d));
         toast.success('Produit ou service ajouté à la dette');
         return true;
@@ -207,7 +207,7 @@ export function useDebts() {
         return false;
       }
     }
-    return updateDebt(id, increaseDebt(debt, amount));
+    return updateDebt(id, increaseDebt(debt, amount), 'updated', description, true);
   };
 
   const recordPayment = async (id: string, amount: number) => {

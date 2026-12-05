@@ -1,5 +1,7 @@
 /** Generated English translations keyed by the French UI source text. */
 export const EN_GENERATED: Record<string, string> = {
+ "Description (facultative)": "Description (optional)",
+ "Montant ajouté": "Amount added",
  "% payé": "% paid",
  "(factures + dépenses hors facture)": "(invoices + non-invoice expenses)",
  "(structure mère : ETS FABROM) · RCCM : CD/KNM/RCCM/26-A-02595 · ID NAT : 01-G4701-N00001R": "(parent entity: ETS FABROM) · RCCM: CD/KNM/RCCM/26-A-02595 · National ID: 01-G4701-N00001R",

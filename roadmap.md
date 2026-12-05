@@ -17,7 +17,7 @@
 - [x] Dettes : date de création choisie à la saisie et affichée sur chaque dette
 - [ ] Fournisseurs : corriger et vérifier l’email d’invitation
 - [ ] Vérifier et terminer l’enregistrement des avances sur les factures, documents et rapports
-- [ ] Vérifier l’ajout d’un montant aux dettes « Je dois » et « On me doit », avec historique
+- [x] Vérifier l’ajout d’un montant aux dettes « Je dois » et « On me doit », avec historique : ajouts manuels et hors ligne, descriptions et synchronisation vérifiés
 - [ ] Corriger le renommage et les compteurs du catalogue de services
 - [ ] Ajouter fournisseur, coût d’achat par période ou par mois et bénéfice net aux abonnements et rapports
 - [ ] Vérifier les règles de calcul par des tests et les parcours principaux dans l’aperçu
@@ -27,3 +27,5 @@
 - [ ] Clarifier les ajouts de fichier ; scanner vidéo en fenêtre avec identification automatique ; vérification, captures, guide et brouillon
 
 - [ ] Reprise après veille : préserver les formulaires fiscaux, profil local complet, téléchargement silencieux et envoi différé ; tests, guide et brouillon
+
+- [x] Ajouts de montant : historique local et synchronisé, icône sur dettes/créances, description facultative ; 29 tests, parcours mobile et hors ligne, capture guide et aperçu du brouillon vérifiés sans envoi

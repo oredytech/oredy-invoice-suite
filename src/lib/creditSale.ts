@@ -16,6 +16,7 @@ export function creditSaleTotals(item: CreditItem, stock?: number) {
 
 export interface CreditAddition {
   operationId: string;
+  description?: string;
   item: CreditItem;
   name: string;
 }

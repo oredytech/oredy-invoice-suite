@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEffect } from 'react';
 import {
-  CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
+  History, CreditCard, Plus, DollarSign, AlertTriangle, CheckCircle2,
   Clock, Trash2, Search, Banknote, MessageCircle, Mail, Phone, Send, RefreshCw,
 } from 'lucide-react';
 import { useDebts, Debt } from '@/hooks/useDebts';
@@ -35,6 +35,8 @@ export default function Debts() {
   const { debts, loading, createDebt, updateDebt, addAmount, recordPayment, deleteDebt, getOverdueDebts } = useDebts();
   const [increaseTarget, setIncreaseTarget] = useState<Debt | null>(null);
   const [increaseAmount, setIncreaseAmount] = useState('');
+  const [increaseDescription, setIncreaseDescription] = useState('');
+  const [editTab, setEditTab] = useState<'edit' | 'history'>('edit');
   const [increaseCatalogId, setIncreaseCatalogId] = useState('');
   const [increaseQuantity, setIncreaseQuantity] = useState('1');
   const [increasePrice, setIncreasePrice] = useState('');
@@ -479,7 +481,7 @@ export default function Debts() {
                   {/* Actions */}
                   <div className="flex flex-wrap gap-2 pt-2 border-t">
                     <Button variant="outline" size="sm" className="gap-1" onClick={() => {
-                      setIncreaseTarget(debt); setIncreaseAmount(''); setIncreaseCatalogId(''); setIncreaseQuantity('1'); setIncreasePrice(''); setIncreaseOperationId(crypto.randomUUID());
+                      setIncreaseTarget(debt); setIncreaseAmount(''); setIncreaseDescription(''); setIncreaseCatalogId(''); setIncreaseQuantity('1'); setIncreasePrice(''); setIncreaseOperationId(crypto.randomUUID());
                     }}>
                       <Plus className="w-3 h-3" /> Ajouter un montant
                     </Button>
@@ -512,7 +514,10 @@ export default function Debts() {
                         </Button>
                       </>
                     )}
-                    <Button variant="outline" size="icon" className="h-8 w-8" title="Modifier" onClick={() => setEditDebt(debt)}>
+                    <Button variant="outline" size="icon" className="h-8 w-8" title="Historique" aria-label="Historique" onClick={() => { setEditTab('history'); setEditDebt(debt); }}>
+                      <History className="w-3 h-3" />
+                    </Button>
+                    <Button variant="outline" size="icon" className="h-8 w-8" title="Modifier" onClick={() => { setEditTab('edit'); setEditDebt(debt); }}>
                       <Pencil className="w-3 h-3" />
                     </Button>
                     <Button
@@ -662,9 +667,9 @@ export default function Debts() {
         </DialogContent>
       </Dialog>
 
-      <EditDebtDialog debt={editDebt} open={!!editDebt} onOpenChange={(o) => !o && setEditDebt(null)} onSave={updateDebt} />
+      <EditDebtDialog initialTab={editTab} debt={editDebt} open={!!editDebt} onOpenChange={(o) => !o && setEditDebt(null)} onSave={updateDebt} />
       <Dialog open={!!increaseTarget} onOpenChange={o => { if (!o && !increasing) setIncreaseTarget(null); }}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm max-h-[90dvh] overflow-y-auto">
           <DialogHeader><DialogTitle>Ajouter un montant — {increaseTarget?.clientName}</DialogTitle></DialogHeader>
           <p className="text-sm text-muted-foreground">Dette actuelle : {increaseTarget?.totalAmount.toLocaleString()} {increaseTarget?.currency}</p>
           {increaseTarget?.direction !== 'payable' && <div className="space-y-2">
@@ -687,6 +692,10 @@ export default function Debts() {
             <Label htmlFor="debt-increase">Montant à ajouter ({increaseTarget?.currency})</Label>
             <Input id="debt-increase" type="number" min="0.01" step="0.01" readOnly={!!increaseItem} value={increaseItem ? addedAmount || '' : increaseAmount} onChange={e => setIncreaseAmount(e.target.value)} />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="increase-description">Description (facultative)</Label>
+            <Textarea id="increase-description" value={increaseDescription} onChange={e => setIncreaseDescription(e.target.value)} rows={2} />
+          </div>
           <p className="text-sm break-words">Déjà payé : {increaseTarget?.paidAmount.toLocaleString()} {increaseTarget?.currency}</p>
           <p className="text-sm break-words">Nouveau total : {(Math.round(((increaseTarget?.totalAmount || 0) + (addedAmount || 0)) * 100) / 100).toLocaleString()} {increaseTarget?.currency}</p>
           <p className="text-sm font-semibold break-words">Reste à payer : {Math.max(0, Math.round(((increaseTarget?.totalAmount || 0) + (addedAmount || 0) - (increaseTarget?.paidAmount || 0)) * 100) / 100).toLocaleString()} {increaseTarget?.currency}</p>
@@ -697,7 +706,7 @@ export default function Debts() {
               setIncreasing(true);
               try {
                 const addition = increaseItem ? { operationId: increaseOperationId, item: increaseItem, name: increaseProduct?.name || increaseService?.name || '' } : undefined;
-                if (await addAmount(increaseTarget.id, addedAmount, addition)) {
+                if (await addAmount(increaseTarget.id, addedAmount, addition, increaseDescription)) {
                   if (increaseProduct) await refreshProducts();
                   setIncreaseTarget(null);
                 }
