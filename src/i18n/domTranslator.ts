@@ -1,3 +1,4 @@
+import { EN_PATTERNS } from './enPatterns';
 import { getUiLanguage, subscribeUiLanguage, translate } from './uiLanguage';
 
 /** Translates rendered French UI text to English in place, remembering originals so switching back restores French. */
@@ -6,11 +7,33 @@ const originals = new WeakMap<Text, string>();
 const attrOriginals = new WeakMap<Element, Record<string, string>>();
 const SKIP = 'script,style,textarea,input,[contenteditable="true"],[data-no-translate],.ProseMirror';
 
+const MONTHS: [RegExp, string][] = [
+  ['janvier','January'],['février','February'],['mars','March'],['avril','April'],['mai','May'],['juin','June'],['juillet','July'],['août','August'],['septembre','September'],['octobre','October'],['novembre','November'],['décembre','December'],
+  ['janv\\.','Jan'],['févr\\.','Feb'],['avr\\.','Apr'],['juil\\.','Jul'],['sept\\.','Sep'],['oct\\.','Oct'],['nov\\.','Nov'],['déc\\.','Dec'],
+].map(([f, e]) => [new RegExp(`(^|[\\s\\d])${f}(?=$|[\\s,.\\d])`, 'giu'), e] as [RegExp, string]);
+// Leading UI verbs/labels followed by user data, e.g. "Modifier <name>".
+const PREFIXES: [RegExp, string][] = [[/^Modifier (.+)$/u, 'Edit $1'], [/^Supprimer (.+)$/u, 'Delete $1'], [/^Facture (\S+)$/u, 'Invoice $1'], [/^Créée le$/u, 'Created on']];
+
+const esc = (t: string) => t.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
+const PATTERNS = Object.entries(EN_PATTERNS)
+  .filter(([fr]) => fr.replace(/\{\}/g, '').trim().length > 3)
+  .map(([fr, en]) => [new RegExp(`^${fr.split('{}').map(esc).join('(.+?)')}$`, 'u'), en] as const);
+function byPattern(core: string) {
+  for (const [re, en] of PATTERNS) {
+    const m = core.match(re);
+    if (m) { let i = 1; return en.replace(/\{\}/g, () => m[i++] ?? ''); }
+  }
+  return core;
+}
+
 function swap(src: string, lang: 'fr' | 'en') {
   if (lang === 'fr') return src;
   const core = src.trim();
   if (!core) return src;
-  const tr = translate(core, 'en');
+  let tr = translate(core, 'en');
+  if (tr === core) tr = byPattern(core);
+  if (tr === core) for (const [re, rep] of PREFIXES) if (re.test(core)) { tr = core.replace(re, rep); break; }
+  if (tr === core) for (const [re, en] of MONTHS) tr = tr.replace(re, (_m, pre) => `${pre}${en}`);
   return tr === core ? src : src.replace(core, tr);
 }
 
