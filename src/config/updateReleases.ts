@@ -1,6 +1,7 @@
 import scannerAsset from '@/assets/guide/stock-scanner-live.png.asset.json';
 import uploadAsset from '@/assets/guide/upload-file-action.png.asset.json';
 import quickTourAsset from '@/assets/guide/quick-tour.png.asset.json';
+import mobileBarAsset from '@/assets/guide/mobile-bottom-bar.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -25,7 +26,7 @@ export const UPDATE_RELEASES: UpdateRelease[] = [
     intro: 'Une courte visite explique les menus essentiels en les mettant en évidence. Elle est proposée aux nouveaux comptes et peut être relancée avec « Guide rapide », dans le menu ou en haut de l’écran sur téléphone. Seuls les outils accessibles à votre compte sont présentés.',
     image: quickTourAsset.url,
     pins: [{ x: 20, y: 21, text: 'Le menu présenté est mis en évidence.' }, { x: 65, y: 47, text: 'Lisez l’explication puis passez au menu suivant.' }],
-    steps: ['Lors du premier accès, suivez la visite proposée ou fermez-la pour travailler.', 'Cliquez sur « Suivant » pour découvrir le menu suivant, ou « Retour » pour revenir.', 'Cliquez sur « Terminer » ou sur la croix pour fermer la visite.', 'Relancez-la avec « Guide rapide » dans le menu ; sur téléphone, touchez le point d’interrogation en haut.', 'Le lien « Voir le guide complet » ouvre les explications illustrées.'],
+    steps: ['Lors du premier accès, suivez la visite proposée ou fermez-la pour travailler.', 'Cliquez sur « Suivant » pour découvrir le menu suivant, ou « Retour » pour revenir.', 'Cliquez sur « Terminer » ou sur la croix pour fermer la visite.', 'Relancez-la avec « Guide rapide » dans le menu ; sur téléphone, touchez le point d’interrogation dans la barre du bas.', 'Le lien « Voir le guide complet » ouvre les explications illustrées.'],
   },
   {
     releaseId: '2026-12-scanner-live',
@@ -51,6 +52,25 @@ export const UPDATE_RELEASES: UpdateRelease[] = [
       { x: 37, y: 8.5, text: 'Les formats acceptés et la taille maximale sont indiqués au-dessus du champ.' },
     ],
     steps: ['Cliquez sur « Cliquez pour ajouter un fichier ».', 'Choisissez le fichier.', 'Vérifiez le nom affiché puis enregistrez.'],
+  },
+  {
+    releaseId: '2026-12-05-mobile-action-bar',
+    featureId: 'barre-outils-mobile',
+    title: 'Guide, langue et déconnexion en icônes au bas de l’écran',
+    intro: 'Sur téléphone, le guide rapide, le changement de langue et la déconnexion sont regroupés en trois icônes dans une barre fixée en bas de l’écran. Le menu du haut ne contient plus que vos outils et votre adresse, ce qui laisse toute la place aux fonctions.',
+    image: mobileBarAsset.url,
+    pins: [
+      { x: 18, y: 88, text: 'Le point d’interrogation ouvre ou relance le guide rapide.' },
+      { x: 50, y: 88, text: 'L’icône de traduction passe de l’anglais au français et inversement.' },
+      { x: 82, y: 88, text: 'L’icône de sortie ferme votre session.' },
+    ],
+    steps: [
+      'Sur téléphone, la barre du bas affiche trois icônes : guide, langue et déconnexion.',
+      'Touchez le point d’interrogation pour découvrir ou redécouvrir les menus essentiels.',
+      'Touchez l’icône de traduction pour changer la langue de l’interface.',
+      'Touchez l’icône de sortie pour vous déconnecter.',
+      'Le menu du haut reste réservé à vos outils ; la cloche de notification flotte juste au-dessus de la barre.',
+    ],
   },
 ];
 

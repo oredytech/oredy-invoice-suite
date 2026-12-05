@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LogOut, Menu, X, ShieldCheck, CircleHelp } from 'lucide-react';
+import { LogOut, Menu, X, ShieldCheck, CircleHelp, Languages } from 'lucide-react';
 import { useAdminStatus } from '@/hooks/useAdminStatus';
 import { navigationGroups, NavigationItem } from '@/config/navigation';
 import { useUsageModes } from '@/hooks/useUsageModes';
@@ -105,7 +105,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
         <div className="flex items-center gap-1">
           <OfflineIndicator />
-          <Button variant="ghost" size="icon" aria-label="Guide rapide" title="Guide rapide" onClick={startTour} className="text-primary-foreground hover:bg-sidebar-accent"><CircleHelp className="h-5 w-5" /></Button>
           <Button
             variant="ghost"
             size="icon"
@@ -119,8 +118,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
       </div>
 
-      {/* Mobile notifications: floating bottom-right */}
-      <div className="lg:hidden fixed bottom-4 right-4 z-40 rounded-full bg-card border shadow-lg">
+      {/* Mobile notifications: floating bottom-right, above the action bar */}
+      <div className="lg:hidden fixed bottom-16 right-4 z-40 rounded-full bg-card border shadow-lg">
         <NotificationBell />
       </div>
 
@@ -178,23 +177,26 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </nav>
 
             <div className="p-4 border-t border-sidebar-border">
-              <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />{t('Guide rapide')}</Button>
-              {langToggle}
               {user && (
-                <p className="text-xs text-sidebar-foreground/60 mb-3 truncate">{user.email}</p>
+                <p className="text-xs text-sidebar-foreground/60 truncate">{user.email}</p>
               )}
-              <Button
-                variant="ghost"
-                onClick={() => { signOut(); setMobileMenuOpen(false); }}
-                className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
-              >
-                <LogOut className="w-4 h-4 mr-2" />
-                {t('Déconnexion')}
-              </Button>
             </div>
           </div>
         </div>
       )}
+
+      {/* Mobile bottom action bar: guide, language and logout as icons only */}
+      <div className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around gap-1 border-t border-sidebar-border bg-sidebar px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] shadow-[0_-2px_10px_rgba(0,0,0,0.18)] ${mobileMenuOpen ? 'hidden' : ''}`}>
+        <Button variant="ghost" size="icon" aria-label={t('Guide rapide')} title={t('Guide rapide')} onClick={startTour} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">
+          <CircleHelp className="h-5 w-5" />
+        </Button>
+        <Button variant="ghost" size="icon" aria-label={lang === 'en' ? 'Français' : 'English'} title={lang === 'en' ? 'Français' : 'English'} onClick={() => setLang(lang === 'en' ? 'fr' : 'en')} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">
+          <Languages className="h-5 w-5" />
+        </Button>
+        <Button variant="ghost" size="icon" aria-label={t('Déconnexion')} title={t('Déconnexion')} onClick={() => { signOut(); setMobileMenuOpen(false); }} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">
+          <LogOut className="h-5 w-5" />
+        </Button>
+      </div>
 
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex w-64 bg-sidebar text-sidebar-foreground flex-col shadow-xl fixed top-0 left-0 bottom-0 z-40">
@@ -264,7 +266,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1 lg:ml-64 mt-[52px] lg:mt-0 overflow-auto">
-        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
+        <div className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">{children}</div>
       </main>
       {!suspended && <QuickTour open={tourOpen} items={groups.flatMap(group => group.items).map(item => ({ ...item, label: getLabel(item) }))} onClose={closeTour} />}
     </div>
