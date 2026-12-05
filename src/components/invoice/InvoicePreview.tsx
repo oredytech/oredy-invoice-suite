@@ -161,6 +161,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   return (
     <div
       data-invoice-page
+      data-no-translate
       data-paper-format={paperFormat}
       className="bg-white shadow-2xl relative overflow-hidden flex flex-col"
       style={{

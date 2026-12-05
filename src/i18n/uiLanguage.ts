@@ -1,3 +1,4 @@
+import { EN_GENERATED } from './enDictionary';
 import { useSyncExternalStore } from 'react';
 
 export type UiLanguage = 'fr' | 'en';
@@ -13,6 +14,7 @@ export function setUiLanguage(lang: string) {
   document.documentElement.lang = next;
   listeners.forEach(l => l());
 }
+export const subscribeUiLanguage = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 
 /** English labels keyed by the French source text, so untranslated text safely falls back to French. */
@@ -48,7 +50,7 @@ export const EN: Record<string, string> = {
 };
 
 export function translate(text: string, lang: UiLanguage = getUiLanguage()): string {
-  return lang === 'en' ? (EN[text] ?? text) : text;
+  return lang === 'en' ? (EN[text] ?? EN_GENERATED[text] ?? text) : text;
 }
 
 export function useUiLanguage() {
