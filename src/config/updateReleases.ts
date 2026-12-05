@@ -2,6 +2,7 @@ import scannerAsset from '@/assets/guide/stock-scanner-live.png.asset.json';
 import uploadAsset from '@/assets/guide/upload-file-action.png.asset.json';
 import quickTourAsset from '@/assets/guide/quick-tour.png.asset.json';
 import mobileMenuIconsAsset from '@/assets/guide/mobile-menu-icons-frame.png.asset.json';
+import localDataAsset from '@/assets/guide/local-data-client-mobile.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -19,6 +20,15 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-05-local-first-weak-network',
+    featureId: 'donnees-hors-ligne',
+    title: 'Vos données disponibles même avec une connexion faible',
+    intro: 'Les données déjà conservées sur votre appareil apparaissent sans attendre le serveur, même si les données mobiles sont activées sans forfait. Les nouvelles saisies sont enregistrées sur l’appareil ; leur envoi commence environ deux minutes après, en arrière-plan, lorsque la connexion le permet. Aucune fenêtre de synchronisation ne vous interrompt.',
+    image: localDataAsset.url,
+    pins: [{ x: 52, y: 65, text: 'Le client enregistré sur cet appareil reste affiché sans attendre internet.' }],
+    steps: ['Connectez-vous une première fois avec internet pour que les données disponibles soient copiées sur cet appareil.', 'Ouvrez vos documents, clients, stock, dettes, abonnements ou logements : les données locales apparaissent en premier.', 'Enregistrez vos modifications normalement, avec ou sans connexion.', 'Continuez à travailler : les changements restent en attente si le réseau ne répond pas, puis sont envoyés en arrière-plan.', 'Les paiements Mobile Money, l’envoi réel des emails et les données jamais téléchargées nécessitent toujours internet.'],
+  },
   {
     releaseId: '2026-12-03-quick-tour',
     featureId: 'guide-rapide',

@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -133,7 +134,7 @@ export function useSubscriptions() {
       .from('subscriptions')
       .select('*')
       .eq('user_id', user.id)
-      .order('next_due_date', { ascending: true });
+      .order('next_due_date', { ascending: true }).abortSignal(networkSignal());
     if (error) throw error;
     const mapped = (data || []).map(mapSub);
     const pending = (await getSyncQueue()).filter(q => q.type === 'subscription' && q.data.userId === user.id);
@@ -149,22 +150,18 @@ export function useSubscriptions() {
 
   const fetchSubscriptions = useCallback(async () => {
     if (!user?.id) { setSubscriptions([]); setLoading(false); return; }
-    setLoading(true);
     try {
-      const local = await getSubscriptionsOffline(user.id);
-      if (local.length > 0) setSubscriptions(local.map(mapSub));
-
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloud = await fetchFromCloud();
-          setSubscriptions(cloud);
-        } catch { console.log('Using local subscriptions'); }
-      }
-    } catch (error) {
-      console.error('Error fetching subscriptions:', error);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:subscriptions`,
+        readLocal: async () => {
+          const local = await getSubscriptionsOffline(user.id);
+          return await (local => local.map(mapSub))(local);
+        },
+        publish: setSubscriptions,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local subscriptions read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchSubscriptions(); }, [fetchSubscriptions]);

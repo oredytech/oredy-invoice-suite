@@ -1,4 +1,6 @@
 # Project rules
+- Local-first loaders end loading after the device read, refresh with bounded requests in the background, and re-read local storage; queued edits must survive remote responses because navigator.onLine does not prove internet access.
+- Landlord records use per-user IndexedDB metadata with atomic cache/queue writes and pending-aware remote merges; replay only allowlisted rental tables with stable IDs so weak networks cannot create duplicate rentals or rent receipts.
 - Preserve offline auth context identity in Vite hot data during module updates; store only the context object, never credentials, to keep mounted providers and consumers connected without weakening missing-provider checks.
 - Quick tours derive their steps from the layout's filtered navigation and remember dismissal per user locally, so hidden tools stay hidden and offline replay works.
 - Visible file inputs share an explicit upload action; product scanning uses a live-camera component that serializes label reads and releases camera tracks on selection or close, so mobile file capture is not required.

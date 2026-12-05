@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -50,7 +51,7 @@ export function useOfflineProfile() {
         .from('profiles')
         .select('*')
         .eq('user_id', user.id)
-        .single();
+        .abortSignal(networkSignal()).single();
 
       if (error && error.code !== 'PGRST116') {
         throw error;
@@ -101,39 +102,19 @@ export function useOfflineProfile() {
   }, [user?.id]);
 
   const fetchProfile = useCallback(async () => {
-    if (!user) {
-      setProfile(null);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
+    if (!user?.id) { setProfile(null); setLoading(false); return; }
     try {
-      const localProfile = await getProfileOffline(user.id);
-      
-      if (localProfile) {
-        setProfile({ ...localProfile, id: user.id, userId: user.id,
-          companyAddress: localProfile.companyAddress ?? null, companyCity: localProfile.companyCity ?? null,
-          companyCountry: localProfile.companyCountry ?? null, companyPostalCode: localProfile.companyPostalCode ?? null,
-          sector: localProfile.sector ?? null, primaryCurrency: localProfile.primaryCurrency ?? 'USD' });
-      }
-
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloudProfile = await fetchFromCloud();
-          if (cloudProfile) {
-            setProfile(cloudProfile);
-          }
-        } catch (error) {
-          console.log('Using local profile due to cloud error');
-        }
-      }
-    } catch (err) {
-      console.error('Error:', err);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:profile`,
+        readLocal: async () => {
+          const local = await getProfileOffline(user.id);
+          return local ? { ...local, id: user.id, userId: user.id, companyAddress: local.companyAddress ?? null, companyCity: local.companyCity ?? null, companyCountry: local.companyCountry ?? null, companyPostalCode: local.companyPostalCode ?? null, sector: local.sector ?? null, primaryCurrency: local.primaryCurrency ?? 'USD' } : null;
+        },
+        publish: setProfile,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local profile read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {

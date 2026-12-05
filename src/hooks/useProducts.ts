@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -70,7 +71,7 @@ export function useProducts() {
       .select('*')
       .eq('user_id', user.id)
       .is('deleted_at', null)
-      .order('name', { ascending: true });
+      .order('name', { ascending: true }).abortSignal(networkSignal());
     if (error) throw error;
     const mapped = (data || []).map(mapFromDB);
     const queue = (await getSyncQueue()).filter(q => q.data.userId === user.id);
@@ -109,22 +110,18 @@ export function useProducts() {
 
   const fetchProducts = useCallback(async () => {
     if (!user?.id) { setProducts([]); setLoading(false); return; }
-    setLoading(true);
     try {
-      const local = await getProductsOffline(user.id);
-      if (local.length > 0) setProducts(local.map(mapFromDB));
-
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloud = await fetchFromCloud();
-          setProducts(cloud);
-        } catch { console.log('Using local products'); }
-      }
-    } catch (error) {
-      console.error('Error fetching products:', error);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:products`,
+        readLocal: async () => {
+          const local = await getProductsOffline(user.id);
+          return await (local => local.map(mapFromDB))(local);
+        },
+        publish: setProducts,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local products read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchProducts(); }, [fetchProducts]);

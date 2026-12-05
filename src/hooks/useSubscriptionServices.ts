@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -50,7 +51,7 @@ export function useSubscriptionServices() {
       .from('subscription_services')
       .select('*')
       .eq('user_id', user.id)
-      .order('name', { ascending: true });
+      .order('name', { ascending: true }).abortSignal(networkSignal());
     if (error) throw error;
     const mapped = (data || []).map(mapService);
     const pending = (await getSyncQueue()).filter(q => q.type === 'subscription_service' && q.data.userId === user.id);
@@ -66,23 +67,19 @@ export function useSubscriptionServices() {
 
   const fetchServices = useCallback(async () => {
     if (!user?.id) { setServices([]); setLoading(false); return; }
-    setLoading(true);
     try {
-      const local = await getSubscriptionServicesOffline(user.id);
-      if (local.length > 0) setServices(local.map(mapService));
-
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloud = await fetchFromCloud();
-          setServices(cloud);
-        } catch { console.log('Using local subscription services'); }
-      }
-    } catch (e) {
-      console.error('Error fetching subscription services:', e);
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.id, isOnline, fetchFromCloud]);
+      await loadLocalFirst({
+        key: `${user.id}:services`,
+        readLocal: async () => {
+          const local = await getSubscriptionServicesOffline(user.id);
+          return await (local => local.map(mapService))(local);
+        },
+        publish: setServices,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local services read failed:', error); }
+  }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchServices(); }, [fetchServices]);
 

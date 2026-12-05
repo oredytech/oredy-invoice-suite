@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { creditDebtAddition } from '@/lib/creditSale';
 import { syncOfflineQueueItem } from '@/lib/cloudSync';
 
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn().mockResolvedValue({ error: null }), from: vi.fn() } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { rpc: vi.fn(() => ({ abortSignal: vi.fn().mockResolvedValue({ error: null }) })), from: vi.fn() } }));
 import { supabase } from '@/integrations/supabase/client';
 
 const debt = { totalAmount: 10, paidAmount: 4, dueDate: '2099-01-01', productService: 'Premier achat' };

@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -41,7 +42,7 @@ export function useClients() {
       .select('*')
       .eq('user_id', user.id)
       .is('deleted_at', null)
-      .order('name', { ascending: true });
+      .order('name', { ascending: true }).abortSignal(networkSignal());
     if (error) throw error;
     const mapped = (data || []).map(mapClient);
     await bulkSaveClients(mapped);
@@ -54,28 +55,18 @@ export function useClients() {
 
   const fetchClients = useCallback(async () => {
     if (!user?.id) { setClients([]); setLoading(false); return; }
-    setLoading(true);
     try {
-      // Local first
-      const local = await getClientsOffline(user.id);
-      if (local.length > 0) {
-        setClients(await buildStats(local.map(mapClient)));
-      }
-
-      // Cloud sync
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloud = await fetchFromCloud();
-          setClients(await buildStats(cloud));
-        } catch (e) {
-          console.log('Using local clients due to cloud error');
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching clients:', error);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:clients`,
+        readLocal: async () => {
+          const local = await getClientsOffline(user.id);
+          return await (async local => buildStats(local.map(mapClient)))(local);
+        },
+        publish: setClients,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local clients read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud, buildStats]);
 
   useEffect(() => { fetchClients(); }, [fetchClients]);

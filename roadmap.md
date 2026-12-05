@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Connexion faible : affichage local immédiat et écritures locales prioritaires ; 65 tests, clients et logement vérifiés sans réseau puis depuis un appareil vierge après synchronisation différée ; guide illustré et brouillon automatique
 - [x] Anglais (étape 1) : langue d’interface mémorisée, menus et guide rapide traduits
 - [ ] Anglais (suite) : tableau de bord, pages principales, choix des fonctionnalités ; capture guide et brouillon illustré
 - [x] Guide rapide : ouverture au premier accès et relance manuelle, menus essentiels filtrés, parcours ordinateur/téléphone vérifiés, 13 tests, capture anonymisée, rubrique guide et brouillon illustré vérifiés.

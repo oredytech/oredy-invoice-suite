@@ -22,6 +22,7 @@ import {
 } from '@/lib/dataSyncManager';
 import { toast } from 'sonner';
 import { flushLocalChanges } from '@/lib/backgroundSync';
+import { readCachedCloudSession } from '@/lib/cachedCloudSession';
 
 interface HybridUser {
   id: string;
@@ -85,6 +86,24 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
     const initAuth = async () => {
       setLoading(true);
 
+      // Restore the existing local session before any token refresh can wait on a weak network.
+      const cached = await readCachedCloudSession();
+      if (cached?.user) {
+        setUser({ id: cached.user.id, email: cached.user.email || '', created_at: cached.user.created_at,
+          isOffline: (cached.expires_at ?? 0) * 1000 <= Date.now() });
+        setSession({ token: cached.access_token, expiresAt: (cached.expires_at ?? 0) * 1000,
+          isOffline: (cached.expires_at ?? 0) * 1000 <= Date.now() });
+        setLoading(false);
+      } else {
+        const offlineAuth = await getCurrentOfflineSession();
+        if (offlineAuth) {
+          setUser({ id: offlineAuth.user.id, email: offlineAuth.user.email,
+            created_at: new Date(offlineAuth.user.createdAt).toISOString(), isOffline: true });
+          setSession({ token: offlineAuth.session.token, expiresAt: offlineAuth.session.expiresAt, isOffline: true });
+          setLoading(false);
+        }
+      }
+
       // First, try to get cloud session if online
       if (navigator.onLine) {
         try {
@@ -116,6 +135,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      if (cached) return;
       // Try offline session
       try {
         const offlineAuth = await getCurrentOfflineSession();
@@ -339,6 +359,15 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
     setIsSyncing(true);
     try { await flushLocalChanges(user.id, true); }
     finally { syncingRef.current = false; setIsSyncing(false); }
+  }, [user?.id, user?.isOffline]);
+
+  useEffect(() => {
+    if (!user || user.isOffline) return;
+    const sync = () => { if (navigator.onLine) void flushLocalChanges(user.id); };
+    const interval = window.setInterval(sync, 30_000);
+    window.addEventListener('online', sync);
+    sync();
+    return () => { window.clearInterval(interval); window.removeEventListener('online', sync); };
   }, [user?.id, user?.isOffline]);
 
   return (

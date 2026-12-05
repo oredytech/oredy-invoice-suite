@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
@@ -31,7 +32,7 @@ export const useOfflineInvoices = () => {
         .select('*')
         .eq('user_id', user.id)
         .is('deleted_at', null)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false }).abortSignal(networkSignal());
 
       if (invoicesError) throw invoicesError;
 
@@ -41,7 +42,7 @@ export const useOfflineInvoices = () => {
             .from('invoice_items')
             .select('*')
             .eq('invoice_id', inv.id)
-            .order('sort_order', { ascending: true });
+            .order('sort_order', { ascending: true }).abortSignal(networkSignal());
 
           return {
             id: inv.id,
@@ -94,38 +95,19 @@ export const useOfflineInvoices = () => {
   }, [user?.id, user?.isOffline]);
 
   const fetchInvoices = useCallback(async () => {
-    if (!user) {
-      setInvoices([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
+    if (!user?.id) { setInvoices([]); setLoading(false); return; }
     try {
-      // Always try local first
-      const localInvoices = await getInvoicesOffline(user.id);
-      
-      if (localInvoices.length > 0) {
-        setInvoices(localInvoices);
-      }
-
-      // If online, sync with cloud
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloudInvoices = await fetchFromCloud();
-          setInvoices(cloudInvoices);
-        } catch (error) {
-          console.log('Using local data due to cloud error');
-          // Keep using local data
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching invoices:', error);
-      toast.error('Erreur lors du chargement des factures');
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:invoices`,
+        readLocal: async () => {
+          const local = await getInvoicesOffline(user.id);
+          return await (local => local)(local);
+        },
+        publish: setInvoices,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local invoices read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {

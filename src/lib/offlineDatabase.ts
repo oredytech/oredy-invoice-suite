@@ -27,7 +27,7 @@ export interface OfflineProfile extends Partial<Record<LegalFieldKey, string | n
 
 export interface SyncQueueItem {
   id: string;
-  type: 'invoice' | 'template' | 'profile' | 'client' | 'product' | 'debt' | 'subscription' | 'contract' | 'subscription_service';
+  type: 'invoice' | 'template' | 'profile' | 'client' | 'product' | 'debt' | 'subscription' | 'contract' | 'subscription_service' | 'expense' | 'fixed_charge' | 'rental';
   action: 'create' | 'update' | 'delete';
   data: any;
   timestamp: number;
@@ -116,11 +116,22 @@ async function deleteFromStore(storeName: string, id: string): Promise<void> {
 
 async function bulkSaveToStore(storeName: string, items: any[]): Promise<void> {
   const db = await getDB();
-  const tx = db.transaction(storeName, 'readwrite');
-  await Promise.all([
-    ...items.map((item) => tx.store.put({ ...item, syncedAt: Date.now() })),
-    tx.done,
-  ]);
+  const tx = db.transaction([storeName, 'syncQueue'], 'readwrite');
+  const pending = await tx.objectStore('syncQueue').getAll();
+  const type = storeName === 'subscription_services' ? 'subscription_service' : storeName.replace(/s$/, '');
+  const store = tx.objectStore(storeName);
+  for (const item of items) {
+    const dirty = pending.some(q => q.type === type && q.data.userId === item.userId && q.data.id === item.id);
+    const current = await store.get(item.id);
+    if (!dirty && !current?.localUpdatedAt) await store.put({ ...item, syncedAt: Date.now() });
+    else if (!dirty && current?.localUpdatedAt) {
+      // A completed sync may update this record; never replace a newer local edit.
+      if (new Date(item.updatedAt).getTime() >= new Date(current.updatedAt).getTime()) {
+        await store.put({ ...item, syncedAt: Date.now() });
+      }
+    }
+  }
+  await tx.done;
 }
 
 // ==================== INVOICES ====================
@@ -357,6 +368,31 @@ export async function addToSyncQueue(
     retryCount: 0,
   };
   await db.put('syncQueue', item);
+}
+
+export async function saveRentalLocally(key: string, data: any, action: 'update' | 'delete') {
+  const db = await getDB();
+  const tx = db.transaction(['metadata', 'syncQueue'], 'readwrite');
+  const metadata = tx.objectStore('metadata');
+  const previous = await metadata.get(key);
+  const rows = (previous?.value || []).filter((row: any) => row.id !== data.id);
+  if (action !== 'delete') rows.push(data.row);
+  await metadata.put({ key, value: rows, updatedAt: Date.now() });
+  await tx.objectStore('syncQueue').put({ id: crypto.randomUUID(), type: 'rental', action, data, timestamp: Date.now(), retryCount: 0 });
+  await tx.done;
+}
+
+export async function mergeRentalRemoteLocally(key: string, userId: string, table: string, rows: any[]) {
+  const db = await getDB();
+  const tx = db.transaction(['metadata', 'syncQueue'], 'readwrite');
+  const merged = new Map(rows.map(row => [row.id, row]));
+  for (const pending of await tx.objectStore('syncQueue').getAll()) {
+    if (pending.type !== 'rental' || pending.data.userId !== userId || pending.data.table !== table) continue;
+    if (pending.action === 'delete') merged.delete(pending.data.id);
+    else merged.set(pending.data.id, pending.data.row);
+  }
+  await tx.objectStore('metadata').put({ key, value: [...merged.values()], updatedAt: Date.now() });
+  await tx.done;
 }
 
 export async function getSyncQueue(): Promise<SyncQueueItem[]> {

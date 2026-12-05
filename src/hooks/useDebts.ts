@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -105,7 +106,7 @@ export function useDebts() {
       .select('*')
       .eq('user_id', user.id)
       .is('deleted_at', null)
-      .order('due_date', { ascending: true });
+      .order('due_date', { ascending: true }).abortSignal(networkSignal());
     if (error) throw error;
     const mapped = (data || []).map(mapDebt);
     const pending = (await getSyncQueue()).filter(q => q.type === 'debt' && q.data.userId === user.id);
@@ -121,22 +122,18 @@ export function useDebts() {
 
   const fetchDebts = useCallback(async () => {
     if (!user?.id) { setDebts([]); setLoading(false); return; }
-    setLoading(true);
     try {
-      const local = await getDebtsOffline(user.id);
-      if (local.length > 0) setDebts(local.map(mapDebt));
-
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloud = await fetchFromCloud();
-          setDebts(cloud);
-        } catch { console.log('Using local debts'); }
-      }
-    } catch (e) {
-      console.error('Error fetching debts:', e);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:debts`,
+        readLocal: async () => {
+          const local = await getDebtsOffline(user.id);
+          return await (local => local.map(mapDebt))(local);
+        },
+        publish: setDebts,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local debts read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchDebts(); }, [fetchDebts]);

@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily } from '@/types/invoice';
@@ -64,7 +65,7 @@ export const useOfflineTemplates = () => {
         .from('document_templates')
         .select('*')
         .eq('user_id', user.id)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false }).abortSignal(networkSignal());
 
       if (error) throw error;
 
@@ -123,39 +124,19 @@ export const useOfflineTemplates = () => {
   }, [user?.id, user?.isOffline]);
 
   const fetchTemplates = useCallback(async () => {
-    if (!user) {
-      setTemplates([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-
+    if (!user?.id) { setTemplates([]); setLoading(false); return; }
     try {
-      // Always try local first
-      const localTemplates = await getTemplatesOffline(user.id);
-      
-      if (localTemplates.length > 0) {
-        setTemplates(localTemplates);
-      }
-
-      // If online, sync with cloud (merge, don't replace)
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloudTemplates = await fetchFromCloud();
-          // Merge: keep local templates that aren't in cloud (pending sync)
-          const cloudIds = new Set(cloudTemplates.map(t => t.id));
-          const pendingLocal = localTemplates.filter(t => !cloudIds.has(t.id));
-          setTemplates([...pendingLocal, ...cloudTemplates]);
-        } catch (error) {
-          console.log('Using local templates due to cloud error');
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching templates:', error);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:templates`,
+        readLocal: async () => {
+          const local = await getTemplatesOffline(user.id);
+          return await (local => local)(local);
+        },
+        publish: setTemplates,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local templates read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {

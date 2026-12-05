@@ -1,3 +1,4 @@
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -58,7 +59,7 @@ export function useContracts() {
       .select('*')
       .eq('user_id', user.id)
       .is('deleted_at', null)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).abortSignal(networkSignal());
     if (error) throw error;
     const mapped = (data || []).map(mapContract);
     await bulkSaveContracts(mapped);
@@ -66,23 +67,19 @@ export function useContracts() {
   }, [user?.id, user?.isOffline]);
 
   const fetchContracts = useCallback(async () => {
-    if (!user) { setContracts([]); setLoading(false); return; }
-    setLoading(true);
+    if (!user?.id) { setContracts([]); setLoading(false); return; }
     try {
-      const local = await getContractsOffline(user.id);
-      if (local.length > 0) setContracts(local.map(mapContract));
-
-      if (isOnline && !user.isOffline) {
-        try {
-          const cloud = await fetchFromCloud();
-          setContracts(cloud);
-        } catch { console.log('Using local contracts'); }
-      }
-    } catch (err) {
-      console.error('Error fetching contracts:', err);
-    } finally {
-      setLoading(false);
-    }
+      await loadLocalFirst({
+        key: `${user.id}:contracts`,
+        readLocal: async () => {
+          const local = await getContractsOffline(user.id);
+          return await (local => local.map(mapContract))(local);
+        },
+        publish: setContracts,
+        ready: () => setLoading(false),
+        refresh: isOnline && !user.isOffline ? fetchFromCloud : undefined,
+      });
+    } catch (error) { console.error('Local contracts read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => { fetchContracts(); }, [fetchContracts]);
@@ -164,7 +161,7 @@ export function useContracts() {
         .from('contract_signatories')
         .select('*')
         .eq('contract_id', contractId)
-        .order('created_at', { ascending: true });
+        .order('created_at', { ascending: true }).abortSignal(networkSignal());
       if (error) throw error;
       return (data || []).map(mapSignatory);
     } catch (err) {

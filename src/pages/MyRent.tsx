@@ -12,9 +12,11 @@ import { APP_STATUS } from '@/lib/listings';
 import { ListingsBrowser } from '@/components/listings/ListingsBrowser';
 import { KeyRound } from 'lucide-react';
 import { TenantManagedRentals } from '@/components/rentals/TenantManagedRentals';
+import { getMetadata, setMetadata } from '@/lib/offlineDatabase';
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 
 export default function MyRent() {
-  const { user } = useOfflineAuth();
+  const { user, isOnline } = useOfflineAuth();
   const [leases, setLeases] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [apps, setApps] = useState<any[]>([]);
@@ -23,16 +25,28 @@ export default function MyRent() {
 
   const load = async () => {
     if (!user?.id) return;
-    const [{ data }, { data: a }] = await Promise.all([
-      supabase.from('leases').select('*').eq('tenant_user_id', user.id).neq('user_id', user.id),
-      supabase.from('rental_applications').select('*').eq('applicant_id', user.id).order('created_at', { ascending: false }),
-    ]);
-    const ids = (data || []).map((l) => l.id);
-    const { data: pays } = ids.length ? await supabase.from('rent_payments').select('*').in('lease_id', ids) : { data: [] };
-    const { data: listings } = await supabase.rpc('get_public_listings' as any);
-    const names: Record<string, string> = {};
-    ((listings as any) || []).forEach((p: any) => { names[p.id] = p.name; });
-    setLeases(data || []); setPayments(pays || []); setApps(a || []); setProps(names); setLoading(false);
+    const key = `tenant-portal:${user.id}`;
+    await loadLocalFirst({ key,
+      readLocal: async () => (await getMetadata(key)) || { leases: [], payments: [], apps: [], props: {} },
+      publish: cached => { setLeases(cached.leases); setPayments(cached.payments); setApps(cached.apps); setProps(cached.props); },
+      ready: () => setLoading(false),
+      refresh: isOnline && !user.isOffline ? async () => {
+        const [leaseResult, appResult] = await Promise.all([
+          supabase.from('leases').select('*').eq('tenant_user_id', user.id).neq('user_id', user.id).abortSignal(networkSignal()),
+          supabase.from('rental_applications').select('*').eq('applicant_id', user.id).order('created_at', { ascending: false }).abortSignal(networkSignal()),
+        ]);
+        if (leaseResult.error || appResult.error) throw leaseResult.error || appResult.error;
+        const ids = (leaseResult.data || []).map(l => l.id);
+        const pays = ids.length ? await supabase.from('rent_payments').select('*').in('lease_id', ids).abortSignal(networkSignal()) : { data: [], error: null };
+        const listings = await supabase.rpc('get_public_listings').abortSignal(networkSignal());
+        if (pays.error || listings.error) throw pays.error || listings.error;
+        const names: Record<string, string> = {};
+        for (const property of Array.isArray(listings.data) ? listings.data : []) {
+          if (property && typeof property === 'object' && !Array.isArray(property) && typeof property.id === 'string' && typeof property.name === 'string') names[property.id] = property.name;
+        }
+        await setMetadata(key, { leases: leaseResult.data || [], payments: pays.data || [], apps: appResult.data || [], props: names });
+      } : undefined,
+    });
   };
   useEffect(() => { load(); }, [user?.id]);
 

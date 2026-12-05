@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { loadLocalFirst } from '@/lib/localFirst';
+import { readRentalRows, refreshRentalRows, writeRentalRow } from '@/lib/rentalLocalStore';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { useFileUpload } from '@/hooks/useFileUpload';
@@ -64,17 +66,12 @@ export default function Rentals() {
 
   const load = async () => {
     if (!user) return;
-    setLoading(true);
-    const [p, l, r, i, a] = await Promise.all([
-      supabase.from('properties').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-      supabase.from('leases').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
-      supabase.from('rent_payments').select('*').eq('user_id', user.id).order('paid_at', { ascending: false }),
-      supabase.from('property_inspections').select('*').eq('user_id', user.id).order('inspection_date', { ascending: false }),
-      supabase.from('rental_applications').select('*').eq('owner_id', user.id).order('created_at', { ascending: false }),
-    ]);
-    setApps(a.data || []);
-    setProperties(p.data || []); setLeases(l.data || []); setPayments(r.data || []); setInspections(i.data || []);
-    setLoading(false);
+    await loadLocalFirst({ key: `${user.id}:landlord`,
+      readLocal: () => Promise.all(['properties', 'leases', 'rent_payments', 'property_inspections', 'rental_applications'].map(table => readRentalRows(user.id, table as Parameters<typeof readRentalRows>[1]))),
+      publish: ([p, l, r, i, a]) => { setProperties(p); setLeases(l); setPayments(r); setInspections(i); setApps(a); },
+      ready: () => setLoading(false),
+      refresh: isOnline && !user.isOffline ? () => Promise.all(['properties', 'leases', 'rent_payments', 'property_inspections', 'rental_applications'].map(table => refreshRentalRows(user.id, table as Parameters<typeof refreshRentalRows>[1]))) : undefined,
+    });
   };
   useEffect(() => { load(); }, [user?.id]);
 
@@ -103,10 +100,7 @@ export default function Rentals() {
     if (!user || !propDlg?.name) return toast.error('Nom du bien requis');
     const { features: _f, ...rest } = propDlg;
     const payload = { ...rest, user_id: user.id, default_rent: Number(propDlg.default_rent || 0), bedrooms: propDlg.bedrooms ? Number(propDlg.bedrooms) : null, available_from: propDlg.available_from || null, photos: propDlg.photos || [] };
-    const { error } = propDlg.id
-      ? await supabase.from('properties').update(payload).eq('id', propDlg.id)
-      : await supabase.from('properties').insert(payload as any);
-    if (error) return toast.error(error.message);
+    await writeRentalRow(user.id, 'properties', payload);
     toast.success('Bien enregistré'); setPropDlg(null); load();
   };
 
@@ -128,10 +122,7 @@ export default function Rentals() {
       deposit_amount: schedule.total, end_date: rest.end_date || null,
       tenant_email: rest.tenant_email?.trim() || null,
     };
-    const { error } = id
-      ? await supabase.from('leases').update(payload).eq('id', id)
-      : await supabase.from('leases').insert(payload as any);
-    if (error) return toast.error(error.message);
+    await writeRentalRow(user.id, 'leases', { ...payload, ...(id ? { id } : {}) });
     toast.success('Bail enregistré'); setLeaseDlg(null); load();
   };
 
@@ -140,25 +131,23 @@ export default function Rentals() {
     const lease = leaseById(payDlg.lease_id);
     if (!lease) return;
     const number = `QL-${Date.now().toString().slice(-8)}`;
-    const { error } = await supabase.from('rent_payments').insert({
+    await writeRentalRow(user.id, 'rent_payments', {
       user_id: user.id, lease_id: lease.id, period: payDlg.period, amount: Number(payDlg.amount),
       currency: lease.currency, paid_at: payDlg.paid_at, method: payDlg.method, receipt_number: number, notes: payDlg.notes || null,
     });
-    if (error) return toast.error(error.message);
     toast.success('Paiement enregistré, quittance prête'); setPayDlg(null); load();
   };
 
   const saveInspection = async () => {
     if (!user || !inspDlg?.lease_id) return toast.error('Choisissez un bail');
-    const { error } = await supabase.from('property_inspections').insert({ ...(inspDlg as any), user_id: user.id });
-    if (error) return toast.error(error.message);
+    await writeRentalRow(user.id, 'property_inspections', { ...(inspDlg as any), user_id: user.id });
     toast.success('État des lieux enregistré'); setInspDlg(null); load();
   };
 
   const remove = async (table: 'properties' | 'leases' | 'rent_payments' | 'property_inspections', id: string) => {
     if (!confirm('Supprimer définitivement ?')) return;
-    const { error } = await supabase.from(table).delete().eq('id', id);
-    if (error) return toast.error(error.message);
+    if (!user) return;
+    await writeRentalRow(user.id, table, { id }, true);
     load();
   };
 
@@ -192,8 +181,8 @@ export default function Rentals() {
 
   const renewLease = async (l: Row) => {
     const end = renewEndDate(l.end_date);
-    const { error } = await supabase.from('leases').update({ end_date: end, status: 'active' }).eq('id', l.id);
-    if (error) return toast.error(error.message);
+    if (!user) return;
+    await writeRentalRow(user.id, 'leases', { ...l, end_date: end, status: 'active' });
     toast.success(`Bail renouvelé jusqu'au ${new Date(end).toLocaleDateString('fr-FR')}`); load();
   };
 
@@ -213,8 +202,8 @@ export default function Rentals() {
   };
 
   const setAppStatus = async (a: Row, status: string) => {
-    const { error } = await supabase.from('rental_applications').update({ status }).eq('id', a.id);
-    if (error) return toast.error(error.message);
+    if (!user) return;
+    await writeRentalRow(user.id, 'rental_applications', { ...a, status });
     toast.success(status === 'accepted' ? 'Candidature acceptée' : 'Candidature refusée'); load();
   };
   const leaseFromApp = (a: Row) => {

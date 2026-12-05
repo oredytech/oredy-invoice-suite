@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 import type { FixedCharge } from '@/lib/fixedCharges';
+import { addToSyncQueue, getSyncQueue } from '@/lib/offlineDatabase';
+import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
 
 const fromRow = (r: any): FixedCharge => ({
   id: r.id,
@@ -48,19 +50,22 @@ export function useFixedCharges() {
     if (!user) { setCharges([]); setLoading(false); return; }
     const cached = read<FixedCharge[]>(key, []);
     setCharges(cached);
-    if (!online) { setLoading(false); return; }
+    setLoading(false);
+    if (!online) return;
     try {
       const pending = read<Pending[]>(pendingKey, []);
       for (const p of pending) {
-        const { error } = p.op === 'upsert'
-          ? await supabase.from('recurring_expenses').upsert(toRow(p.charge))
-          : await supabase.from('recurring_expenses').delete().eq('id', p.id);
-        if (error) throw error;
+        await addToSyncQueue('fixed_charge', p.op === 'upsert' ? 'update' : 'delete', p.op === 'upsert' ? p.charge : { id: p.id, userId: user.id });
       }
       localStorage.removeItem(pendingKey);
-      const { data, error } = await supabase.from('recurring_expenses').select('*').eq('user_id', user.id).order('name');
+      const { data, error } = await supabase.from('recurring_expenses').select('*').eq('user_id', user.id).order('name').abortSignal(networkSignal());
       if (error) throw error;
-      store((data || []).map(fromRow));
+      const merged = new Map((data || []).map(row => { const charge = fromRow(row); return [charge.id, charge] as const; }));
+      for (const p of (await getSyncQueue()).filter(q => q.type === 'fixed_charge' && q.data.userId === user.id)) {
+        if (p.action === 'delete') merged.delete(p.data.id);
+        else merged.set(p.data.id, p.data);
+      }
+      store([...merged.values()]);
     } catch (e) {
       console.error('Error loading fixed charges:', e);
     } finally {
@@ -77,18 +82,15 @@ export function useFixedCharges() {
     const existing = input.id ? charges.find(c => c.id === input.id) : undefined;
     const charge: FixedCharge = { ...existing, ...input, id: input.id || crypto.randomUUID(), userId: user.id, createdAt: existing?.createdAt || now, updatedAt: now } as FixedCharge;
     store(existing ? charges.map(c => c.id === charge.id ? charge : c) : [...charges, charge].sort((a, b) => a.name.localeCompare(b.name)));
-    if (!online) { queue({ op: 'upsert', charge }); toast.success('Charge enregistrée (hors ligne)'); return charge; }
-    const { error } = await supabase.from('recurring_expenses').upsert(toRow(charge));
-    if (error) { console.error(error); queue({ op: 'upsert', charge }); toast.success('Charge enregistrée localement (synchronisation en attente)'); return charge; }
+    await addToSyncQueue('fixed_charge', 'update', charge);
     toast.success(existing ? 'Charge mise à jour' : 'Charge fixe ajoutée');
     return charge;
   };
 
   const deleteCharge = async (id: string) => {
     store(charges.filter(c => c.id !== id));
-    if (!online) { queue({ op: 'delete', id }); toast.success('Charge supprimée (hors ligne)'); return; }
-    const { error } = await supabase.from('recurring_expenses').delete().eq('id', id);
-    if (error) { queue({ op: 'delete', id }); toast.error('Suppression en attente de synchronisation'); return; }
+    if (!user) return;
+    await addToSyncQueue('fixed_charge', 'delete', { id, userId: user.id });
     toast.success('Charge supprimée');
   };
 
