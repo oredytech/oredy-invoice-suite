@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Atelier de modèles libre : déplacement/redimensionnement, textes, images, calques et blocs dynamiques ; PDF A4, mobile 360 px, rechargement, 209 tests, capture guide et brouillon illustré vérifiés
 - [x] Connexion faible : affichage local immédiat et écritures locales prioritaires ; 65 tests, clients et logement vérifiés sans réseau puis depuis un appareil vierge après synchronisation différée ; guide illustré et brouillon automatique
 - [x] Anglais (étape 1) : langue d’interface mémorisée, menus et guide rapide traduits
 - [ ] Anglais (suite) : tableau de bord, pages principales, choix des fonctionnalités ; capture guide et brouillon illustré

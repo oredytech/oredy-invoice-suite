@@ -4,6 +4,7 @@ import quickTourAsset from '@/assets/guide/quick-tour.png.asset.json';
 import mobileMenuIconsAsset from '@/assets/guide/mobile-menu-icons-frame.png.asset.json';
 import debtHistoryAsset from '@/assets/guide/guide-debt-history.png.asset.json';
 import localDataAsset from '@/assets/guide/local-data-client-mobile.png.asset.json';
+import freeTemplateStudioAsset from '@/assets/guide/guide-free-template-studio.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -21,6 +22,27 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-05-free-template-studio',
+    featureId: 'edition-modele',
+    title: 'Créer un modèle avec l’atelier visuel libre',
+    intro: 'L’atelier libre transforme la création de modèles en un canevas visuel : textes, images, formes, lignes, articles et informations dynamiques se placent librement sur la page. Le mode automatique reste disponible et les modèles existants ne changent pas.',
+    image: freeTemplateStudioAsset.url,
+    pins: [
+      { x: 27, y: 7.6, text: 'Activez « Atelier libre » ; le mode automatique reste accessible à côté.' },
+      { x: 12, y: 18.6, text: 'Ajoutez textes, images, formes, lignes, articles ou champs dynamiques.' },
+      { x: 46, y: 41, text: 'Glissez les blocs, utilisez la poignée pour les redimensionner et double-cliquez sur un texte pour le modifier.' },
+      { x: 87, y: 41, text: 'Réglez le contenu, les couleurs, la rotation, l’opacité et l’ordre des calques.' },
+    ],
+    steps: [
+      'Ouvrez Modèles de documents, créez un modèle ou modifiez-en un, puis choisissez « Atelier libre ».',
+      'Ajoutez un texte, une image, une forme, une ligne, le tableau des articles ou un champ dynamique depuis la barre d’outils.',
+      'Glissez le bloc pour le déplacer et tirez sa poignée inférieure droite pour le redimensionner. Double-cliquez sur un texte pour écrire directement sur la page.',
+      'Utilisez le panneau latéral pour modifier les couleurs, la taille, la rotation, l’opacité, l’alignement et les calques. Les boutons Annuler et Rétablir permettent de revenir en arrière.',
+      'Les champs dynamiques affichent automatiquement le client, la date, les articles, les totaux, l’avance, le solde ou l’identité de l’entreprise sur chaque document.',
+      'Enregistrez le modèle : sa nouvelle mise en page s’applique aux documents qui l’utilisent et au PDF. Le tableau des articles crée des pages supplémentaires lorsque c’est nécessaire.',
+    ],
+  },
   {
     releaseId: '2026-12-05-debt-addition-history',
     featureId: 'dettes',

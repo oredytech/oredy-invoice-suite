@@ -39,6 +39,8 @@ export async function generateOptimizedPDF(
 ): Promise<Blob> {
   const { quality = 'medium' } = options;
   const settings = QUALITY_SETTINGS[quality];
+  const freeDocument = (element.matches('[data-free-document]') ? element : element.querySelector('[data-free-document]')) as HTMLElement | null;
+  if (freeDocument) return generateFreeCanvasPDF(freeDocument, settings, options.paperFormat);
 
   const source =
     (element.matches('[data-invoice-page]') ? element : element.querySelector('[data-invoice-page]')) as HTMLElement | null
@@ -143,6 +145,42 @@ export async function generateOptimizedPDF(
       }
       if (i > 0) pdf.addPage([paper.width, paper.height], paper.height >= paper.width ? 'portrait' : 'landscape');
       await drawPage(pdf, page, scale, pageWidthPx, pageHeightPx, paper.width, paper.height, settings);
+      stage.removeChild(page);
+    }
+    return pdf.output('blob');
+  } finally {
+    document.body.removeChild(stage);
+  }
+}
+
+async function generateFreeCanvasPDF(
+  documentRoot: HTMLElement,
+  settings: typeof QUALITY_SETTINGS[keyof typeof QUALITY_SETTINGS],
+  fallbackFormat?: PaperFormat,
+): Promise<Blob> {
+  const pages = Array.from(documentRoot.querySelectorAll<HTMLElement>('[data-free-page]'));
+  if (!pages.length) throw new Error('Aucune page libre à exporter');
+  const formatAttr = pages[0].getAttribute('data-paper-format') as PaperFormat | null;
+  const paperFormat = (formatAttr && PAPER_FORMATS[formatAttr] ? formatAttr : null) || fallbackFormat || 'A4';
+  const paper = PAPER_FORMATS[paperFormat];
+  const widthPx = Math.round(paper.width * MM_TO_PX);
+  const heightPx = Math.round(paper.height * MM_TO_PX);
+  const stage = document.createElement('div');
+  stage.setAttribute('aria-hidden', 'true');
+  Object.assign(stage.style, { position: 'fixed', left: '-20000px', top: '0', width: `${widthPx}px`, pointerEvents: 'none', zIndex: '-1' } as CSSStyleDeclaration);
+  document.body.appendChild(stage);
+  try {
+    const pdf = new jsPDF({ orientation: paper.height >= paper.width ? 'portrait' : 'landscape', unit: 'mm', format: [paper.width, paper.height], compress: true });
+    for (let index = 0; index < pages.length; index++) {
+      const page = pages[index].cloneNode(true) as HTMLElement;
+      prepareRoot(page, widthPx);
+      fixHeight(page, heightPx);
+      stage.appendChild(page);
+      await waitForImages(page);
+      keepImageProportions(page);
+      if (index > 0) pdf.addPage([paper.width, paper.height], paper.height >= paper.width ? 'portrait' : 'landscape');
+      const canvas = await capture(page, widthPx, heightPx, settings.scale);
+      pdf.addImage(canvas.toDataURL('image/jpeg', settings.imageQuality), 'JPEG', 0, 0, paper.width, paper.height);
       stage.removeChild(page);
     }
     return pdf.output('blob');

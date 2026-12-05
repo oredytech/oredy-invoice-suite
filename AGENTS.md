@@ -30,3 +30,4 @@
 - Whole-app English uses a DOM translator (src/i18n/domTranslator.ts) over the French-keyed dictionary (src/i18n/enDictionary.ts generated from source strings), documents included; data-no-translate stays available for user-entered content.
 
 - Debt updates commit history, debt and queue in one IndexedDB transaction; cache history per user and replay stable history IDs so additions appear offline and do not duplicate after reconnection.
+- Free document layouts store normalized percentage-based blocks on document_templates; one renderer drives editing, preview and paginated PDF, automatic templates remain supported, and local canvas images upload during queue replay.

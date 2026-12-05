@@ -364,6 +364,10 @@ export interface DocumentTemplate {
   watermark?: WatermarkConfig;
   footerAlignment?: FooterAlignment;
   footerInfoPlacement?: FooterInfoPlacement;
+  /** Optional free-positioning studio; legacy templates keep automatic mode. */
+  layoutMode?: 'automatic' | 'free';
+  canvasElements?: import('@/lib/freeTemplate').FreeTemplateElement[];
+  canvasBackground?: string;
   isAdminTemplate: boolean;
   createdByAdminEmail?: string;
   createdAt: string;

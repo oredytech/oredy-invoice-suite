@@ -81,6 +81,9 @@ export const useAdminTemplates = () => {
         headerHeight: 80,
         footerHeight: 60,
         isAdminTemplate: t.is_admin_template ?? false,
+        layoutMode: (t.layout_mode || 'automatic') as 'automatic' | 'free',
+        canvasElements: t.canvas_elements || [],
+        canvasBackground: t.canvas_background || '#ffffff',
         createdByAdminEmail: ADMIN_EMAIL,
         createdAt: t.created_at,
         updatedAt: t.updated_at,
@@ -131,6 +134,9 @@ export const useAdminTemplates = () => {
           signature_size: template.signatureSize,
           logo_size: template.logoSize,
           is_default: template.isDefault,
+          layout_mode: template.layoutMode || 'automatic',
+          canvas_elements: JSON.parse(JSON.stringify(template.canvasElements || [])),
+          canvas_background: template.canvasBackground || '#ffffff',
           is_admin_template: true,
         })
         .select()
@@ -177,6 +183,9 @@ export const useAdminTemplates = () => {
           signature_size: updates.signatureSize,
           logo_size: updates.logoSize,
           is_default: updates.isDefault,
+          layout_mode: updates.layoutMode || 'automatic',
+          canvas_elements: JSON.parse(JSON.stringify(updates.canvasElements || [])),
+          canvas_background: updates.canvasBackground || '#ffffff',
         })
         .eq('id', id);
 

@@ -1,11 +1,13 @@
 import { useState, useRef } from 'react';
-import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets, Image, MoveHorizontal, Layers } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, Upload, Palette, FileText, Type, Layout, Shield, Copy, Stamp, Droplets, Image, MoveHorizontal, Layers, Move } from 'lucide-react';
 import { toast } from 'sonner';
 import { useOfflineTemplates, DEFAULT_TEMPLATE } from '@/hooks/useOfflineTemplates';
 import { useAdminTemplates } from '@/hooks/useAdminTemplates';
 import { useFileUpload } from '@/hooks/useFileUpload';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily, PAPER_FORMATS, FONT_FAMILIES, WatermarkConfig, CurveStyle, CURVE_STYLES, ElementPosition, HeaderLayout, HEADER_LAYOUTS, FooterAlignment, FOOTER_ALIGNMENTS, FooterInfoPlacement } from '@/types/invoice';
+import FreeTemplateEditor from '@/components/templates/FreeTemplateEditor';
+import { createStarterFreeElements, normalizeFreeElements, type FreeTemplateElement } from '@/lib/freeTemplate';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,6 +51,9 @@ export default function Templates() {
   const [previewTemplate, setPreviewTemplate] = useState<DocumentTemplate | null>(null);
   const [activeTab, setActiveTab] = useState<'my-templates' | 'admin-templates'>('my-templates');
   const [isCreatingAdminTemplate, setIsCreatingAdminTemplate] = useState(false);
+  const [layoutMode, setLayoutMode] = useState<'automatic' | 'free'>('automatic');
+  const [canvasElements, setCanvasElements] = useState<FreeTemplateElement[]>([]);
+  const [canvasBackground, setCanvasBackground] = useState('#ffffff');
 
   // Form state
   const [name, setName] = useState('');
@@ -133,6 +138,7 @@ export default function Templates() {
     setHeaderLayout('left'); setSignatureStampOverlap(false);
     setSignatureStampOffsetX(0); setSignatureStampOffsetY(0);
     setFooterAlignment('center'); setFooterInfoPlacement('footer');
+    setLayoutMode('automatic'); setCanvasElements([]); setCanvasBackground('#ffffff');
     setEditingTemplate(null);
   };
 
@@ -169,6 +175,9 @@ export default function Templates() {
     setSignatureStampOffsetY(template.signatureStampOffsetY || 0);
     setFooterAlignment(template.footerAlignment || 'center');
     setFooterInfoPlacement(template.footerInfoPlacement || 'footer');
+    setLayoutMode(template.layoutMode || 'automatic');
+    setCanvasElements(normalizeFreeElements(template.canvasElements));
+    setCanvasBackground(template.canvasBackground || '#ffffff');
     setEditingTemplate(template);
   };
 
@@ -202,6 +211,7 @@ export default function Templates() {
       stampUrl, stampSize, curveStyle, signaturePosition, headerLayout,
       signatureStampOverlap, signatureStampOffsetX, signatureStampOffsetY,
       footerAlignment, footerInfoPlacement,
+      layoutMode, canvasElements, canvasBackground,
       watermark: watermarkConfig,
       isAdminTemplate: isCreatingAdminTemplate,
     };
@@ -294,6 +304,7 @@ export default function Templates() {
     stampUrl, stampSize, curveStyle, signaturePosition, headerLayout,
     signatureStampOverlap, signatureStampOffsetX, signatureStampOffsetY,
     footerAlignment, footerInfoPlacement,
+    layoutMode, canvasElements, canvasBackground,
     watermark: watermarkEnabled ? { enabled: watermarkEnabled, text: watermarkText, color: watermarkColor, opacity: watermarkOpacity, fontSize: watermarkFontSize, rotation: watermarkRotation, repeat: watermarkRepeat, imageUrl: watermarkImageUrl || undefined, useImage: watermarkUseImage } : undefined,
     isAdminTemplate: false, createdAt: '', updatedAt: '',
   };
@@ -556,14 +567,61 @@ export default function Templates() {
 
       {/* Template Editor Dialog */}
       <Dialog open={showEditor} onOpenChange={setShowEditor}>
-        <DialogContent className="max-w-7xl max-h-[95vh] overflow-hidden p-0">
-          <DialogHeader className="p-4 md:p-6 pb-0">
+        <DialogContent className={layoutMode === 'free' ? 'flex h-[95vh] w-[98vw] max-w-[98vw] flex-col overflow-hidden p-0' : 'max-w-7xl max-h-[95vh] overflow-hidden p-0'}>
+          <DialogHeader className="shrink-0 p-4 md:p-6 pb-0">
             <DialogTitle className="text-lg md:text-xl">
               {editingTemplate ? 'Modifier le modèle' : 'Créer un modèle'}
             </DialogTitle>
           </DialogHeader>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 p-4 md:p-6 pt-2">
+          <div className="flex shrink-0 gap-2 px-4 pt-3 md:px-6">
+            <Button type="button" size="sm" variant={layoutMode === 'automatic' ? 'default' : 'outline'} onClick={() => setLayoutMode('automatic')}><Layout className="mr-2 h-4 w-4" />Automatique</Button>
+            <Button type="button" size="sm" variant={layoutMode === 'free' ? 'default' : 'outline'} onClick={() => {
+              if (!canvasElements.length) setCanvasElements(createStarterFreeElements({ primaryColor, secondaryColor, headerTitle, paperFormat }));
+              setLayoutMode('free');
+            }}><Move className="mr-2 h-4 w-4" />Atelier libre</Button>
+          </div>
+
+          {layoutMode === 'free' && (
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 md:p-4 xl:overflow-hidden">
+              <div className="grid shrink-0 grid-cols-2 gap-2 rounded-xl border bg-card p-3 md:grid-cols-5">
+                <div className="col-span-2 md:col-span-1"><Label className="text-xs">Nom du modèle *</Label><Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Mon modèle libre" /></div>
+                <div><Label className="text-xs">Document</Label><Select value={documentType} onValueChange={(value) => { setDocumentType(value as DocumentType); setPaperFormat(value === 'recu' ? 'A6' : 'A4'); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{Object.entries(documentTypeLabels).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent></Select></div>
+                <div><Label className="text-xs">Papier</Label><Select value={paperFormat} onValueChange={(value) => setPaperFormat(value as PaperFormat)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{availableFormats.map(([key, config]) => <SelectItem key={key} value={key}>{config.name}</SelectItem>)}</SelectContent></Select></div>
+                <div><Label className="text-xs">Fond de page</Label><Input type="color" value={canvasBackground} onChange={(event) => setCanvasBackground(event.target.value)} className="h-10 p-1" /></div>
+                <div className="flex items-end"><Button type="button" variant="outline" className="w-full" onClick={() => setPreviewTemplate(currentTemplatePreview)}><Eye className="mr-2 h-4 w-4" />Aperçu</Button></div>
+              </div>
+              <FreeTemplateEditor
+                key={editingTemplate?.id || 'new-free-template'}
+                elements={canvasElements}
+                onChange={setCanvasElements}
+                template={currentTemplatePreview}
+                companyProfile={profile}
+                invoice={{
+                  documentType,
+                  invoiceNumber: `${customNumberPrefix}${String(nextInvoiceNumber).padStart(6, '0')}`,
+                  clientName: 'Client Exemple', clientTVA: 'TVA123456', paymentStatus: 'partial', currency: 'USD',
+                  date: '2026-12-05', paymentMethod: 'Mobile Money', note: 'Merci pour votre confiance.', advanceAmount: 200,
+                  items: [
+                    { id: '1', designation: 'Service exemple', description: 'Description du service', priceHT: 1000, quantity: 1, sortOrder: 0 },
+                    { id: '2', designation: 'Produit exemple', priceHT: 500, quantity: 2, sortOrder: 1 },
+                  ],
+                }}
+                onImageUpload={async (file) => {
+                  if (file.size > 2 * 1024 * 1024) { toast.error('L’image doit faire moins de 2 Mo'); return null; }
+                  return new Promise<string | null>((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.onerror = () => { toast.error('Impossible de lire cette image'); resolve(null); };
+                    reader.readAsDataURL(file);
+                  });
+                }}
+              />
+              <div className="flex shrink-0 justify-end gap-2 border-t bg-background pt-3"><Button type="button" variant="outline" onClick={() => setShowEditor(false)}>Annuler</Button><Button type="button" className="btn-facelect" onClick={handleSave}>{editingTemplate ? 'Enregistrer la mise en page' : 'Créer le modèle'}</Button></div>
+            </div>
+          )}
+
+          <div className={layoutMode === 'free' ? 'hidden' : 'grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 p-4 md:p-6 pt-2'}>
             {/* Form */}
             <div className="max-h-[60vh] lg:max-h-[75vh] overflow-auto pr-2">
               <Tabs defaultValue="general" className="w-full">
@@ -1280,6 +1338,7 @@ export default function Templates() {
                       ],
                     }}
                     template={currentTemplatePreview}
+                    companyProfile={profile}
                   />
                 </div>
               </div>
@@ -1316,6 +1375,7 @@ export default function Templates() {
                     ],
                   }}
                   template={previewTemplate}
+                  companyProfile={profile}
                 />
               </div>
             </div>

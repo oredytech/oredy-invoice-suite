@@ -614,6 +614,8 @@ export type Database = {
       document_templates: {
         Row: {
           accent_color: string | null
+          canvas_background: string
+          canvas_elements: NonNullable<Json>
           created_at: string
           custom_number_prefix: string | null
           document_type: string
@@ -626,6 +628,7 @@ export type Database = {
           id: string
           is_admin_template: boolean | null
           is_default: boolean | null
+          layout_mode: string
           logo_size: number | null
           logo_url: string | null
           name: string
@@ -649,6 +652,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           accent_color?: string | null
+          canvas_background?: string
+          canvas_elements?: NonNullable<Json>
           created_at?: string
           custom_number_prefix?: string | null
           document_type: string
@@ -661,6 +666,7 @@ export type Database = {
           id?: string
           is_admin_template?: boolean | null
           is_default?: boolean | null
+          layout_mode?: string
           logo_size?: number | null
           logo_url?: string | null
           name: string
@@ -683,6 +689,8 @@ export type Database = {
         }
         Update: {
           accent_color?: string | null
+          canvas_background?: string
+          canvas_elements?: NonNullable<Json>
           created_at?: string
           custom_number_prefix?: string | null
           document_type?: string
@@ -695,6 +703,7 @@ export type Database = {
           id?: string
           is_admin_template?: boolean | null
           is_default?: boolean | null
+          layout_mode?: string
           logo_size?: number | null
           logo_url?: string | null
           name?: string

@@ -7,6 +7,22 @@ function throwIfError(result: { error: unknown | null }) {
   if (result.error) throw result.error;
 }
 
+/** Uploads local canvas images only when the queued template is replayed online. */
+async function uploadCanvasImages(value: unknown, userId: string): Promise<unknown> {
+  if (!Array.isArray(value)) return value;
+  return Promise.all(value.map(async (element) => {
+    const src = element?.src;
+    if (element?.kind !== 'image' || element?.imageSource !== 'custom' || typeof src !== 'string' || !src.startsWith('data:image/')) return element;
+    const blob = await (await fetch(src)).blob();
+    const extension = blob.type === 'image/png' ? 'png' : blob.type === 'image/webp' ? 'webp' : 'jpg';
+    const path = `${userId}/canvas-${element.id}.${extension}`;
+    const { error } = await supabase.storage.from('user-assets').upload(path, blob, { contentType: blob.type, upsert: true });
+    if (error) throw error;
+    const { data } = supabase.storage.from('user-assets').getPublicUrl(path);
+    return { ...element, src: data.publicUrl };
+  }));
+}
+
 /** Push one item from the main offline-first IndexedDB queue without dropping it on errors. */
 export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) {
   const data = item.data;
@@ -42,12 +58,15 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
       profile: ['companyName', 'companyEmail', 'companyPhone', 'companyWebsite', 'companyAddress', 'companyCity', 'companyCountry', 'companyPostalCode', 'sector', 'primaryCurrency', 'payoutPhone', 'legalForm', 'rccm', 'idNat', 'taxNumber', 'vatNumber', 'shareCapital', 'bankDetails', 'legalMentions', 'legalFieldsConfig'],
       client: ['name', 'email', 'phone', 'address', 'city', 'country', 'postalCode', 'taxNumber', 'website', 'notes'],
       contract: ['title', 'content', 'status', 'currency', 'totalAmount', 'startDate', 'endDate', 'notes', 'templateId', 'clientId', 'subscriptionId'],
-      template: ['name', 'documentType', 'logoUrl', 'signatureUrl', 'stampUrl', 'primaryColor', 'secondaryColor', 'accentColor', 'headerBgColor', 'paperFormat', 'showCurves', 'showFooter', 'footerWebsite', 'footerPhone', 'footerEmail', 'headerTitle', 'customNumberPrefix', 'nextInvoiceNumber', 'signatureSize', 'logoSize', 'stampSize', 'isDefault', 'headerLayout', 'signatureStampOverlap', 'signatureStampOffsetX', 'signatureStampOffsetY', 'isAdminTemplate'],
+      template: ['name', 'documentType', 'logoUrl', 'signatureUrl', 'stampUrl', 'primaryColor', 'secondaryColor', 'accentColor', 'headerBgColor', 'paperFormat', 'showCurves', 'showFooter', 'footerWebsite', 'footerPhone', 'footerEmail', 'headerTitle', 'customNumberPrefix', 'nextInvoiceNumber', 'signatureSize', 'logoSize', 'stampSize', 'isDefault', 'headerLayout', 'signatureStampOverlap', 'signatureStampOffsetX', 'signatureStampOffsetY', 'isAdminTemplate', 'layoutMode', 'canvasElements', 'canvasBackground'],
     };
     const payload: Record<string, unknown> = { user_id: userId };
     if (kind !== 'profile') payload.id = data.id;
     for (const key of fields[kind]) {
       if (data[key] !== undefined) payload[key.replace(/[A-Z]/g, letter => `_${letter.toLowerCase()}`)] = data[key];
+    }
+    if (kind === 'template' && payload.canvas_elements) {
+      payload.canvas_elements = await uploadCanvasImages(payload.canvas_elements, userId);
     }
     if (kind === 'profile') {
       throwIfError(await supabase.from('profiles').update(payload).eq('user_id', userId).abortSignal(networkSignal()));

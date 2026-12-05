@@ -4,6 +4,7 @@ import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DO
 import { LEGAL_FIELD_LABELS, LegalSnapshot, buildLegalParts, isLegalFieldEnabled, normalizeLegalFields } from '@/lib/legalInfo';
 import facelecLogo from '@/assets/facelect-logo.png';
 import ceoSignature from '@/assets/ceo-signature.png';
+import FreeTemplateCanvas from '@/components/templates/FreeTemplateCanvas';
 
 const getDocumentTypeLabel = (docType: DocumentType, lang: Language = 'fr'): string => {
   return DOCUMENT_TYPE_LABELS[docType]?.[lang]?.toUpperCase() || docType.toUpperCase();
@@ -39,6 +40,9 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   const { lang: uiLang } = useUiLanguage();
   // An English interface produces English documents; other explicit document languages are kept.
   const language: Language = uiLang === 'en' && requestedLanguage === 'fr' ? 'en' : requestedLanguage;
+  if (template?.layoutMode === 'free') {
+    return <FreeTemplateCanvas template={template} invoice={invoice} companyProfile={companyProfile} language={language} />;
+  }
   const items = invoice.items || [];
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
   const t = INVOICE_TRANSLATIONS[language] || INVOICE_TRANSLATIONS.fr;
