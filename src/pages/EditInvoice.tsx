@@ -485,7 +485,7 @@ export default function EditInvoice() {
                   </div>
                 </div>
                 <div className="text-right text-sm text-muted-foreground pt-2 border-t border-border/50">
-                  Sous-total: {((item.priceHT || 0) * (item.quantity || 1)).toLocaleString()}{' '}
+                  <span>Sous-total:</span> {((item.priceHT || 0) * (item.quantity || 1)).toLocaleString()}{' '}
                   {currency}
                 </div>
               </div>

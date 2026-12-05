@@ -1,3 +1,4 @@
+import { useUiLanguage } from '@/i18n/uiLanguage';
 import { invoicePayment } from '@/lib/invoiceAdvance';
 import { Invoice, DocumentTemplate, PAPER_FORMATS, PaperFormat, DocumentType, DOCUMENT_TYPE_LABELS, CurveStyle, ElementPosition, HeaderLayout, FooterAlignment, FooterInfoPlacement, Language, INVOICE_TRANSLATIONS } from '@/types/invoice';
 import { LEGAL_FIELD_LABELS, LegalSnapshot, buildLegalParts, isLegalFieldEnabled, normalizeLegalFields } from '@/lib/legalInfo';
@@ -34,7 +35,10 @@ interface InvoicePreviewProps {
   } | null;
 }
 
-export default function InvoicePreview({ invoice, template, onDownload, companyProfile, language = 'fr' }: InvoicePreviewProps) {
+export default function InvoicePreview({ invoice, template, onDownload, companyProfile, language: requestedLanguage = 'fr' }: InvoicePreviewProps) {
+  const { lang: uiLang } = useUiLanguage();
+  // An English interface produces English documents; other explicit document languages are kept.
+  const language: Language = uiLang === 'en' && requestedLanguage === 'fr' ? 'en' : requestedLanguage;
   const items = invoice.items || [];
   const total = items.reduce((sum, item) => sum + (item.priceHT || 0) * (item.quantity || 1), 0);
   const t = INVOICE_TRANSLATIONS[language] || INVOICE_TRANSLATIONS.fr;
@@ -161,7 +165,6 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
   return (
     <div
       data-invoice-page
-      data-no-translate
       data-paper-format={paperFormat}
       className="bg-white shadow-2xl relative overflow-hidden flex flex-col"
       style={{

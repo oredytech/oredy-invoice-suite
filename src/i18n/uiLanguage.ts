@@ -19,6 +19,7 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.
 
 /** English labels keyed by the French source text, so untranslated text safely falls back to French. */
 export const EN: Record<string, string> = {
+  'Sous-total': 'Subtotal', 'N° TVA': 'VAT No.', 'Vente à crédit (enregistrer comme dette)': 'Credit sale (record as a debt)',
   'Vue d’ensemble': 'Overview', 'Tableau de bord': 'Dashboard', 'Rapports': 'Reports',
   'Documents': 'Documents', 'Créer un document': 'Create a document', 'Tous les documents': 'All documents', 'Modèles de documents': 'Document templates',
   'Clients & services': 'Clients & services', 'Clients': 'Clients', 'Abonnements': 'Subscriptions', 'Stock & produits': 'Stock & products', 'Espace fournisseur': 'Supplier space',
@@ -50,7 +51,13 @@ export const EN: Record<string, string> = {
 };
 
 export function translate(text: string, lang: UiLanguage = getUiLanguage()): string {
-  return lang === 'en' ? (EN[text] ?? EN_GENERATED[text] ?? text) : text;
+  if (lang !== 'en') return text;
+  const direct = EN[text] ?? EN_GENERATED[text];
+  if (direct) return direct;
+  // Tolerate a trailing colon and leading emoji around a known label.
+  const m = text.match(/^([^\p{L}\d]*)(.+?)(\s*:)?$/u);
+  if (m && (m[1] || m[3])) { const inner = EN[m[2]] ?? EN_GENERATED[m[2]]; if (inner) return `${m[1]}${inner}${m[3] ?? ''}`; }
+  return text;
 }
 
 export function useUiLanguage() {
