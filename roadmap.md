@@ -13,6 +13,7 @@
 - [x] Produits : photo obligatoire à la création, image de 1 Mo maximum ; ajout et affichage public vérifiés
 - [x] FACELECT Boutique : catalogue public opt-in, produits propres et fournisseurs, commande WhatsApp confirmée et vérifiée
 - [ ] Dettes : sélectionner produits/services, calculer le crédit et enregistrer les sorties de stock
+- [x] Dettes : date de création choisie à la saisie et affichée sur chaque dette
 - [ ] Fournisseurs : corriger et vérifier l’email d’invitation
 - [ ] Vérifier et terminer l’enregistrement des avances sur les factures, documents et rapports
 - [ ] Vérifier l’ajout d’un montant aux dettes « Je dois » et « On me doit », avec historique

@@ -65,6 +65,7 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
       product_service: data.productService || null, direction: data.direction || 'receivable',
       creditor_name: data.creditorName || null,
       credit_item: data.creditItem || null,
+      ...(data.createdAt ? { created_at: data.createdAt } : {}),
     }));
     return;
   }

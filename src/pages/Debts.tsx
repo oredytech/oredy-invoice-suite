@@ -94,6 +94,7 @@ export default function Debts() {
   const [totalAmount, setTotalAmount] = useState(0);
   const [currency, setCurrency] = useState('USD');
   const [dueDate, setDueDate] = useState('');
+  const [debtDate, setDebtDate] = useState(() => new Date().toLocaleDateString('en-CA'));
   const [notes, setNotes] = useState('');
   const [clientWhatsapp, setClientWhatsapp] = useState('');
   const [clientEmail, setClientEmail] = useState('');
@@ -182,6 +183,7 @@ export default function Debts() {
       remainingAmount: creditTotal,
       currency,
       dueDate,
+      createdAt: debtDate ? new Date(`${debtDate}T12:00:00`).toISOString() : undefined,
       status: 'pending',
       notes: notes || undefined,
       notificationSent: false,
@@ -198,7 +200,7 @@ export default function Debts() {
   };
 
   const resetForm = () => {
-    setClientName(''); setCreditorName(''); setTotalAmount(0); setNotes(''); setDueDate('');
+    setClientName(''); setCreditorName(''); setTotalAmount(0); setNotes(''); setDueDate(''); setDebtDate(new Date().toLocaleDateString('en-CA'));
     setClientWhatsapp(''); setClientEmail(''); setProductService('');
     setCatalogId(''); setCreditQuantity(1); setCreditPrice(0);
   };
@@ -408,7 +410,7 @@ export default function Debts() {
                     <div>
                       <CardTitle className="text-base">{debt.clientName}</CardTitle>
                       <p className="text-xs text-muted-foreground mt-1">
-                        Échéance: {new Date(debt.dueDate).toLocaleDateString('fr-FR')}
+                        Créée le {new Date(debt.createdAt).toLocaleDateString('fr-FR')} · Échéance: {new Date(debt.dueDate).toLocaleDateString('fr-FR')}
                       </p>
                       {debt.productService && (
                         <p className="text-xs text-primary mt-0.5">📦 {debt.productService}</p>
@@ -593,9 +595,15 @@ export default function Debts() {
                 </Select>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label>Date d'échéance *</Label>
-              <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label>Date de création</Label>
+                <Input type="date" value={debtDate} max={new Date().toLocaleDateString('en-CA')} onChange={e => setDebtDate(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Date d'échéance *</Label>
+                <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} />
+              </div>
             </div>
             
             {/* Contact info (optional) */}

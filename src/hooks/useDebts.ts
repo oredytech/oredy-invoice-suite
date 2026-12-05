@@ -141,14 +141,14 @@ export function useDebts() {
 
   useEffect(() => { fetchDebts(); }, [fetchDebts]);
 
-  const createDebt = async (data: Omit<Debt, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
+  const createDebt = async (data: Omit<Debt, 'id' | 'userId' | 'createdAt' | 'updatedAt'> & { createdAt?: string }) => {
     if (!user?.id) return null;
 
     const newDebt: Debt = {
       ...data,
       id: crypto.randomUUID(),
       userId: user.id,
-      createdAt: new Date().toISOString(),
+      createdAt: data.createdAt || new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
 
