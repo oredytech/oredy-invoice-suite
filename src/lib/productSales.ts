@@ -6,7 +6,7 @@ export function productSales(invoices: Invoice[], value: (amount: number, curren
     const paidRatio = invoice.total > 0 ? collectedAmount(invoice) / invoice.total : 0;
     return invoice.items.filter(line => line.productId).map(line => ({
       invoiceId: invoice.id, number: invoice.invoiceNumber, client: invoice.clientName,
-      date: invoice.date, productId: line.productId, name: line.designation, quantity: line.quantity,
+      date: invoice.date, productId: line.productId, mode: (line.saleMode === 'wholesale' ? 'wholesale' : 'retail') as 'retail' | 'wholesale', name: line.designation, quantity: line.quantity,
       currency: invoice.currency, status: invoice.paymentStatus,
       revenue: round(line.priceHT * line.quantity),
       collected: round(line.priceHT * line.quantity * paidRatio),
@@ -29,4 +29,16 @@ export function validateSaleQuantities(lines: { productId?: string; quantity: nu
     if (!product || quantity > product.quantityInStock) return `Stock insuffisant : ${product?.name || 'produit indisponible'}.`;
   }
   return null;
+}
+
+/** Per product and price tier: the same product sold wholesale and retail stays in two separate rows. */
+export function salesByProductMode<T extends { productId?: string; name: string; mode: 'retail' | 'wholesale'; quantity: number; normalizedRevenue: number; normalizedCollected: number }>(sales: T[]) {
+  const map = new Map<string, { productId?: string; name: string; mode: 'retail' | 'wholesale'; quantity: number; revenue: number; collected: number }>();
+  for (const s of sales) {
+    const key = `${s.productId}|${s.mode}`;
+    const row = map.get(key) || { productId: s.productId, name: s.name, mode: s.mode, quantity: 0, revenue: 0, collected: 0 };
+    row.quantity += s.quantity; row.revenue = round(row.revenue + s.normalizedRevenue); row.collected = round(row.collected + s.normalizedCollected);
+    map.set(key, row);
+  }
+  return [...map.values()].sort((a, b) => b.revenue - a.revenue);
 }

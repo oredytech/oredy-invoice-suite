@@ -100,7 +100,7 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
     throwIfError(await supabase.from('invoice_items').delete().eq('invoice_id', data.id).abortSignal(networkSignal()));
     if (data.items?.length) {
       throwIfError(await supabase.from('invoice_items').insert(data.items.map((line: any, index: number) => ({
-        invoice_id: data.id, product_id: line.productId || null, unit_cost: line.unitCost ?? null, designation: line.designation, description: line.description || null,
+        invoice_id: data.id, product_id: line.productId || null, unit_cost: line.unitCost ?? null, sale_mode: line.productId ? (line.saleMode || 'retail') : null, designation: line.designation, description: line.description || null,
         price_ht: line.priceHT, quantity: line.quantity || 1, sort_order: index,
       }))).abortSignal(networkSignal()));
     }
@@ -153,7 +153,7 @@ export async function syncOfflineQueueItem(item: SyncQueueItem, userId: string) 
         sku: data.sku || null, price: data.price, currency: data.currency,
         quantity_in_stock: data.quantityInStock, min_stock_alert: data.minStockAlert,
         category: data.category || null, unit: data.unit, is_active: data.isActive,
-        cost_price: data.costPrice ?? null, supplier: data.supplier || null,
+        cost_price: data.costPrice ?? null, wholesale_price: data.wholesalePrice ?? null, supplier: data.supplier || null,
         image_url: imageUrl, is_listed: data.isListed ?? false, order_phone: data.orderPhone || null,
       }).abortSignal(networkSignal()));
     }

@@ -3,7 +3,12 @@ import type { Currency, Invoice, InvoiceItem } from '@/types/invoice';
 import { validateSaleQuantities } from './productSales';
 
 export const RECEIPT_WIDTH_MM = 58;
-export type StockSaleLine = { productId: string; quantity: number; unitPrice: number };
+export type SaleMode = 'retail' | 'wholesale';
+export type StockSaleLine = { productId: string; quantity: number; unitPrice: number; mode?: SaleMode };
+/** Catalogue unit price for a tier; wholesale falls back to retail when no wholesale price is set. */
+export function tierPrice(product: { price: number; wholesalePrice?: number | null }, mode: SaleMode = 'retail') {
+  return mode === 'wholesale' && product.wholesalePrice != null ? product.wholesalePrice : product.price;
+}
 const round = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export function buildStockSale(
@@ -20,7 +25,7 @@ export function buildStockSale(
     const unitCost = product.costPrice == null ? null : round(convert(product.costPrice, product.currency as Currency, currency));
     if (unitCost != null && !Number.isFinite(unitCost)) throw new Error('Conversion du prix d’achat indisponible.');
     return { id: crypto.randomUUID(), productId: product.id, designation: product.name,
-      description: product.description || '', quantity: line.quantity, priceHT: round(line.unitPrice), unitCost, sortOrder };
+      description: product.description || '', quantity: line.quantity, priceHT: round(line.unitPrice), unitCost, saleMode: (line.mode || 'retail') as SaleMode, sortOrder };
   });
   const total = round(items.reduce((sum, item) => sum + round(item.quantity * item.priceHT), 0));
   if (!Number.isFinite(total)) throw new Error('Montant de vente invalide.');

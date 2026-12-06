@@ -1030,6 +1030,7 @@ export type Database = {
           price_ht: number
           product_id: string | null
           quantity: number | null
+          sale_mode: string | null
           sort_order: number | null
           unit_cost: number | null
         }
@@ -1043,6 +1044,7 @@ export type Database = {
           price_ht?: number
           product_id?: string | null
           quantity?: number | null
+          sale_mode?: string | null
           sort_order?: number | null
           unit_cost?: number | null
         }
@@ -1055,6 +1057,7 @@ export type Database = {
           price_ht?: number
           product_id?: string | null
           quantity?: number | null
+          sale_mode?: string | null
           sort_order?: number | null
           unit_cost?: number | null
         }
@@ -1700,6 +1703,7 @@ export type Database = {
           unit: string | null
           updated_at: string
           user_id: string
+          wholesale_price: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1723,6 +1727,7 @@ export type Database = {
           unit?: string | null
           updated_at?: string
           user_id: string
+          wholesale_price?: number | null
         }
         Update: {
           category?: string | null
@@ -1745,6 +1750,7 @@ export type Database = {
           unit?: string | null
           updated_at?: string
           user_id?: string
+          wholesale_price?: number | null
         }
         Relationships: []
       }

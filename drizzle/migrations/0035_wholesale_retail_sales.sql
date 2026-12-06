@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS wholesale_price numeric CHECK (wholesale_price IS NULL OR wholesale_price >= 0);
+ALTER TABLE public.invoice_items ADD COLUMN IF NOT EXISTS sale_mode text CHECK (sale_mode IS NULL OR sale_mode IN ('retail','wholesale'));

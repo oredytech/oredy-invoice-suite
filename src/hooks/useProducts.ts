@@ -26,6 +26,7 @@ export interface Product {
   category?: string;
   unit: string;
   costPrice?: number | null;
+  wholesalePrice?: number | null;
   supplier?: string | null;
   imageUrl?: string | null;
   isListed?: boolean;
@@ -49,6 +50,7 @@ function mapFromDB(p: any): Product {
     category: p.category,
     unit: p.unit || 'pièce',
     costPrice: (p.cost_price ?? p.costPrice) === null || (p.cost_price ?? p.costPrice) === undefined ? null : Number(p.cost_price ?? p.costPrice),
+    wholesalePrice: (p.wholesale_price ?? p.wholesalePrice) == null ? null : Number(p.wholesale_price ?? p.wholesalePrice),
     supplier: p.supplier ?? null,
     imageUrl: p.image_url ?? p.imageUrl ?? null,
     isListed: p.is_listed ?? p.isListed ?? false,

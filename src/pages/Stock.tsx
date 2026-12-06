@@ -93,6 +93,7 @@ export default function Stock() {
   const [sku, setSku] = useState('');
   const [price, setPrice] = useState(0);
   const [costPrice, setCostPrice] = useState<number | ''>('');
+  const [wholesalePrice, setWholesalePrice] = useState<number | ''>('');
   const [supplier, setSupplier] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [quantityInStock, setQuantityInStock] = useState(0);
@@ -124,7 +125,7 @@ export default function Stock() {
 
   const resetForm = () => {
     setImageUrl(null); setIsListed(false); setOrderPhone('');
-    setName(''); setDescription(''); setSku(''); setPrice(0); setCostPrice(''); setSupplier('');
+    setName(''); setDescription(''); setSku(''); setPrice(0); setCostPrice(''); setWholesalePrice(''); setSupplier('');
     setCurrency(primaryCurrency || 'USD'); setQuantityInStock(0); setMinStockAlert(5);
     setCategory(''); setUnit('pièce'); setEditingProduct(null);
   };
@@ -138,6 +139,7 @@ export default function Stock() {
       setSku(product.sku || '');
       setPrice(product.price);
       setCostPrice(product.costPrice ?? '');
+      setWholesalePrice(product.wholesalePrice ?? '');
       setSupplier(product.supplier || '');
       setCurrency(product.currency);
       setQuantityInStock(product.quantityInStock);
@@ -155,13 +157,13 @@ export default function Stock() {
     if (!name.trim()) { toast.error('Entrez le nom du produit'); return; }
     if (!editingProduct && !imageUrl) { toast.error('Ajoutez une photo du produit.'); return; }
     if (isListed && (!imageUrl || !/^\+?\d{8,15}$/.test(orderPhone))) { toast.error('Pour publier, ajoutez une photo et un numéro WhatsApp avec indicatif pays.'); return; }
-    if (price < 0 || (costPrice !== '' && costPrice < 0)) { toast.error('Les prix ne peuvent pas être négatifs'); return; }
+    if (price < 0 || (costPrice !== '' && costPrice < 0) || (wholesalePrice !== '' && wholesalePrice < 0)) { toast.error('Les prix ne peuvent pas être négatifs'); return; }
 
     const data = {
       imageUrl, isListed, orderPhone: orderPhone || null,
       name: name.trim(), description, sku, price, currency, quantityInStock,
       minStockAlert, category: category.trim(), unit, isActive: true,
-      costPrice: costPrice === '' ? null : Number(costPrice), supplier: supplier.trim() || null,
+      costPrice: costPrice === '' ? null : Number(costPrice), wholesalePrice: wholesalePrice === '' ? null : Number(wholesalePrice), supplier: supplier.trim() || null,
     };
 
     setSavingProduct(true);
@@ -638,10 +640,14 @@ export default function Stock() {
               <Label htmlFor="p-desc">Description</Label>
               <Textarea id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="p-price">Prix de vente</Label>
+                <Label htmlFor="p-price">Prix au détail</Label>
                 <Input id="p-price" type="number" min="0" step="any" value={price || ''} onChange={(e) => setPrice(Number(e.target.value))} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="p-wholesale">Prix en gros</Label>
+                <Input id="p-wholesale" type="number" min="0" step="any" value={wholesalePrice} onChange={(e) => setWholesalePrice(e.target.value === '' ? '' : Number(e.target.value))} placeholder="Facultatif" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="p-cost">Prix d'achat</Label>

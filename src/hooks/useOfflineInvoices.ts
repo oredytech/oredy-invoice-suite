@@ -68,6 +68,7 @@ export const useOfflineInvoices = () => {
               id: item.id,
               productId: item.product_id || undefined,
               unitCost: item.unit_cost == null ? null : Number(item.unit_cost),
+              saleMode: (item as any).sale_mode === 'wholesale' ? 'wholesale' : (item as any).sale_mode === 'retail' ? 'retail' : undefined,
               designation: item.designation,
               description: item.description,
               priceHT: Number(item.price_ht),

@@ -70,6 +70,8 @@ export const FONT_FAMILIES: { value: FontFamily; label: string }[] = [
 export interface InvoiceItem {
   productId?: string;
   unitCost?: number | null;
+  /** Stock sale price tier; absent for non-stock lines and older sales (treated as retail). */
+  saleMode?: 'retail' | 'wholesale';
   id: string;
   designation: string;
   description?: string;
