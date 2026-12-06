@@ -28,9 +28,9 @@ export default function TransfersReport({ from, to }: { from?: Date; to?: Date }
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
         {[['Transferts', rows.length], ['Envoyés', count('completed')], ['Échoués', count('failed')], ['Remboursés', count('refunded')]].map(([k, v]) => (
-          <Card key={k as string} className="rounded-xl"><CardContent className="p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="text-2xl font-bold">{v}</p></CardContent></Card>
+          <Card key={k as string} className="min-w-0 rounded-xl"><CardContent className="p-3 sm:p-4"><p className="text-xs text-muted-foreground">{k}</p><p className="text-xl font-bold sm:text-2xl">{v}</p></CardContent></Card>
         ))}
       </div>
       <Card className="rounded-xl">
@@ -47,12 +47,12 @@ export default function TransfersReport({ from, to }: { from?: Date; to?: Date }
           {rows.map((t) => {
             const c = countryOfPhone(t.recipient_phone);
             return (
-              <div key={t.id} className="flex items-center justify-between gap-2 rounded-xl border p-3 text-sm">
+              <div key={t.id} className="flex min-w-0 flex-col gap-2 rounded-xl border p-3 text-sm min-[430px]:flex-row min-[430px]:items-center min-[430px]:justify-between">
                 <div className="min-w-0">
-                  <div className="font-medium truncate">{c?.flag} {t.recipient_name || `+${t.recipient_phone}`}</div>
-                  <div className="text-xs text-muted-foreground">{new Date(t.created_at).toLocaleString('fr-FR')} · {c?.name || '—'} · {label[t.status] || 'En attente'}</div>
+                  <div className="break-words font-medium">{c?.flag} {t.recipient_name || `+${t.recipient_phone}`}</div>
+                  <div className="break-words text-xs leading-relaxed text-muted-foreground">{new Date(t.created_at).toLocaleString('fr-FR')} · {c?.name || '—'} · {label[t.status] || 'En attente'}</div>
                 </div>
-                <div className="text-right whitespace-nowrap">
+                <div className="min-w-0 break-words text-left [overflow-wrap:anywhere] min-[430px]:text-right">
                   <div className="font-bold">{fmt(Number(t.amount), t.currency)}</div>
                   {t.payout_currency && t.payout_currency !== t.currency && t.payout_amount != null && <div className="text-xs text-muted-foreground">→ {fmt(Number(t.payout_amount), t.payout_currency)}</div>}
                 </div>

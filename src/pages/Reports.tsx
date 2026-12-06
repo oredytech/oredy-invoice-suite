@@ -18,6 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import TransfersReport from '@/components/reports/TransfersReport';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 type Period = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
@@ -54,6 +55,7 @@ function getStartDate(period: Period): Date {
 }
 
 export default function Reports() {
+  const isMobile = useIsMobile();
   const [period, setPeriod] = useState<Period>('month');
   const { invoices } = useOfflineInvoices();
   const { debts } = useDebts();
@@ -230,15 +232,15 @@ export default function Reports() {
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div className="min-w-0 space-y-4 animate-fade-in sm:space-y-6">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between md:gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-foreground">Rapports</h1>
           <p className="text-muted-foreground mt-1 text-sm">Inventaire et rapport périodique de votre activité</p>
         </div>
-        <div className="flex gap-3">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
           <Select value={displayCurrency} onValueChange={(v) => setDisplayCurrency(v as ExtendedCurrency)}>
-            <SelectTrigger className="w-[140px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="w-full min-w-0 sm:w-[140px]" aria-label="Devise d’affichage"><SelectValue /></SelectTrigger>
             <SelectContent>
               {(Object.keys(CURRENCY_CONFIG) as ExtendedCurrency[]).map(c => (
                 <SelectItem key={c} value={c}>Affichage : {c}</SelectItem>
@@ -246,8 +248,8 @@ export default function Reports() {
             </SelectContent>
           </Select>
           <Select value={period} onValueChange={(v) => setPeriod(v as Period)}>
-            <SelectTrigger className="w-[180px]">
-              <Calendar className="w-4 h-4 mr-2" />
+            <SelectTrigger className="w-full min-w-0 sm:w-[180px]" aria-label="Période du rapport">
+              <Calendar className="mr-2 h-4 w-4 shrink-0" />
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -256,73 +258,73 @@ export default function Reports() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" onClick={handleExport} className="gap-2">
-            <Download className="w-4 h-4" /> JSON
+          <Button variant="outline" onClick={handleExport} className="w-full gap-2 sm:w-auto">
+            <Download className="h-4 w-4 shrink-0" /> JSON
           </Button>
-          <Button onClick={handleExportPDF} className="gap-2">
-            <FileDown className="w-4 h-4" /> PDF
+          <Button onClick={handleExportPDF} className="w-full gap-2 sm:w-auto">
+            <FileDown className="h-4 w-4 shrink-0" /> PDF
           </Button>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Card className="border-0 shadow-md bg-gradient-to-br from-primary/10 to-primary/5">
-          <CardContent className="p-4">
+          <CardContent className="min-w-0 p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
               <TrendingUp className="w-4 h-4 text-primary" />
               <span className="text-xs text-muted-foreground">Entrées (payé)</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalRevenue)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-foreground [overflow-wrap:anywhere] min-[390px]:text-xl sm:text-2xl">{formatDisplay(totalRevenue)}</p>
             <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-amber-500/10 to-amber-500/5">
-          <CardContent className="p-4">
+          <CardContent className="min-w-0 p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
               <AlertCircle className="w-4 h-4 text-amber-600" />
               <span className="text-xs text-muted-foreground">Impayés</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalUnpaid)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-foreground [overflow-wrap:anywhere] min-[390px]:text-xl sm:text-2xl">{formatDisplay(totalUnpaid)}</p>
             <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-destructive/10 to-destructive/5">
-          <CardContent className="p-4">
+          <CardContent className="min-w-0 p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
               <TrendingDown className="w-4 h-4 text-destructive" />
               <span className="text-xs text-muted-foreground">Dettes restantes</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalDebtRemaining)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-foreground [overflow-wrap:anywhere] min-[390px]:text-xl sm:text-2xl">{formatDisplay(totalDebtRemaining)}</p>
             <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
         <Card className="border-0 shadow-md bg-gradient-to-br from-secondary/10 to-secondary/5">
-          <CardContent className="p-4">
+          <CardContent className="min-w-0 p-3 sm:p-4">
             <div className="flex items-center gap-2 mb-2">
               <Package className="w-4 h-4 text-secondary" />
               <span className="text-xs text-muted-foreground">Valeur du stock</span>
             </div>
-            <p className="text-2xl font-bold text-foreground">{formatDisplay(totalStockValue)}</p>
+            <p className="break-words text-lg font-bold leading-tight text-foreground [overflow-wrap:anywhere] min-[390px]:text-xl sm:text-2xl">{formatDisplay(totalStockValue)}</p>
             <p className="text-xs text-muted-foreground">Affichage : {displayCurrency}</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Profit + Rates panel */}
-      <Card className="border-0 shadow-md bg-gradient-to-r from-primary/5 to-secondary/5">
-        <CardContent className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+      <Card className="min-w-0 border-0 shadow-md bg-gradient-to-r from-primary/5 to-secondary/5">
+        <CardContent className="grid min-w-0 grid-cols-1 items-center gap-4 p-4 md:grid-cols-3">
           <div>
             <p className="text-xs text-muted-foreground">Dépenses ({PERIOD_LABELS[period]})</p>
-            <p className="text-xl font-bold text-destructive">{formatDisplay(totalExpenses)}</p>
+            <p className="break-words text-xl font-bold text-destructive [overflow-wrap:anywhere]">{formatDisplay(totalExpenses)}</p>
           </div>
           <div>
             <p className="text-xs text-muted-foreground">Bénéfice net (Revenus − Dépenses)</p>
-            <p className={`text-2xl font-bold ${netProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
+            <p className={`break-words text-xl font-bold [overflow-wrap:anywhere] sm:text-2xl ${netProfit >= 0 ? 'text-green-600' : 'text-destructive'}`}>
               {formatDisplay(netProfit)}
             </p>
           </div>
-          <div className="text-xs text-muted-foreground space-y-0.5">
+          <div className="min-w-0 space-y-1 break-words border-t pt-3 text-xs text-muted-foreground md:border-l md:border-t-0 md:pl-4 md:pt-0">
             <p className="font-semibold text-foreground">Taux de change (base USD)</p>
             <p>1 USD = {rates.EUR?.toFixed(2)} EUR · {rates.CDF?.toFixed(0)} CDF</p>
             <p>1 USD = {rates.GBP?.toFixed(2)} GBP · {rates.XAF?.toFixed(0)} XAF</p>
@@ -338,18 +340,20 @@ export default function Reports() {
       </Card>
 
       {/* Tabs for different reports */}
-      <Tabs defaultValue="sales" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-5 max-w-2xl">
-          <TabsTrigger value="sales">Ventes</TabsTrigger>
-          <TabsTrigger value="debts">Dettes</TabsTrigger>
-          <TabsTrigger value="stock">Stock</TabsTrigger>
-          <TabsTrigger value="subscriptions">Abonnements</TabsTrigger>
-          <TabsTrigger value="transfers">Transferts</TabsTrigger>
-        </TabsList>
+      <Tabs defaultValue="sales" className="min-w-0 space-y-4">
+        <div className="-mx-1 overflow-x-auto px-1 pb-1 md:mx-0 md:overflow-visible md:px-0" aria-label="Catégories de rapports">
+          <TabsList className="flex h-auto w-max min-w-full justify-start gap-1 p-1 md:grid md:w-full md:max-w-2xl md:grid-cols-5">
+            <TabsTrigger value="sales" className="min-h-10 flex-none px-4 md:min-w-0 md:px-3">Ventes</TabsTrigger>
+            <TabsTrigger value="debts" className="min-h-10 flex-none px-4 md:min-w-0 md:px-3">Dettes</TabsTrigger>
+            <TabsTrigger value="stock" className="min-h-10 flex-none px-4 md:min-w-0 md:px-3">Stock</TabsTrigger>
+            <TabsTrigger value="subscriptions" className="min-h-10 flex-none px-4 md:min-w-0 md:px-3">Abonnements</TabsTrigger>
+            <TabsTrigger value="transfers" className="min-h-10 flex-none px-4 md:min-w-0 md:px-3">Transferts</TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* Sales Tab */}
         <TabsContent value="sales">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
             <Card className="border-0 shadow-lg">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -361,11 +365,11 @@ export default function Reports() {
                 {docTypeData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={250}>
                     <PieChart>
-                      <Pie data={docTypeData} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={4} dataKey="value"
-                        label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
+                      <Pie data={docTypeData} cx="50%" cy="45%" innerRadius={isMobile ? 38 : 50} outerRadius={isMobile ? 68 : 90} paddingAngle={4} dataKey="value">
                         {docTypeData.map((_, i) => (<Cell key={i} fill={COLORS[i % COLORS.length]} />))}
                       </Pie>
                       <Tooltip />
+                      <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
@@ -384,9 +388,9 @@ export default function Reports() {
               <CardContent>
                 {paymentData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={250}>
-                    <BarChart data={paymentData}>
-                      <XAxis dataKey="name" />
-                      <YAxis />
+                    <BarChart data={paymentData} margin={{ top: 8, right: 4, left: -20, bottom: 0 }}>
+                      <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} width={32} />
                       <Tooltip />
                       <Bar dataKey="value" name="Documents" radius={[8, 8, 0, 0]}>
                         {paymentData.map((entry, i) => (<Cell key={i} fill={entry.color} />))}
@@ -405,22 +409,22 @@ export default function Reports() {
                 <CardTitle className="text-lg">Résumé des ventes — {PERIOD_LABELS[period]}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:gap-4 md:grid-cols-4">
                   <div className="p-4 rounded-xl bg-muted/30">
                     <p className="text-sm text-muted-foreground">Documents créés</p>
-                    <p className="text-2xl font-bold">{periodInvoices.length}</p>
+                    <p className="break-words text-xl font-bold [overflow-wrap:anywhere] sm:text-2xl">{periodInvoices.length}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-muted/30">
                     <p className="text-sm text-muted-foreground">Total facturé</p>
-                    <p className="text-2xl font-bold">{formatDisplay(totalInvoiced)}</p>
+                    <p className="break-words text-xl font-bold [overflow-wrap:anywhere] sm:text-2xl">{formatDisplay(totalInvoiced)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground">Payé</p>
-                    <p className="text-2xl font-bold text-primary">{formatDisplay(totalRevenue)}</p>
+                    <p className="break-words text-xl font-bold text-primary [overflow-wrap:anywhere] sm:text-2xl">{formatDisplay(totalRevenue)}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-amber-500/10">
                     <p className="text-sm text-muted-foreground">Impayé</p>
-                    <p className="text-2xl font-bold text-amber-600">{formatDisplay(totalUnpaid)}</p>
+                    <p className="break-words text-xl font-bold text-amber-600 [overflow-wrap:anywhere] sm:text-2xl">{formatDisplay(totalUnpaid)}</p>
                   </div>
                 </div>
               </CardContent>
@@ -430,7 +434,7 @@ export default function Reports() {
 
         {/* Debts Tab */}
         <TabsContent value="debts">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
             <Card className="border-0 shadow-lg">
               <CardHeader>
                 <CardTitle className="text-lg">Statut des dettes</CardTitle>
@@ -439,11 +443,11 @@ export default function Reports() {
                 {debtStatusData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={250}>
                     <PieChart>
-                      <Pie data={debtStatusData} cx="50%" cy="50%" innerRadius={50} outerRadius={90} paddingAngle={4} dataKey="value"
-                        label={({ name, value }) => `${name}: ${value}`} labelLine={false}>
+                      <Pie data={debtStatusData} cx="50%" cy="45%" innerRadius={isMobile ? 38 : 50} outerRadius={isMobile ? 68 : 90} paddingAngle={4} dataKey="value">
                         {debtStatusData.map((entry, i) => (<Cell key={i} fill={entry.color} />))}
                       </Pie>
                       <Tooltip />
+                      <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
@@ -458,21 +462,21 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-muted/30 p-3 sm:p-4">
                     <span className="text-muted-foreground">Total dettes</span>
-                    <span className="font-bold">{formatDisplay(totalDebtAmount)}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">{formatDisplay(totalDebtAmount)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-primary/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Montant payé</span>
-                    <span className="font-bold text-primary">{formatDisplay(totalDebtPaid)}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right text-primary [overflow-wrap:anywhere]">{formatDisplay(totalDebtPaid)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-destructive/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Restant à payer</span>
-                    <span className="font-bold text-destructive">{formatDisplay(totalDebtRemaining)}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right text-destructive [overflow-wrap:anywhere]">{formatDisplay(totalDebtRemaining)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-muted/30 p-3 sm:p-4">
                     <span className="text-muted-foreground">Nombre de dettes</span>
-                    <span className="font-bold">{periodDebts.length}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">{periodDebts.length}</span>
                   </div>
                 </div>
               </CardContent>
@@ -482,7 +486,7 @@ export default function Reports() {
 
         {/* Stock Tab */}
         <TabsContent value="stock">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
             <Card className="border-0 shadow-lg">
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
@@ -492,15 +496,15 @@ export default function Reports() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-muted/30 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-muted/30 p-3 sm:p-4">
                     <span className="text-muted-foreground">Total produits</span>
-                    <span className="font-bold">{products.length}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">{products.length}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-secondary/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Valeur totale du stock</span>
-                    <span className="font-bold">{formatDisplay(totalStockValue)}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">{formatDisplay(totalStockValue)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-destructive/10 flex justify-between items-center">
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-destructive/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Produits en stock bas</span>
                     <Badge variant={lowStockProducts.length > 0 ? 'destructive' : 'secondary'}>
                       {lowStockProducts.length}
@@ -521,7 +525,7 @@ export default function Reports() {
                 <CardContent>
                   <div className="space-y-3">
                     {lowStockProducts.map(p => (
-                      <div key={p.id} className="p-3 rounded-xl bg-destructive/5 border border-destructive/20 flex justify-between items-center">
+                      <div key={p.id} className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 border border-destructive/20 bg-destructive/5 p-3">
                         <div>
                           <p className="font-medium text-sm">{p.name}</p>
                           <p className="text-xs text-muted-foreground">{p.category || 'Sans catégorie'}</p>
@@ -541,39 +545,39 @@ export default function Reports() {
 
         {/* Subscriptions Tab */}
         <TabsContent value="subscriptions">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2">
             <Card className="border-0 shadow-lg">
               <CardHeader>
                 <CardTitle className="text-lg">Résumé des abonnements</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  <div className="p-4 rounded-xl bg-primary/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-primary/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Abonnements actifs</span>
-                    <span className="font-bold">{activeSubscriptions.length}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">{activeSubscriptions.length}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-secondary/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-secondary/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Revenu récurrent mensuel</span>
-                    <span className="font-bold">{formatDisplay(subscriptionRevenue)}</span>
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">{formatDisplay(subscriptionRevenue)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-orange-500/10 flex justify-between gap-3">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-orange-500/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Achats fournisseurs / mois</span>
-                    <span className="font-bold text-right">{formatDisplay(subscriptionFinancials.providerCost)}</span>
+                    <span className="min-w-0 break-words text-left font-bold [overflow-wrap:anywhere] min-[430px]:text-right">{formatDisplay(subscriptionFinancials.providerCost)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-emerald-500/10 flex justify-between gap-3">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-emerald-500/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Bénéfice net / mois</span>
-                    <span className={`font-bold text-right ${subscriptionFinancials.profit < 0 ? 'text-destructive' : ''}`}>{formatDisplay(subscriptionFinancials.profit)}</span>
+                    <span className={`min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere] ${subscriptionFinancials.profit < 0 ? 'text-destructive' : ''}`}>{formatDisplay(subscriptionFinancials.profit)}</span>
                   </div>
-                  <div className="p-4 rounded-xl bg-amber-500/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-amber-500/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">Échéances à venir (7j)</span>
-                    <span className="font-bold">
+                    <span className="min-w-0 break-words text-left font-bold min-[430px]:text-right [overflow-wrap:anywhere]">
                       {subscriptions.filter(s => {
                         const days = Math.ceil((new Date(s.nextDueDate).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
                         return s.isActive && days >= 0 && days <= 7;
                       }).length}
                     </span>
                   </div>
-                  <div className="p-4 rounded-xl bg-destructive/10 flex justify-between">
+                  <div className="flex flex-col gap-1 rounded-xl min-[430px]:flex-row min-[430px]:items-start min-[430px]:justify-between min-[430px]:gap-3 bg-destructive/10 p-3 sm:p-4">
                     <span className="text-muted-foreground">En retard</span>
                     <Badge variant="destructive">
                       {subscriptions.filter(s => {
@@ -594,14 +598,14 @@ export default function Reports() {
                 <div className="space-y-4">
                   <div className="p-5 rounded-xl bg-primary/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des entrées</p>
-                    <p className="text-3xl font-bold text-primary">
+                    <p className="break-words text-2xl font-bold text-primary [overflow-wrap:anywhere] sm:text-3xl">
                       {formatDisplay(totalRevenue + totalDebtPaid)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Ventes payées + Dettes récupérées</p>
                   </div>
                   <div className="p-5 rounded-xl bg-destructive/10">
                     <p className="text-sm text-muted-foreground mb-1">Total des sorties / impayés</p>
-                    <p className="text-3xl font-bold text-destructive">
+                    <p className="break-words text-2xl font-bold text-destructive [overflow-wrap:anywhere] sm:text-3xl">
                       {formatDisplay(totalUnpaid + totalDebtRemaining)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">Factures impayées + Dettes restantes</p>

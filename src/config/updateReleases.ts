@@ -5,6 +5,7 @@ import mobileMenuIconsAsset from '@/assets/guide/mobile-menu-icons-frame.png.ass
 import debtHistoryAsset from '@/assets/guide/guide-debt-history.png.asset.json';
 import localDataAsset from '@/assets/guide/local-data-client-mobile.png.asset.json';
 import freeTemplateStudioAsset from '@/assets/guide/guide-free-template-studio.png.asset.json';
+import reportsMobileAsset from '@/assets/guide/guide-reports-mobile.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -22,6 +23,25 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-06-reports-mobile',
+    featureId: 'rapports-mobile',
+    title: 'Consulter les rapports sur téléphone',
+    intro: 'La page Rapports est réorganisée pour les petits écrans : la devise et la période occupent une première ligne, les exports JSON et PDF une seconde. Les cartes conservent les montants longs sans déborder, les totaux passent proprement à la ligne et les catégories se parcourent horizontalement.',
+    image: reportsMobileAsset.url,
+    pins: [
+      { x: 22, y: 19, text: 'Choisissez la devise et la période dans deux champs de même largeur.' },
+      { x: 65, y: 25, text: 'Les exports JSON et PDF restent entièrement visibles et accessibles.' },
+      { x: 45, y: 92, text: 'Faites glisser la rangée pour afficher Ventes, Dettes, Stock, Abonnements et Transferts.' },
+    ],
+    steps: [
+      'Ouvrez Rapports depuis le menu.',
+      'Choisissez la devise d’affichage et la période dans les deux champs supérieurs.',
+      'Utilisez JSON ou PDF sur la seconde ligne pour exporter le rapport.',
+      'Faites glisser la rangée des catégories vers la gauche ou la droite, puis touchez Ventes, Dettes, Stock, Abonnements ou Transferts.',
+      'Faites défiler la page pour consulter les cartes, les graphiques et les totaux ; les montants longs passent à la ligne sans agrandir la page.',
+    ],
+  },
   {
     releaseId: '2026-12-05-free-template-studio',
     featureId: 'edition-modele',
