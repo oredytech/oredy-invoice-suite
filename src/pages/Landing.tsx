@@ -82,7 +82,28 @@ export default function Landing() {
       <SiteHeader />
 
       {/* Hero */}
-      <section className="container mx-auto px-4 py-10 min-h-[calc(100svh-4rem)] flex items-center">
+      <section className="relative overflow-hidden">
+        <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+          <defs>
+            <linearGradient id="heroCurve" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="hsl(var(--primary))" />
+              <stop offset="100%" stopColor="hsl(var(--secondary))" />
+            </linearGradient>
+          </defs>
+          <g stroke="url(#heroCurve)" strokeWidth="1.5" opacity="0.28">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <path key={i} d={`M-100 ${620 + i * 38} C 300 ${420 + i * 30}, 700 ${880 - i * 20}, 1540 ${380 + i * 34}`} />
+            ))}
+          </g>
+          <g stroke="url(#heroCurve)" strokeWidth="1" opacity="0.18">
+            {[0, 1, 2, 3].map((i) => (
+              <path key={i} d={`M-100 ${120 + i * 30} C 400 ${-20 + i * 26}, 900 ${300 - i * 18}, 1540 ${60 + i * 28}`} />
+            ))}
+          </g>
+          <circle cx="1280" cy="140" r="180" fill="hsl(var(--primary) / 0.06)" />
+          <circle cx="160" cy="780" r="220" fill="hsl(var(--secondary) / 0.06)" />
+        </svg>
+      <div className="relative container mx-auto px-4 py-10 min-h-[calc(100svh-4rem)] flex items-center">
         <div className="grid w-full md:grid-cols-2 gap-10 items-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -129,6 +150,7 @@ export default function Landing() {
             />
           </motion.div>
         </div>
+      </div>
       </section>
 
       {/* How it works */}
