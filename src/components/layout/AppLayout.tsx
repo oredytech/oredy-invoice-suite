@@ -13,6 +13,7 @@ import { useSubscriptionReminders } from '@/hooks/useSubscriptionReminders';
 import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
 import { QuickTour } from './QuickTour';
+import { MobileShortcuts } from './MobileShortcuts';
 import { useUiLanguage } from '@/i18n/uiLanguage';
 import { shouldOfferQuickTour, tourStorageKey } from '@/config/quickTour';
 
@@ -28,11 +29,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const { lang, setLang, t } = useUiLanguage();
   const LANGS = { fr: ['FR', 'Français'], en: ['EN', 'English'], sw: ['SW', 'Kiswahili'] } as const;
   const nextLang = lang === 'fr' ? 'en' : lang === 'en' ? 'sw' : 'fr';
-  const langToggle = (
-    <Button variant="ghost" onClick={() => setLang(nextLang)} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent" aria-label={t('Langue')}>
-      <span className="w-4 mr-2 text-xs font-bold">{LANGS[nextLang][0]}</span>{LANGS[nextLang][1]}
-    </Button>
-  );
   const { isNavVisible, canAccess, sectorConfig } = usePermissions();
   
   useSubscriptionReminders();
@@ -107,6 +103,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
         <div className="flex items-center gap-1">
           <OfflineIndicator />
+          <div className="text-white [&_button]:text-white [&_button:hover]:bg-white/10"><NotificationBell /></div>
           <Button
             variant="ghost"
             size="icon"
@@ -118,11 +115,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </Button>
         </div>
-      </div>
-
-      {/* Mobile notifications: floating bottom-right */}
-      <div className="lg:hidden fixed bottom-4 right-4 z-40 rounded-full bg-card border shadow-lg pb-[env(safe-area-inset-bottom)]">
-        <NotificationBell />
       </div>
 
       {/* Mobile Navigation Overlay */}
@@ -243,31 +235,25 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </nav>
 
 
-        <div className="p-3 border-t border-sidebar-border">
-          <Button variant="ghost" onClick={startTour} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"><CircleHelp className="w-4 h-4 mr-2" />{t('Guide rapide')}</Button>
-              {langToggle}
-          <div className="flex items-center gap-2 mb-1">
-            <NotificationBell />
-            <OfflineIndicator />
+        <div className="border-t border-sidebar-border p-3 space-y-1.5">
+          {user && <p className="text-xs text-sidebar-foreground/60 truncate px-1 pb-1">{user.email}</p>}
+          <div className="flex items-center justify-around gap-1">
+            <Button variant="ghost" size="icon" aria-label={t('Guide rapide')} title={t('Guide rapide')} onClick={startTour} className="h-10 w-10 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"><CircleHelp className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" aria-label={LANGS[nextLang][1]} title={LANGS[nextLang][1]} onClick={() => setLang(nextLang)} className="h-10 w-10 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"><Languages className="h-5 w-5" /></Button>
+            <Button variant="ghost" size="icon" aria-label={t('Déconnexion')} title={t('Déconnexion')} onClick={signOut} className="h-10 w-10 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"><LogOut className="h-5 w-5" /></Button>
           </div>
-          {user && (
-            <p className="text-xs text-sidebar-foreground/60 my-2 truncate">{user.email}</p>
-          )}
-          <Button
-            variant="ghost"
-            onClick={signOut}
-            className="w-full justify-start text-sidebar-foreground/80 hover:text-white hover:bg-sidebar-accent"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            {t('Déconnexion')}
-          </Button>
         </div>
       </aside>
 
       {/* Main Content */}
       <main className="flex-1 lg:ml-64 mt-[52px] lg:mt-0 overflow-auto">
-        <div className="p-4 sm:p-6 lg:p-8 pb-8 lg:pb-8">{children}</div>
+        <header className="hidden lg:flex sticky top-0 z-30 items-center justify-end gap-2 border-b bg-background/90 backdrop-blur px-8 py-2">
+          <OfflineIndicator />
+          <NotificationBell />
+        </header>
+        <div className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">{children}</div>
       </main>
+      <MobileShortcuts items={groups.flatMap(g => g.items)} userId={user?.id} getLabel={getLabel} />
       {!suspended && <QuickTour open={tourOpen} items={groups.flatMap(group => group.items).map(item => ({ ...item, label: getLabel(item) }))} onClose={closeTour} />}
     </div>
   );
