@@ -5,7 +5,7 @@ import {
   FileText, Receipt, BarChart3, Users, Package, CreditCard,
   FileSignature, RefreshCw, Globe, ShieldCheck, WifiOff, Sparkles,
   ArrowRight, CheckCircle2, GraduationCap, Menu, X,
-  Smartphone, Send, Building2, Bell, Languages, Target,
+  Smartphone, Send, Building2, Bell, Languages, Target, School, Church, Hospital, Home,
 } from 'lucide-react';
 import { SiteHeader } from '@/components/public/SiteHeader';
 import { SiteFooter } from '@/components/public/SiteFooter';
@@ -27,7 +27,7 @@ const steps = [
   { n: '3', title: 'Envoyez et encaissez', desc: 'Partagez par WhatsApp ou email. Votre client paie par Mobile Money.' },
 ];
 
-const showcases = [
+export const showcases = [
   { img: shotCreate, tag: 'Factures', title: 'Une facture professionnelle en 2 minutes', desc: 'Remplissez le nom du client et les articles. FACELECT calcule, numérote et met en page pour vous.', points: ['8 types : facture, devis, proforma, reçu…', 'En français, anglais, espagnol ou swahili', 'PDF prêt à imprimer ou à partager'], bg: 'bg-background' },
   { img: shotDashboard, tag: 'Tableau de bord', title: 'Voyez d’un coup d’œil où en est votre argent', desc: 'Ce que vous avez encaissé, ce qu’on vous doit, vos dépenses et votre bénéfice, avec des graphiques simples.', points: ['Revenus et dépenses par mois', 'Raccourcis vers chaque activité', 'Objectifs mensuels'], bg: 'bg-primary/5' },
   { img: shotDebts, tag: 'Dettes & rappels', title: 'Ne perdez plus jamais un paiement', desc: 'Notez qui vous doit et ce que vous devez. Relancez en un clic, avec un lien pour payer.', points: ['Relances WhatsApp et email', 'Rappels automatiques des impayés', 'Historique de chaque modification'], bg: 'bg-secondary/10' },
@@ -36,7 +36,7 @@ const showcases = [
   { img: shotSettings, tag: 'Votre entreprise', title: 'Votre image sur chaque document', desc: 'Logo, couleurs, RCCM, ID Nat., NIF : saisis une fois, affichés partout automatiquement.', points: ['Modèles personnalisables', 'Mentions légales à jour', 'Équipe avec permissions'], bg: 'bg-primary/10' },
 ];
 
-const features = [
+export const features = [
   { icon: FileText, title: '8 types de documents', desc: 'Factures, proformas, devis, reçus, bons, avoirs — avec numérotation automatique.' },
   { icon: Receipt, title: 'Dépenses & Bénéfices', desc: 'Liez chaque dépense à une facture pour calculer automatiquement la rentabilité.' },
   { icon: BarChart3, title: 'Rapports avancés', desc: 'Tableaux, graphiques, exports PDF avec conversions multi-devises fiables.' },
@@ -57,13 +57,14 @@ const features = [
   { icon: ShieldCheck, title: 'Sécurisé & privé', desc: 'Chaque utilisateur ne voit que ses données. Sauvegarde JSON locale possible.' },
 ];
 
-const sectors = [
-  { icon: '🏢', label: 'Entreprise' },
-  { icon: '🏫', label: 'École' },
-  { icon: '🎓', label: 'Université' },
-  { icon: '⛪', label: 'Église' },
-  { icon: '🌍', label: 'ONG' },
-  { icon: '🏥', label: 'Hôpital' },
+export const sectors = [
+  { icon: Building2, label: 'Entreprise', desc: 'Factures, devis, stock, dépenses, dettes et équipe.', slug: 'commercants' },
+  { icon: School, label: 'École', desc: 'Élèves, classes, frais scolaires, notes et inscriptions en ligne.', slug: 'ecoles' },
+  { icon: GraduationCap, label: 'Université', desc: 'Frais académiques, étudiants et reçus de paiement.' },
+  { icon: Church, label: 'Église', desc: 'Offrandes, dons, reçus et suivi des contributions.' },
+  { icon: Globe, label: 'ONG', desc: 'Dons, dépenses par projet et rapports pour vos bailleurs.' },
+  { icon: Hospital, label: 'Hôpital', desc: 'Factures de soins, patients et paiements Mobile Money.' },
+  { icon: Home, label: 'Gestion locative', desc: 'Biens, baux, loyers, rappels et espace locataire.', slug: 'bailleurs' },
 ];
 
 const benefits = [
@@ -199,11 +200,12 @@ export default function Landing() {
         <div className="flex flex-wrap justify-center gap-3">
           {sectors.map((s) => (
             <div key={s.label} className="px-5 py-3 rounded-xl border bg-card flex items-center gap-2 shadow-sm">
-              <EmojiIcon e={s.icon} className="h-6 w-6 text-primary" />
+              <s.icon className="h-6 w-6 text-primary" />
               <span className="font-medium">{s.label}</span>
             </div>
           ))}
         </div>
+        <div className="mt-8 text-center"><Link to="/secteurs"><Button variant="outline" className="gap-2">Voir tous les secteurs <ArrowRight className="w-4 h-4" /></Button></Link></div>
         </div>
       </section>
 

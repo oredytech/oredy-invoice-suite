@@ -17,7 +17,7 @@ export function SiteFooter() {
           <div>
             <h4 className="font-semibold text-sm mb-3">Liens</h4>
             <ul className="space-y-2 text-sm text-background/70">
-              <li><Link to="/welcome#features" className="hover:text-background">Fonctionnalités</Link></li>
+              <li><Link to="/fonctionnalites" className="hover:text-background">Fonctionnalités</Link></li>
               <li><Link to="/boutique" className="hover:text-background">FACELECT Boutique</Link></li>
               <li><Link to="/logements" className="hover:text-background">Logements à louer</Link></li>
               <li><Link to="/guide" className="hover:text-background">Guide d’utilisation</Link></li>

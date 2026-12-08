@@ -13,6 +13,8 @@ import TeamAccess from "@/pages/TeamAccess";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
+import FeaturesPage from "@/pages/FeaturesPage";
+import SectorsPage from "@/pages/SectorsPage";
 import Guide from './pages/Guide';
 import CreateInvoice from "@/pages/CreateInvoice";
 import EditInvoice from "@/pages/EditInvoice";
@@ -116,6 +118,8 @@ function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/welcome" element={<Landing />} />
+              <Route path="/fonctionnalites" element={<FeaturesPage />} />
+              <Route path="/secteurs" element={<SectorsPage />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/login" element={<Login />} />
               <Route path="/acces" element={<TeamAccess />} />

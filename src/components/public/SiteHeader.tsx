@@ -7,8 +7,8 @@ import facelectLogo from '@/assets/facelect-logo.png';
 
 const LINKS = [
   { to: '/welcome', label: 'Accueil' },
-  { to: '/welcome#features', label: 'Fonctionnalités' },
-  { to: '/welcome#secteurs', label: 'Secteurs' },
+  { to: '/fonctionnalites', label: 'Fonctionnalités' },
+  { to: '/secteurs', label: 'Secteurs' },
   { to: '/boutique', label: 'Boutique' },
   { to: '/logements', label: 'Logements' },
   { to: '/guide', label: 'Guide' },
