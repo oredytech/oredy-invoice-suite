@@ -1,3 +1,4 @@
+import { stripEmoji } from '@/components/common/EmojiIcon';
 import { useState } from 'react';
 import { Bell, BellRing, Check, CheckCheck, Trash2, X, AlertTriangle, CalendarClock, CreditCard } from 'lucide-react';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -121,7 +122,7 @@ export function NotificationBell() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-start justify-between gap-2">
                         <p className={`text-sm leading-tight ${!notif.isRead ? 'font-semibold' : 'font-medium'}`}>
-                          {notif.title}
+                          {stripEmoji(notif.title)}
                         </p>
                         <Button
                           variant="ghost"
@@ -135,7 +136,7 @@ export function NotificationBell() {
                           <X className="w-3 h-3" />
                         </Button>
                       </div>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{notif.message}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{stripEmoji(notif.message)}</p>
                       <p className="text-[10px] text-muted-foreground/70 mt-1">
                         {formatDistanceToNow(new Date(notif.createdAt), { addSuffix: true, locale: fr })}
                       </p>

@@ -643,7 +643,7 @@ export default function Subscriptions() {
                 <strong>{dueDate ? new Date(dueDate).toLocaleDateString('fr-FR') : '—'}</strong>
               </p>
               <p className="text-muted-foreground">
-                ⏱️ Durée comptée :{' '}
+                <EmojiIcon e="⏱️" /> Durée comptée :{' '}
                 <strong>
                   {countPeriods(startDate, dueDate, frequency) > 0
                     ? periodLabel(frequency, countPeriods(startDate, dueDate, frequency))

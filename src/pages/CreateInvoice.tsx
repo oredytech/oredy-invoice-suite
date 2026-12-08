@@ -612,7 +612,7 @@ export default function CreateInvoice() {
 
             {!clientExists && clientName && (
               <p className="text-xs text-muted-foreground bg-primary/10 p-2 rounded">
-                ℹ️ Ce client sera automatiquement ajouté au carnet d'adresses lors de l'enregistrement.
+                <EmojiIcon e="ℹ️" /> Ce client sera automatiquement ajouté au carnet d'adresses lors de l'enregistrement.
               </p>
             )}
           </div>
