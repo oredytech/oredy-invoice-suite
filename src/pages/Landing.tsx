@@ -12,7 +12,8 @@ import { SiteFooter } from '@/components/public/SiteFooter';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import facelectLogo from '@/assets/facelect-logo.png';
-import heroImg from '@/assets/landing-hero.png';
+import heroAsset from '@/assets/landing-dashboard-capture.png.asset.json';
+const heroImg = heroAsset.url;
 import shotDashboard from '@/assets/guide/dashboard.jpg';
 import shotCreate from '@/assets/guide/create.jpg';
 import shotHistory from '@/assets/guide/history.jpg';
@@ -81,8 +82,8 @@ export default function Landing() {
       <SiteHeader />
 
       {/* Hero */}
-      <section className="container mx-auto px-4 py-12 md:py-20">
-        <div className="grid md:grid-cols-2 gap-10 items-center">
+      <section className="container mx-auto px-4 py-10 min-h-[calc(100svh-4rem)] flex items-center">
+        <div className="grid w-full md:grid-cols-2 gap-10 items-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -122,8 +123,8 @@ export default function Landing() {
             <img
               src={heroImg}
               alt="Aperçu du tableau de bord FACELECT"
-              width={1280}
-              height={896}
+              width={1440}
+              height={900}
               className="relative rounded-2xl shadow-2xl border"
             />
           </motion.div>
