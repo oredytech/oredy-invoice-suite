@@ -14,6 +14,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import facelecLogo from '@/assets/facelect-logo.png';
 import { QuickTour } from './QuickTour';
 import { MobileShortcuts } from './MobileShortcuts';
+import { SyncProgress } from './SyncProgress';
 import { useUiLanguage } from '@/i18n/uiLanguage';
 import { shouldOfferQuickTour, tourStorageKey } from '@/config/quickTour';
 
@@ -103,7 +104,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </div>
         <div className="flex items-center gap-1">
           <OfflineIndicator />
-          <div className="text-white [&_button]:text-white [&_button:hover]:bg-white/10"><NotificationBell /></div>
+          <div className="rounded-full bg-white text-foreground shadow-sm [&_svg]:text-foreground"><NotificationBell /></div>
           <Button
             variant="ghost"
             size="icon"
@@ -247,9 +248,15 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main Content */}
       <main className="flex-1 lg:ml-64 mt-[52px] lg:mt-0 overflow-auto">
-        <header className="hidden lg:flex sticky top-0 z-30 items-center justify-end gap-2 border-b bg-background/90 backdrop-blur px-8 py-2">
+        <header className="hidden lg:flex sticky top-0 z-30 items-center gap-3 border-b bg-background/90 backdrop-blur px-8 py-2">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{(() => { const it = groups.flatMap(g => g.items).find(i => i.path === location.pathname); return it ? getLabel(it) : 'FACELECT'; })()}</p>
+            <p className="text-xs text-muted-foreground capitalize">{new Date().toLocaleDateString(lang === 'fr' ? 'fr-FR' : lang === 'sw' ? 'sw' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+          </div>
+          <SyncProgress />
           <OfflineIndicator />
           <NotificationBell />
+          {user && <span className="hidden xl:inline max-w-[200px] truncate text-xs text-muted-foreground">{user.email}</span>}
         </header>
         <div className="p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">{children}</div>
       </main>
