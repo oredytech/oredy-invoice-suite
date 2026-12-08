@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -720,7 +721,7 @@ export default function CreateInvoice() {
                   id="credit-sale"
                 />
                 <Label htmlFor="credit-sale" className="text-sm font-medium cursor-pointer">
-                  💳 Vente à crédit (enregistrer comme dette)
+                  <EmojiIcon e="💳" /> Vente à crédit (enregistrer comme dette)
                 </Label>
               </div>
               {isCreditSale && (
@@ -752,7 +753,7 @@ export default function CreateInvoice() {
                   <ProductSelector products={products} onSelect={(p) => handleProductSelect(p, item.id)} />
                   {stockItems[item.id] && (
                     <span className="text-xs text-muted-foreground bg-primary/10 px-2 py-0.5 rounded">
-                      📦 Stock: {stockItems[item.id].maxQty} dispo
+                      <EmojiIcon e="📦" className="h-3 w-3" /> Stock: {stockItems[item.id].maxQty} dispo
                     </span>
                   )}
                 </div>

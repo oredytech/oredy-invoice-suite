@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { Link } from 'react-router-dom';
 import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
 import { amountDue } from '@/lib/invoiceAdvance';
@@ -387,7 +388,7 @@ export default function Dashboard() {
                         className="flex items-center justify-between p-3 rounded-xl bg-background/80 hover:bg-background transition-colors"
                       >
                         <span className="flex items-center gap-2">
-                          <span className="text-lg">{currency.flag}</span>
+                          <EmojiIcon e={currency.flag} className="h-5 w-5 text-primary" />
                           <span className="text-sm">{currency.name}</span>
                         </span>
                         <Badge variant="outline" className="font-mono">{currency.code}</Badge>

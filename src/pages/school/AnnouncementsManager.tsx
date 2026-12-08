@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,10 +12,10 @@ import { useAnnouncements } from '@/hooks/useAnnouncements';
 import { Plus, Trash2, Megaphone, Send, Eye } from 'lucide-react';
 
 const AUDIENCES = [
-  { value: 'all', label: '🌐 Tous' },
-  { value: 'parents', label: '👨‍👩‍👧 Parents' },
-  { value: 'teachers', label: '👨‍🏫 Enseignants' },
-  { value: 'staff', label: '🏢 Personnel' },
+  { value: 'all', label: 'Tous' },
+  { value: 'parents', label: 'Parents' },
+  { value: 'teachers', label: 'Enseignants' },
+  { value: 'staff', label: 'Personnel' },
 ];
 
 const PRIORITIES = [
@@ -46,7 +47,7 @@ export default function AnnouncementsManager() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">📢 Annonces & Communication</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><EmojiIcon e="📢" className="h-7 w-7 text-primary" />Annonces & Communication</h1>
           <p className="text-muted-foreground text-sm mt-1">Communiquez avec les parents, enseignants et le personnel</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>

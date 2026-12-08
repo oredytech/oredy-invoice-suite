@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ export function FeedbackAdmin() {
       <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Suggestions & problèmes</h2><Button variant="outline" size="sm" onClick={load} disabled={loading}><RefreshCw className="w-4 h-4 mr-2" />Actualiser les messages</Button></div>
       {error && <p role="alert" className="text-sm text-destructive">Les messages n’ont pas pu être chargés. Réessayez avec « Actualiser les messages ».</p>}
       <div className="flex flex-wrap gap-2">
-        {[['all', 'Tous'], ...FEEDBACK_KINDS.map((k) => [k.key, `${k.icon} ${k.label}`])].map(([v, l]) => (
+        {[['all', 'Tous'], ...FEEDBACK_KINDS.map((k) => [k.key, k.label])].map(([v, l]) => (
           <Button key={v} size="sm" variant={kind === v ? 'default' : 'outline'} onClick={() => setKind(v)}>{l} ({v === 'all' ? rows.length : rows.filter((r) => r.kind === v).length})</Button>
         ))}
       </div>
@@ -54,7 +55,7 @@ export function FeedbackAdmin() {
       {list.map((r) => (
         <div key={r.id} className="rounded-xl border bg-card p-3 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium text-sm">{kindLabel(r.kind).icon} {r.title}</p>
+            <p className="font-medium text-sm"><EmojiIcon e={kindLabel(r.kind).icon} className="mr-1 h-4 w-4 text-primary" />{r.title}</p>
             <span className={`text-[11px] px-2 py-0.5 rounded-full ${FEEDBACK_STATUS[r.status]?.cls}`}>{FEEDBACK_STATUS[r.status]?.label}</span>
           </div>
           <p className="text-sm whitespace-pre-wrap">{r.message}</p>

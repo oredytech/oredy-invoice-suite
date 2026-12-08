@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useMemo } from 'react';
 import { isRealInvoice, needsPayment, collectedAmount } from '@/lib/moneyTotals';
 import { amountDue } from '@/lib/invoiceAdvance';
@@ -414,7 +415,7 @@ export default function Expenses() {
                     </span>
                   </div>
                   {profitPreview.profit < 0 && (
-                    <p className="text-destructive">⚠ Les dépenses dépassent le total facturé.</p>
+                    <p className="text-destructive"><EmojiIcon e="⚠" /> Les dépenses dépassent le total facturé.</p>
                   )}
                   <button
                     type="button"

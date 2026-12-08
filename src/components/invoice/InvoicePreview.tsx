@@ -299,7 +299,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             </p>
             {invoice.isCreditSale && (
               <p className="mt-1 font-semibold" style={{ color: '#dc2626', fontSize: `${baseFontSize * 0.9}px` }}>
-                  💳 {t.creditSale.toUpperCase()}
+                  {t.creditSale.toUpperCase()}
               </p>
             )}
           </div>
@@ -340,7 +340,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
             <div>
               <p className="text-gray-500 mb-1" style={{ fontSize: `${baseFontSize * 0.85}px` }}>{language === 'en' ? 'Payment details' : language === 'es' ? 'Detalles de pago' : 'Détails du paiement'} :</p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
-                {language === 'en' ? 'Status' : language === 'es' ? 'Estado' : 'Statut'} : {invoice.isCreditSale ? `💳 ${t.creditSale}` : invoice.paymentStatus === 'paid' ? t.paid : hasAdvance ? t.partial : t.unpaid}
+                {language === 'en' ? 'Status' : language === 'es' ? 'Estado' : 'Statut'} : {invoice.isCreditSale ? t.creditSale : invoice.paymentStatus === 'paid' ? t.paid : hasAdvance ? t.partial : t.unpaid}
               </p>
               <p className="font-medium" style={{ fontSize: `${baseFontSize}px` }}>
                 {language === 'en' ? 'Amount' : language === 'es' ? 'Monto' : 'Montant'} : {total} {invoice.currency || 'USD'}
@@ -364,7 +364,7 @@ export default function InvoicePreview({ invoice, template, onDownload, companyP
           <div className="mb-2 border-b border-dashed border-gray-300 pb-2">
             <p className="font-bold" style={{ fontSize: `${baseFontSize}px` }}>{invoice.clientName || '-'}</p>
             <p style={{ fontSize: `${baseFontSize * 0.9}px` }}>{formattedDate}</p>
-            {invoice.isCreditSale && <p style={{ fontSize: `${baseFontSize * 0.8}px`, color: '#dc2626' }}>💳 Crédit</p>}
+            {invoice.isCreditSale && <p style={{ fontSize: `${baseFontSize * 0.8}px`, color: '#dc2626' }}>Crédit</p>}
           </div>
         )}
 

@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState, useMemo } from 'react';
 import { Plus, FileText, Edit, Trash2, Send, CheckCircle2, Clock, XCircle, UserPlus, Wand2 } from 'lucide-react';
@@ -247,7 +248,7 @@ export default function Contracts() {
                 </Button>
               </div>
               {selectedClient && !selectedClient.email && (
-                <p className="text-xs text-amber-600">⚠ Ce client n'a pas d'email — il ne pourra pas recevoir le contrat pour signature</p>
+                <p className="text-xs text-amber-600"><EmojiIcon e="⚠" /> Ce client n'a pas d'email — il ne pourra pas recevoir le contrat pour signature</p>
               )}
             </div>
 

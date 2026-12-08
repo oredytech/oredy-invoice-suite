@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { Check } from 'lucide-react';
 import { USAGE_MODES, MODE_FEATURES, featureKey, type UsageMode } from '@/config/usageModes';
 
@@ -30,7 +31,7 @@ export function UsageModesPicker({ value, onChange }: { value: UsageMode[]; onCh
         return (
           <div key={m.key} className={`rounded-xl border transition-all ${on ? 'border-primary bg-primary/10 ring-2 ring-primary/30' : 'border-border hover:border-primary/50 hover:bg-muted/50'}`}>
             <button type="button" onClick={() => toggleMode(m.key)} aria-pressed={on} className="w-full flex items-center gap-3 p-3 text-left">
-              <span className="text-2xl">{m.icon}</span>
+              <EmojiIcon e={m.icon} className="h-6 w-6 text-primary" />
               <span className="flex-1 min-w-0">
                 <span className="block font-medium text-sm text-foreground">{m.label}</span>
                 <span className="block text-xs text-muted-foreground">{m.desc}</span>

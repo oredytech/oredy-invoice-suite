@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -122,7 +123,7 @@ export default function EnrollmentFormConfigPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-bold">📋 Formulaire d'inscription</h1>
+        <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><EmojiIcon e="📋" className="h-7 w-7 text-primary" />Formulaire d'inscription</h1>
         <p className="text-muted-foreground text-sm mt-1">Configurez le formulaire d'inscription en ligne de votre établissement</p>
       </div>
 

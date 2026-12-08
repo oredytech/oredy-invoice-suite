@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -78,7 +79,7 @@ export default function GradesManager() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">📝 Notes & Bulletins</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><EmojiIcon e="📝" className="h-7 w-7 text-primary" />Notes & Bulletins</h1>
           <p className="text-muted-foreground text-sm mt-1">Saisissez les notes des élèves par matière</p>
         </div>
         <Button onClick={handleSave} className="btn-facelect gap-2"><Save className="w-4 h-4" /> Enregistrer</Button>

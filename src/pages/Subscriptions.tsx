@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useRef, useState } from 'react';
 import { monthlySubscriptionFinancials, subscriptionPeriodFinancials } from '@/lib/moneyTotals';
 import { useCurrencyConverter } from '@/hooks/useCurrencyConverter';
@@ -638,7 +639,7 @@ export default function Subscriptions() {
 
             <div className="p-3 rounded-lg bg-muted/50 text-sm space-y-1">
               <p className="text-muted-foreground">
-                📅 Échéance :{' '}
+                <EmojiIcon e="📅" /> Échéance :{' '}
                 <strong>{dueDate ? new Date(dueDate).toLocaleDateString('fr-FR') : '—'}</strong>
               </p>
               <p className="text-muted-foreground">
@@ -651,7 +652,7 @@ export default function Subscriptions() {
                 (toute période entamée est comptée entièrement)
               </p>
               <p className="text-muted-foreground">
-                💰 Total sur la période :{' '}
+                <EmojiIcon e="💰" /> Total sur la période :{' '}
                 <strong>
                   {formFinancials.revenue.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {currency}
                 </strong>

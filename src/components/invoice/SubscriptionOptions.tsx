@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useEffect, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -182,7 +183,7 @@ export function SubscriptionOptions({
           </div>
 
           <p className="text-xs text-muted-foreground bg-primary/10 p-2 rounded">
-            📅 Proposée automatiquement (début + fréquence), modifiable si l'échéance réelle diffère.
+            <EmojiIcon e="📅" /> Proposée automatiquement (début + fréquence), modifiable si l'échéance réelle diffère.
             Toute période entamée est comptée entièrement.
           </p>
         </div>

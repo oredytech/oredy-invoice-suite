@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState } from 'react';
 import { useEffect } from 'react';
 import {
@@ -243,7 +244,7 @@ export default function Debts() {
 
   const sendDebtMessage = async (debt: Debt, channel: 'whatsapp' | 'email' | 'sms') => {
     const payUrl = await buildPayLink(debt);
-    const payLine = payUrl ? `\n\n💳 Payez en ligne via Mobile Money :\n${payUrl}` : '';
+    const payLine = payUrl ? `\n\nPayez en ligne via Mobile Money :\n${payUrl}` : '';
     const phone = debt.clientWhatsapp || '';
     const party = currentDirection === 'payable' ? (debt.creditorName || debt.clientName) : debt.clientName;
     const baseMsg = currentDirection === 'payable'
@@ -312,8 +313,8 @@ export default function Debts() {
       {/* Direction tabs */}
       <Tabs value={directionTab} onValueChange={(v) => setDirectionTab(v as 'receivable' | 'payable')}>
         <TabsList className="grid w-full max-w-md grid-cols-2">
-          <TabsTrigger value="receivable">💰 On me doit</TabsTrigger>
-          <TabsTrigger value="payable">📤 Je dois</TabsTrigger>
+          <TabsTrigger value="receivable"><EmojiIcon e="💰" className="mr-1 h-4 w-4" />On me doit</TabsTrigger>
+          <TabsTrigger value="payable"><EmojiIcon e="📤" className="mr-1 h-4 w-4" />Je dois</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -415,7 +416,7 @@ export default function Debts() {
                         Créée le {new Date(debt.createdAt).toLocaleDateString('fr-FR')} · Échéance: {new Date(debt.dueDate).toLocaleDateString('fr-FR')}
                       </p>
                       {debt.productService && (
-                        <p className="text-xs text-primary mt-0.5">📦 {debt.productService}</p>
+                        <p className="text-xs text-primary mt-0.5"><EmojiIcon e="📦" className="mr-1 h-3 w-3" />{debt.productService}</p>
                       )}
                     </div>
                     <Badge className={`${config.color} border-0 gap-1`}>
@@ -471,8 +472,8 @@ export default function Debts() {
                   {/* Contact info */}
                   {(debt.clientWhatsapp || debt.clientEmail) && (
                     <div className="text-xs text-muted-foreground space-y-0.5">
-                      {debt.clientWhatsapp && <p>📱 {debt.clientWhatsapp}</p>}
-                      {debt.clientEmail && <p>📧 {debt.clientEmail}</p>}
+                      {debt.clientWhatsapp && <p><EmojiIcon e="📱" className="mr-1 h-3 w-3" />{debt.clientWhatsapp}</p>}
+                      {debt.clientEmail && <p><EmojiIcon e="📧" className="mr-1 h-3 w-3" />{debt.clientEmail}</p>}
                     </div>
                   )}
                   
@@ -613,7 +614,7 @@ export default function Debts() {
             
             {/* Contact info (optional) */}
             <div className="space-y-3 p-3 rounded-lg border bg-muted/20">
-              <p className="text-sm font-medium text-muted-foreground">📞 {currentDirection === 'payable' ? 'Contact du créancier' : 'Contact du client'} (facultatif)</p>
+              <p className="text-sm font-medium text-muted-foreground"><EmojiIcon e="📞" className="mr-1 h-4 w-4" />{currentDirection === 'payable' ? 'Contact du créancier' : 'Contact du client'} (facultatif)</p>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">WhatsApp</Label>

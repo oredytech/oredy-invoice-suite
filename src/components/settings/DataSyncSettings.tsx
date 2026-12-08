@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect } from 'react';
 import { RefreshCw, FolderOpen, Download, Upload, FileJson, CheckCircle2, AlertCircle, Wifi, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -295,7 +296,7 @@ export default function DataSyncSettings() {
 
           {!supportsFileSystem && (
             <p className="text-xs sm:text-sm text-muted-foreground text-center p-3 rounded-lg bg-muted/50">
-              💡 Pour choisir un dossier de destination, utilisez Chrome, Edge ou un navigateur
+              <EmojiIcon e="💡" /> Pour choisir un dossier de destination, utilisez Chrome, Edge ou un navigateur
               compatible avec l'API File System Access.
             </p>
           )}

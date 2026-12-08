@@ -95,7 +95,7 @@ export function createShareMessage(
     return `Bonjour ${invoice.clientName || 'Client'},
 
 Veuillez télécharger votre ${docType} N° ${invoice.invoiceNumber} via ce lien:
-📥 ${downloadUrl}
+${downloadUrl}
 
 Montant: ${(invoice.total || 0).toLocaleString()} ${invoice.currency || 'USD'}${advanceLine(invoice)}
 

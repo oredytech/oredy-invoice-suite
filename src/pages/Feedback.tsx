@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useEffect, useState } from 'react';
 import { MessageSquarePlus, Loader2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
@@ -46,7 +47,7 @@ export default function Feedback() {
           {FEEDBACK_KINDS.map((k) => (
             <button key={k.key} type="button" aria-pressed={kind === k.key} onClick={() => setKind(k.key)}
               className={`rounded-xl border p-3 text-left text-sm flex items-center gap-2 ${kind === k.key ? 'border-primary bg-primary/10 ring-2 ring-primary/30' : 'hover:bg-muted/50'}`}>
-              <span className="text-xl">{k.icon}</span>{k.label}
+              <EmojiIcon e={k.icon} className="h-5 w-5 text-primary" />{k.label}
             </button>
           ))}
         </div>
@@ -60,7 +61,7 @@ export default function Feedback() {
         {rows.map((r) => (
           <div key={r.id} className="rounded-xl border bg-card p-3 space-y-1">
             <div className="flex items-center justify-between gap-2">
-              <p className="font-medium text-sm">{kindLabel(r.kind).icon} {r.title}</p>
+              <p className="font-medium text-sm"><EmojiIcon e={kindLabel(r.kind).icon} className="mr-1 h-4 w-4 text-primary" />{r.title}</p>
               <span className={`text-[11px] px-2 py-0.5 rounded-full ${FEEDBACK_STATUS[r.status]?.cls}`}>{FEEDBACK_STATUS[r.status]?.label}</span>
             </div>
             <p className="text-xs text-muted-foreground whitespace-pre-wrap">{r.message}</p>

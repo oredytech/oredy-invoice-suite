@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { amountDue as computeAmountDue } from '@/lib/invoiceAdvance';
 import { useState, useRef, useEffect } from 'react';
 import { MessageCircle, Mail, Send, Phone, Download, Link2, Copy, Check, Loader2 } from 'lucide-react';
@@ -140,7 +141,7 @@ export default function ShareDialog({
   const companyName = profile?.companyName || 'FACELECT';
   const baseMessage = createShareMessage(invoice, pdfUrl || undefined, companyName);
   const shareMessage = payUrl
-    ? `${baseMessage}\n\n💳 Payez en ligne via Mobile Money :\n${payUrl}`
+    ? `${baseMessage}\n\nPayez en ligne via Mobile Money :\n${payUrl}`
     : baseMessage;
   const emailSubject = createEmailSubject(invoice);
 
@@ -168,7 +169,7 @@ export default function ShareDialog({
   const shareEmail = () => {
     if (queueIfOffline('email')) return;
     const body = pdfUrl 
-      ? `${shareMessage}\n\n📎 Téléchargez le document: ${pdfUrl}`
+      ? `${shareMessage}\n\nTéléchargez le document: ${pdfUrl}`
       : shareMessage;
     window.open(
       `mailto:?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(body)}`,
@@ -258,7 +259,7 @@ export default function ShareDialog({
 
               {payUrl && (
                 <div className="space-y-2">
-                  <label className="text-sm font-medium flex items-center gap-1">💳 Lien de paiement Mobile Money</label>
+                  <label className="text-sm font-medium flex items-center gap-1"><EmojiIcon e="💳" /> Lien de paiement Mobile Money</label>
                   <div className="flex gap-2">
                     <Input value={payUrl} readOnly className="text-xs" />
                     <Button variant="outline" size="icon" onClick={async () => { await navigator.clipboard.writeText(payUrl); toast.success('Lien copié!'); }}>

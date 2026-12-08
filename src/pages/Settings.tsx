@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect } from 'react';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { useOfflineProfile } from '@/hooks/useOfflineProfile';
@@ -327,7 +328,7 @@ export default function Settings() {
                           : 'border-border hover:border-primary/50 hover:bg-muted/50'
                       }`}
                     >
-                      <div className="text-2xl mb-1">{s.icon}</div>
+                      <div className="mb-1 flex justify-center"><EmojiIcon e={s.icon} className="h-6 w-6 text-primary" /></div>
                       <div className="font-semibold text-sm">{s.label}</div>
                       <div className="text-[10px] text-muted-foreground leading-tight mt-0.5">{s.description}</div>
                     </button>
@@ -338,7 +339,7 @@ export default function Settings() {
               {/* Primary Currency */}
               <div className="pt-4 border-t space-y-3">
                 <h4 className="font-semibold flex items-center gap-2 text-sm">
-                  💱 Devise principale
+                  <EmojiIcon e="💱" /> Devise principale
                 </h4>
                 <p className="text-xs text-muted-foreground">
                   Toutes les valeurs (tableau de bord, rapports, dettes, dépenses) seront affichées dans cette devise. Les montants enregistrés dans une autre devise seront convertis automatiquement via le taux de change en temps réel.
@@ -470,7 +471,7 @@ export default function Settings() {
                 </Button>
               </div>
               <p className="text-[11px] text-muted-foreground">
-                💡 Les rappels utilisent l'adresse email du client enregistrée sur la facture. Les factures sans email sont ignorées.
+                <EmojiIcon e="💡" /> Les rappels utilisent l'adresse email du client enregistrée sur la facture. Les factures sans email sont ignorées.
               </p>
             </CardContent>
           </Card>
@@ -537,7 +538,7 @@ export default function Settings() {
                 </div>
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground mt-4 p-3 rounded-lg bg-muted/50">
-                💡 Ces formats sont disponibles lors de l'export de vos documents depuis l'historique.
+                <EmojiIcon e="💡" /> Ces formats sont disponibles lors de l'export de vos documents depuis l'historique.
               </p>
             </CardContent>
           </Card>

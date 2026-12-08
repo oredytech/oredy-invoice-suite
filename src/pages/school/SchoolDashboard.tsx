@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ export default function SchoolDashboard() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">🏫 Gestion Scolaire</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><EmojiIcon e="🏫" className="h-7 w-7 text-primary" />Gestion Scolaire</h1>
           <p className="text-muted-foreground text-sm mt-1">
             {activeYear ? `Année active : ${activeYear.name}` : 'Aucune année scolaire configurée'}
           </p>

@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -108,7 +109,7 @@ export default function Landing() {
               </Link>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              ✓ Sans carte · ✓ Hors ligne · ✓ Multi-devises
+              <EmojiIcon e="✓" /> Sans carte · <EmojiIcon e="✓" /> Hors ligne · <EmojiIcon e="✓" /> Multi-devises
             </p>
           </motion.div>
           <motion.div
@@ -175,7 +176,7 @@ export default function Landing() {
         <div className="flex flex-wrap justify-center gap-3">
           {sectors.map((s) => (
             <div key={s.label} className="px-5 py-3 rounded-xl border bg-card flex items-center gap-2 shadow-sm">
-              <span className="text-2xl">{s.icon}</span>
+              <EmojiIcon e={s.icon} className="h-6 w-6 text-primary" />
               <span className="font-medium">{s.label}</span>
             </div>
           ))}

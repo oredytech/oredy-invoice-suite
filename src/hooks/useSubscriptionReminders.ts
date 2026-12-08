@@ -32,28 +32,28 @@ export function useSubscriptionReminders() {
 
       if (diffDays < 0) {
         reminders.push({
-          title: `⚠️ Abonnement en retard`,
+          title: `Abonnement en retard`,
           message: `L'abonnement "${title}" de ${sub.clientName} est en retard de ${Math.abs(diffDays)} jour(s). Montant: ${sub.amount} ${sub.currency}`,
           type: 'overdue',
           subscriptionId: sub.id,
         });
       } else if (diffDays === 0) {
         reminders.push({
-          title: `📅 Échéance aujourd'hui`,
+          title: `Échéance aujourd'hui`,
           message: `L'abonnement "${title}" de ${sub.clientName} arrive à échéance aujourd'hui. Montant: ${sub.amount} ${sub.currency}`,
           type: 'reminder',
           subscriptionId: sub.id,
         });
       } else if (diffDays <= 3) {
         reminders.push({
-          title: `🔔 Échéance dans ${diffDays} jour(s)`,
+          title: `Échéance dans ${diffDays} jour(s)`,
           message: `L'abonnement "${title}" de ${sub.clientName} expire le ${dueDate.toLocaleDateString('fr-FR')}. Montant: ${sub.amount} ${sub.currency}`,
           type: 'reminder',
           subscriptionId: sub.id,
         });
       } else if (diffDays <= 7 && diffDays > 3) {
         reminders.push({
-          title: `📋 Rappel d'abonnement`,
+          title: `Rappel d'abonnement`,
           message: `L'abonnement "${title}" de ${sub.clientName} expire dans ${diffDays} jours (${dueDate.toLocaleDateString('fr-FR')}). Montant: ${sub.amount} ${sub.currency}`,
           type: 'reminder',
           subscriptionId: sub.id,

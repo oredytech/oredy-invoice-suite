@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -57,7 +58,7 @@ export default function TeachersManager() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold">👨‍🏫 Enseignants</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold flex items-center gap-2"><EmojiIcon e="👨‍🏫" className="h-7 w-7 text-primary" />Enseignants</h1>
           <p className="text-muted-foreground text-sm mt-1">Gérez les enseignants et leurs paiements</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>

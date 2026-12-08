@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState } from 'react';
 import { useTeamMembers, TeamMember } from '@/hooks/useTeamMembers';
 import { useTeamRoles } from '@/hooks/useTeamRoles';
@@ -25,7 +26,7 @@ function PermissionGrid({ value, onChange }: { value: Permissions; onChange: (p:
     <div className="border rounded-xl divide-y">
       {FEATURES.map(f => (
         <div key={f.key} className="flex items-center justify-between gap-2 p-3">
-          <span className="text-sm min-w-0 break-words">{f.icon} {f.label}</span>
+          <span className="text-sm min-w-0 break-words"><EmojiIcon e={f.icon} className="mr-1 h-3.5 w-3.5" />{f.label}</span>
           <Select value={value[f.key] || 'none'} onValueChange={v => onChange({ ...value, [f.key]: v as Permissions[string] })}>
             <SelectTrigger className="w-40 sm:w-48 h-8 text-xs shrink-0" aria-label={`Accès ${f.label}`}><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -44,7 +45,7 @@ function AccessChips({ permissions }: { permissions: Record<string, string> }) {
       {FEATURES.map(f => {
         const level = permissions[f.key] || 'none';
         if (level === 'none') return null;
-        return <span key={f.key} className={`text-xs px-2 py-0.5 rounded-full bg-muted ${permColor(level)}`}>{f.icon} {f.label} : {permLabel(level)}</span>;
+        return <span key={f.key} className={`text-xs px-2 py-0.5 rounded-full bg-muted ${permColor(level)}`}><EmojiIcon e={f.icon} className="mr-1 h-3 w-3" />{f.label} : {permLabel(level)}</span>;
       })}
     </div>
   );

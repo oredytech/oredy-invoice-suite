@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect } from 'react';
 import { HardDrive, FolderOpen, Trash2, Download, Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -207,7 +208,7 @@ export default function LocalStorageSettings() {
 
           {!supportsFileSystemAPI && (
             <p className="text-xs sm:text-sm text-muted-foreground text-center p-3 rounded-lg bg-muted/50">
-              💡 Pour choisir un dossier de destination, utilisez Chrome, Edge ou un navigateur
+              <EmojiIcon e="💡" /> Pour choisir un dossier de destination, utilisez Chrome, Edge ou un navigateur
               compatible avec l'API File System Access.
             </p>
           )}

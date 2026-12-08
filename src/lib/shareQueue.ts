@@ -54,7 +54,7 @@ export function clearShareQueue() {
 }
 
 export function buildShareUrl(item: QueuedShare, pdfUrl?: string): string {
-  const text = pdfUrl ? `${item.message}\n\n📎 ${pdfUrl}` : item.message;
+  const text = pdfUrl ? `${item.message}\n\n${pdfUrl}` : item.message;
   switch (item.channel) {
     case 'whatsapp': {
       const base = item.recipient

@@ -1,3 +1,4 @@
+import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -205,7 +206,7 @@ export default function Signup() {
                         : 'border-border hover:border-primary/50 hover:bg-muted/50'
                     }`}
                   >
-                    <span className="text-lg">{s.icon}</span>
+                    <EmojiIcon e={s.icon} className="h-5 w-5 text-primary" />
                     <span className="font-medium text-foreground">{s.label}</span>
                   </button>
                 ))}
