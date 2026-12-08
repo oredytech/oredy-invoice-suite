@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -82,7 +82,11 @@ export function useContracts() {
     } catch (error) { console.error('Local contracts read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
-  useEffect(() => { fetchContracts(); }, [fetchContracts]);
+  useEffect(() => {
+    void fetchContracts();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:contracts`, async () => (await getContractsOffline(user.id)).map(mapContract), setContracts);
+  }, [fetchContracts]);
 
   const createContract = async (data: Partial<Contract>): Promise<string | null> => {
     if (!user) return null;

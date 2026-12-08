@@ -116,6 +116,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </Button>
         </div>
+        <SyncProgress compact />
       </div>
 
       {/* Mobile Navigation Overlay */}

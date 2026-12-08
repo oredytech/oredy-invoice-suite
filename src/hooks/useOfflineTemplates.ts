@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { DocumentTemplate, DocumentType, PaperFormat, FontFamily } from '@/types/invoice';
@@ -143,7 +143,9 @@ export const useOfflineTemplates = () => {
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {
-    fetchTemplates();
+    void fetchTemplates();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:templates`, async () => getTemplatesOffline(user.id), setTemplates);
   }, [fetchTemplates]);
 
   // Realtime: applique instantanément toute modification/insertion/suppression de template

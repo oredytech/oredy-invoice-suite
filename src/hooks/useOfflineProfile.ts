@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -118,7 +118,9 @@ export function useOfflineProfile() {
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {
-    fetchProfile();
+    void fetchProfile();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:profile`, async () => getProfileOffline(user.id), setProfile);
   }, [fetchProfile]);
 
   const updateProfile = async (updates: Partial<Omit<Profile, 'id' | 'userId'>>) => {

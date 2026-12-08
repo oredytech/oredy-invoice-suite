@@ -6,6 +6,8 @@ import debtHistoryAsset from '@/assets/guide/guide-debt-history.png.asset.json';
 import localDataAsset from '@/assets/guide/local-data-client-mobile.png.asset.json';
 import freeTemplateStudioAsset from '@/assets/guide/guide-free-template-studio.png.asset.json';
 import reportsMobileAsset from '@/assets/guide/guide-reports-mobile.png.asset.json';
+import syncDeviceAsset from '@/assets/guide/guide-sync-device-desktop.png.asset.json';
+import syncMobileAsset from '@/assets/guide/guide-sync-device-mobile.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -16,6 +18,7 @@ export type UpdateRelease = {
   title: string;
   intro: string;
   image: string;
+  extraImages?: { image: string; caption: string }[];
   pins: ReleasePin[];
   steps: string[];
 };
@@ -23,6 +26,23 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-08-device-auto-download',
+    featureId: 'donnees-hors-ligne',
+    title: 'Téléchargement automatique et reprise sur votre appareil',
+    intro: 'Après votre première connexion avec internet, FACELECT télécharge automatiquement vos documents, modèles personnels, profil, clients, produits, dettes, abonnements, services, contrats, dépenses et logements, même sans ouvrir leurs pages. Les données enregistrées sur cet appareil restent accessibles après une coupure ou une expiration de la connexion distante. Les nouvelles saisies sont conservées localement avant leur envoi différé.',
+    image: syncDeviceAsset.url,
+    extraImages: [{ image: syncMobileAsset.url, caption: 'Sur téléphone : une ligne de 4 px sous l’en-tête affiche la progression.' }],
+    pins: [{ x: 64, y: 3, text: 'Le pourcentage progresse après les téléchargements réussis et tient aussi compte des envois en attente.' }],
+    steps: [
+      'Ouvrez FACELECT avec internet et connectez-vous une première fois sur cet appareil.',
+      'Laissez les données se télécharger automatiquement. Sur ordinateur, consultez le pourcentage dans l’en-tête ; sur téléphone, observez la ligne fine sous l’en-tête.',
+      'Une connexion faible conserve les données déjà présentes et les téléchargements reprennent en arrière-plan ; un échec ne devient pas un faux 100 %.',
+      'Saisissez normalement vos clients, documents et autres données gérées localement. Les changements sont conservés sur l’appareil puis envoyés après environ deux minutes lorsque le serveur répond.',
+      'Retrouvez vos données téléchargées sans ressaisir le mot de passe. La déconnexion volontaire retire cet accès ; une session révoquée peut nécessiter une nouvelle connexion pour synchroniser, sans supprimer les données locales.',
+      'Publiez cette version pour la réouverture sans internet : l’aperçu de l’éditeur ne conserve volontairement pas les pages. La toute première ouverture sur un appareil vierge nécessite toujours internet. Les paiements Mobile Money, emails, invitations et certaines opérations scolaires nécessitent encore internet.',
+    ],
+  },
   {
     releaseId: '2026-12-06-reports-mobile',
     featureId: 'rapports-mobile',
@@ -153,6 +173,7 @@ export function releaseEmail(r: UpdateRelease, origin: string) {
   const publicOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(origin) ? 'https://id-preview--69590037-cc5b-4366-9d6b-4baf1c529903.lovable.app' : origin;
   const img = /^https?:/.test(r.image) ? r.image : publicOrigin + r.image;
   const subject = `Nouveauté FACELECT : ${r.title}`;
-  const html = `<h2>${esc(r.title)}</h2><p>Bonjour,</p><p>${esc(r.intro)}</p><p><img src="${img}" alt="${esc(r.title)}" style="max-width:100%;border-radius:12px" /></p><p><strong>Comment l’utiliser</strong></p><ol>${r.steps.map((s) => `<li><p>${esc(s)}</p></li>`).join('')}</ol><p>Retrouvez toutes les explications illustrées dans le <a href="${GUIDE_URL}#${r.featureId}">guide FACELECT</a>.</p><p>Merci de votre confiance,<br>L’équipe FACELECT</p>`;
+  const extras = (r.extraImages || []).map(({ image, caption }) => `<p><img src="${/^https?:/.test(image) ? image : publicOrigin + image}" alt="${esc(caption)}" style="max-width:100%;border-radius:12px" /></p><p>${esc(caption)}</p>`).join('');
+  const html = `<h2>${esc(r.title)}</h2><p>Bonjour,</p><p>${esc(r.intro)}</p><p><img src="${img}" alt="${esc(r.title)}" style="max-width:100%;border-radius:12px" /></p>${extras}<p><strong>Comment l’utiliser</strong></p><ol>${r.steps.map((s) => `<li><p>${esc(s)}</p></li>`).join('')}</ol><p>Retrouvez toutes les explications illustrées dans le <a href="${GUIDE_URL}#${r.featureId}">guide FACELECT</a>.</p><p>Merci de votre confiance,<br>L’équipe FACELECT</p>`;
   return { subject, html };
 }

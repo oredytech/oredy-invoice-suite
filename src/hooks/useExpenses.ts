@@ -1,5 +1,5 @@
 import { addToSyncQueue, getSyncQueue } from '@/lib/offlineDatabase';
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -92,7 +92,11 @@ export function useExpenses() {
     });
   }, [user?.id, user?.isOffline, isOnline, loadCache, saveCache]);
 
-  useEffect(() => { fetchExpenses(); }, [fetchExpenses]);
+  useEffect(() => {
+    void fetchExpenses();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:expenses`, async () => loadCache(), setExpenses);
+  }, [fetchExpenses]);
 
   const createExpense = async (data: Partial<Expense>): Promise<string | null> => {
     if (!user) return null;

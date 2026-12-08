@@ -4,7 +4,7 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import { toast } from 'sonner';
 import type { FixedCharge } from '@/lib/fixedCharges';
 import { addToSyncQueue, getSyncQueue } from '@/lib/offlineDatabase';
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 
 const fromRow = (r: any): FixedCharge => ({
   id: r.id,
@@ -48,11 +48,9 @@ export function useFixedCharges() {
 
   const fetchCharges = useCallback(async () => {
     if (!user) { setCharges([]); setLoading(false); return; }
-    const cached = read<FixedCharge[]>(key, []);
-    setCharges(cached);
-    setLoading(false);
-    if (!online) return;
-    try {
+    await loadLocalFirst({ key: `${user.id}:fixed-charges`,
+      readLocal: async () => read<FixedCharge[]>(key, []), publish: setCharges, ready: () => setLoading(false),
+      refresh: online ? async () => {
       const pending = read<Pending[]>(pendingKey, []);
       for (const p of pending) {
         await addToSyncQueue('fixed_charge', p.op === 'upsert' ? 'update' : 'delete', p.op === 'upsert' ? p.charge : { id: p.id, userId: user.id });
@@ -66,15 +64,16 @@ export function useFixedCharges() {
         else merged.set(p.data.id, p.data);
       }
       store([...merged.values()]);
-    } catch (e) {
-      console.error('Error loading fixed charges:', e);
-    } finally {
-      setLoading(false);
-    }
+      } : undefined,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id, online, key, pendingKey, store]);
 
-  useEffect(() => { void fetchCharges(); }, [fetchCharges]);
+  useEffect(() => {
+    void fetchCharges();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:fixed-charges`, async () => read<FixedCharge[]>(key, []), setCharges);
+  }, [fetchCharges]);
 
   const saveCharge = async (input: Omit<FixedCharge, 'id' | 'userId' | 'createdAt' | 'updatedAt'> & { id?: string }) => {
     if (!user) return null;

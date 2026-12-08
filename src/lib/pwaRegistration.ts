@@ -19,5 +19,11 @@ export async function registerAppWorker() {
     return;
   }
   // Updates take effect on the next visit, never by reloading an active form.
-  registerSW({ immediate: true });
+  registerSW({ immediate: true, onOfflineReady: () => {
+    // All navigations share a network-first shell, including pages never visited before.
+    void (async () => {
+      const response = await fetch('/index.html');
+      if (response.ok) await (await caches.open('facelect-pages')).put('/index.html', response);
+    })().catch(() => {});
+  } });
 }

@@ -1,4 +1,7 @@
 # Project rules
+- Restore device-only identity until explicit logout, without treating it as a cloud credential; revoked sessions must still require server authentication for sync.
+- AutomaticDownloads stays mounted under OfflineAuthProvider and reuses module loaders, pending-aware caches and cache-update events; progress counts successful downloads rather than browser connectivity.
+- Published app-shell navigations use generated Workbox NetworkFirst with a shared shell key; previews never register app-shell workers and updates never reload active forms.
 - Local-first loaders end loading after the device read, refresh with bounded requests in the background, and re-read local storage; queued edits must survive remote responses because navigator.onLine does not prove internet access.
 - Landlord records use per-user IndexedDB metadata with atomic cache/queue writes and pending-aware remote merges; replay only allowlisted rental tables with stable IDs so weak networks cannot create duplicate rentals or rent receipts.
 - Preserve offline auth context identity in Vite hot data during module updates; store only the context object, never credentials, to keep mounted providers and consumers connected without weakening missing-provider checks.

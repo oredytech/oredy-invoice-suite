@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -138,7 +138,11 @@ export function useDebts() {
     } catch (error) { console.error('Local debts read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
-  useEffect(() => { fetchDebts(); }, [fetchDebts]);
+  useEffect(() => {
+    void fetchDebts();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:debts`, async () => (await getDebtsOffline(user.id)).map(mapDebt), setDebts);
+  }, [fetchDebts]);
 
   const createDebt = async (data: Omit<Debt, 'id' | 'userId' | 'createdAt' | 'updatedAt'> & { createdAt?: string }) => {
     if (!user?.id) return null;

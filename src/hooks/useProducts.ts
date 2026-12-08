@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -126,7 +126,11 @@ export function useProducts() {
     } catch (error) { console.error('Local products read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
-  useEffect(() => { fetchProducts(); }, [fetchProducts]);
+  useEffect(() => {
+    void fetchProducts();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:products`, async () => (await getProductsOffline(user.id)).map(mapFromDB), setProducts);
+  }, [fetchProducts]);
 
   const createProduct = async (data: Omit<Product, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
     if (!user?.id) { toast.error('Vous devez être connecté'); return null; }

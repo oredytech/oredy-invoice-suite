@@ -46,6 +46,7 @@ import PayPage from "@/pages/PayPage";
 import DownloadRedirect from "@/pages/DownloadRedirect";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 import { SyncPromptDialog } from "@/components/sync/SyncPromptDialog";
+import { AutomaticDownloads } from '@/components/sync/AutomaticDownloads';
 import { PendingSharesDialog } from "@/components/sync/PendingSharesDialog";
 
 // School pages
@@ -112,6 +113,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <OfflineAuthProvider>
+        <AutomaticDownloads />
         <TooltipProvider>
           <Toaster />
           <Sonner />

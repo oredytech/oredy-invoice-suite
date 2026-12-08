@@ -108,7 +108,7 @@ export async function loginOffline(
     userId: user.id,
     email: user.email,
     token: generateToken(),
-    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000, // 30 days
+    expiresAt: Number.MAX_SAFE_INTEGER, // Device-only access lasts until explicit logout.
     createdAt: Date.now(),
   };
 
@@ -131,9 +131,8 @@ export async function getCurrentOfflineSession(): Promise<{
   const db = await getAuthDB();
   const session = (await db.get('sessions', token)) as OfflineSession | undefined;
 
-  if (!session || session.expiresAt < Date.now()) {
+  if (!session) {
     localStorage.removeItem('facelect-offline-token');
-    if (session) await db.delete('sessions', token);
     return null;
   }
 

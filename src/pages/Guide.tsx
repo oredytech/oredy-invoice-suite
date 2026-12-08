@@ -19,7 +19,7 @@ import { UPDATE_RELEASES } from '@/config/updateReleases';
 
 // x / y are percentages of the screenshot where the arrow points.
 type Pin = { x: number; y: number; text: string };
-type Lesson = { id: string; title: string; intro: string; image: string; pins: Pin[]; tips?: string[] };
+type Lesson = { id: string; title: string; intro: string; image: string; extraImages?: { image: string; caption: string }[]; pins: Pin[]; tips?: string[] };
 
 const BASE_LESSONS: Lesson[] = [
   {
@@ -159,8 +159,11 @@ const BASE_LESSONS: Lesson[] = [
 // Releases replace a lesson with the same feature ID, otherwise they are appended.
 const LESSONS: Lesson[] = (() => {
   const list = [...BASE_LESSONS];
+  const seen = new Set<string>();
   for (const r of UPDATE_RELEASES) {
-    const lesson: Lesson = { id: r.featureId, title: r.title, intro: r.intro, image: r.image, pins: r.pins, tips: r.steps };
+    if (seen.has(r.featureId)) continue;
+    seen.add(r.featureId);
+    const lesson: Lesson = { id: r.featureId, title: r.title, intro: r.intro, image: r.image, extraImages: r.extraImages, pins: r.pins, tips: r.steps };
     const i = list.findIndex((l) => l.id === r.featureId);
     if (i >= 0) list[i] = { ...lesson, title: list[i].title }; else list.push({ ...lesson, title: `${list.length + 1}. ${r.title}` });
   }
@@ -212,6 +215,7 @@ function Annotated({ lesson }: { lesson: Lesson }) {
             <CheckCircle2 className="h-4 w-4 shrink-0 text-primary mt-0.5" /> {t}
           </li>
         ))}
+        {lesson.extraImages?.map(({ image, caption }) => <li key={image}><figure><img src={image} alt={caption} className="w-full h-auto rounded-xl border" loading="lazy" /><figcaption className="mt-2 text-sm text-muted-foreground">{caption}</figcaption></figure></li>)}
       </ol>
     </div>
   );

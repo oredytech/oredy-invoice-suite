@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -81,7 +81,11 @@ export function useSubscriptionServices() {
     } catch (error) { console.error('Local services read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
-  useEffect(() => { fetchServices(); }, [fetchServices]);
+  useEffect(() => {
+    void fetchServices();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:services`, async () => (await getSubscriptionServicesOffline(user.id)).map(mapService), setServices);
+  }, [fetchServices]);
 
   const createService = async (data: { name: string; description?: string; defaultPrice?: number; defaultCurrency?: string; defaultFrequency?: string }) => {
     if (!user?.id) return null;

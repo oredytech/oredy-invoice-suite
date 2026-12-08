@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
@@ -69,7 +69,11 @@ export function useClients() {
     } catch (error) { console.error('Local clients read failed:', error); }
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud, buildStats]);
 
-  useEffect(() => { fetchClients(); }, [fetchClients]);
+  useEffect(() => {
+    void fetchClients();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:clients`, async () => buildStats((await getClientsOffline(user.id)).map(mapClient)), setClients);
+  }, [fetchClients]);
 
   const createClient = async (clientData: Omit<Client, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
     if (!user?.id) { toast.error('Vous devez être connecté'); return null; }

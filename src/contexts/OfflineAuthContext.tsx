@@ -23,6 +23,7 @@ import {
 import { toast } from 'sonner';
 import { flushLocalChanges } from '@/lib/backgroundSync';
 import { readCachedCloudSession } from '@/lib/cachedCloudSession';
+import { rememberDeviceIdentity, readDeviceIdentity, forgetDeviceIdentity } from '@/lib/deviceIdentity';
 
 interface HybridUser {
   id: string;
@@ -59,6 +60,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
   const [isSyncing, setIsSyncing] = useState(false);
 
   const syncingRef = useRef(false);
+  const signingOutRef = useRef(false);
 
   // Listen for online/offline events
   useEffect(() => {
@@ -89,12 +91,15 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
       // Restore the existing local session before any token refresh can wait on a weak network.
       const cached = await readCachedCloudSession();
       if (cached?.user) {
+        rememberDeviceIdentity({ id: cached.user.id, email: cached.user.email || '', created_at: cached.user.created_at });
         setUser({ id: cached.user.id, email: cached.user.email || '', created_at: cached.user.created_at,
           isOffline: (cached.expires_at ?? 0) * 1000 <= Date.now() });
         setSession({ token: cached.access_token, expiresAt: (cached.expires_at ?? 0) * 1000,
           isOffline: (cached.expires_at ?? 0) * 1000 <= Date.now() });
         setLoading(false);
       } else {
+        const identity = readDeviceIdentity();
+        if (identity) { setUser({ ...identity, isOffline: true }); setLoading(false); }
         const offlineAuth = await getCurrentOfflineSession();
         if (offlineAuth) {
           setUser({ id: offlineAuth.user.id, email: offlineAuth.user.email,
@@ -103,6 +108,9 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
           setLoading(false);
         }
       }
+
+      // A first-time visitor is not left waiting for a network with no data allowance.
+      setLoading(false);
 
       // First, try to get cloud session if online
       if (navigator.onLine) {
@@ -116,6 +124,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
           }
           
           if (cloudSession?.user) {
+            rememberDeviceIdentity({ id: cloudSession.user.id, email: cloudSession.user.email || '', created_at: cloudSession.user.created_at });
             setUser(previous => previous?.id === cloudSession.user.id && !previous.isOffline ? previous : {
               id: cloudSession.user.id,
               email: cloudSession.user.email || '',
@@ -163,7 +172,9 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
 
     // Listen for cloud auth changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, cloudSession) => {
+      (event, cloudSession) => {
+        if (signingOutRef.current) return;
+        if (cloudSession?.user) rememberDeviceIdentity({ id: cloudSession.user.id, email: cloudSession.user.email || '', created_at: cloudSession.user.created_at });
         console.log('Auth event:', event);
         if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
           if (cloudSession?.user) {
@@ -192,38 +203,35 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
             isOffline: false,
           });
         } else if (event === 'SIGNED_OUT') {
-          // Check for offline session
-          const offlineAuth = await getCurrentOfflineSession();
-          if (!offlineAuth) {
-            setUser(null);
-            setSession(null);
-          }
+          // A rejected cloud refresh cannot erase access to already downloaded data.
+          const identity = readDeviceIdentity();
+          setUser(identity ? { ...identity, isOffline: true } : null);
+          setSession(null);
         }
         setLoading(false);
       }
     );
 
     // Periodically check token validity and refresh if needed
-    const tokenRefreshInterval = setInterval(async () => {
-      if (navigator.onLine) {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
-        if (!currentSession && user && !user.isOffline) {
-          // Token expired and couldn't refresh - force re-auth
-          console.log('Session expired, attempting refresh...');
-          const { data, error } = await supabase.auth.refreshSession();
-          if (error || !data.session) {
-            console.log('Refresh failed, signing out');
-            setUser(null);
-            setSession(null);
-            toast.error('Session expirée. Veuillez vous reconnecter.');
-          }
+    let refreshing = false;
+    const renew = async () => {
+      if (!navigator.onLine || refreshing || signingOutRef.current) return;
+      refreshing = true;
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session || (data.session.expires_at ?? 0) * 1000 < Date.now() + 120000) {
+          await supabase.auth.refreshSession();
         }
-      }
-    }, 60000); // Check every minute
+      } catch { /* The device identity stays available during a network failure. */ }
+      finally { refreshing = false; }
+    };
+    const tokenRefreshInterval = setInterval(() => void renew(), 60000);
+    window.addEventListener('online', renew);
 
     return () => {
       subscription.unsubscribe();
       clearInterval(tokenRefreshInterval);
+      window.removeEventListener('online', renew);
     };
   }, []);
 
@@ -279,6 +287,7 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string): Promise<{ error: Error | null }> => {
+    signingOutRef.current = false;
     try {
       if (navigator.onLine) {
         // Try cloud login first
@@ -341,13 +350,13 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
+    signingOutRef.current = true;
+    forgetDeviceIdentity();
+    setUser(null);
+    setSession(null);
     try {
-      if (navigator.onLine) {
-        await supabase.auth.signOut();
-      }
       await logoutOffline();
-      setUser(null);
-      setSession(null);
+      await supabase.auth.signOut({ scope: 'local' });
     } catch (error) {
       console.error('Sign out error:', error);
     }
@@ -363,7 +372,13 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user || user.isOffline) return;
-    const sync = () => { if (navigator.onLine) void flushLocalChanges(user.id); };
+    const sync = async () => {
+      if (!navigator.onLine || syncingRef.current) return;
+      syncingRef.current = true;
+      setIsSyncing(true);
+      try { await flushLocalChanges(user.id); }
+      finally { syncingRef.current = false; setIsSyncing(false); }
+    };
     const interval = window.setInterval(sync, 30_000);
     window.addEventListener('online', sync);
     sync();

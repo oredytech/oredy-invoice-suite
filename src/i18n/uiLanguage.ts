@@ -21,6 +21,7 @@ const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.
 
 /** English labels keyed by the French source text, so untranslated text safely falls back to French. */
 export const EN: Record<string, string> = {
+  'Hors ligne · données locales': 'Offline · device data', 'Téléchargement': 'Downloading', 'Connexion faible · reprise automatique': 'Weak connection · automatic retry', 'Préparation': 'Preparing', 'Synchronisé': 'Synced', 'en attente': 'pending',
   'Sous-total': 'Subtotal', 'N° TVA': 'VAT No.', 'Vente à crédit (enregistrer comme dette)': 'Credit sale (record as a debt)',
   'Vue d’ensemble': 'Overview', 'Tableau de bord': 'Dashboard', 'Rapports': 'Reports',
   'Documents': 'Documents', 'Créer un document': 'Create a document', 'Tous les documents': 'All documents', 'Modèles de documents': 'Document templates',
@@ -51,10 +52,14 @@ export const EN: Record<string, string> = {
   'Choisissez les outils que vous souhaitez garder dans votre menu.': 'Choose the tools you want to keep in your menu.',
   'Retrouvez les explications détaillées et les captures de chaque outil dans le guide complet.': 'Find detailed explanations and screenshots of every tool in the full guide.',
 };
+const SW_SYNC: Record<string, string> = {
+  'Hors ligne · données locales': 'Bila mtandao · data kwenye kifaa', 'Téléchargement': 'Inapakua',
+  'Connexion faible · reprise automatique': 'Mtandao dhaifu · itajaribu tena', 'Préparation': 'Inaandaa', 'Synchronisé': 'Imesawazishwa', 'en attente': 'zinasubiri',
+};
 
 export function translate(text: string, lang: UiLanguage = getUiLanguage()): string {
   if (lang === 'fr') return text;
-  const look = (k: string) => (lang === 'sw' ? SW_GENERATED[k] : EN[k] ?? EN_GENERATED[k]);
+  const look = (k: string) => (lang === 'sw' ? SW_SYNC[k] ?? SW_GENERATED[k] : EN[k] ?? EN_GENERATED[k]);
   const direct = look(text);
   if (direct) return direct;
   // Tolerate a trailing colon and leading emoji around a known label.

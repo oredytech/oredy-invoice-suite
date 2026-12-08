@@ -1,4 +1,4 @@
-import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { loadLocalFirst, watchLocalCache, networkSignal } from '@/lib/localFirst';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Invoice, InvoiceItem, DocumentType, PaymentStatus, Currency } from '@/types/invoice';
@@ -38,11 +38,13 @@ export const useOfflineInvoices = () => {
 
       const invoicesWithItems = await Promise.all(
         (invoicesData || []).map(async (inv) => {
-          const { data: items } = await supabase
+          const { data: items, error: itemsError } = await supabase
             .from('invoice_items')
             .select('*')
             .eq('invoice_id', inv.id)
             .order('sort_order', { ascending: true }).abortSignal(networkSignal());
+
+          if (itemsError) throw itemsError;
 
           return {
             id: inv.id,
@@ -112,7 +114,9 @@ export const useOfflineInvoices = () => {
   }, [user?.id, user?.isOffline, isOnline, fetchFromCloud]);
 
   useEffect(() => {
-    fetchInvoices();
+    void fetchInvoices();
+    if (!user) return;
+    return watchLocalCache(`${user.id}:invoices`, async () => getInvoicesOffline(user.id), setInvoices);
   }, [fetchInvoices]);
 
   const addInvoice = async (

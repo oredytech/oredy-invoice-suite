@@ -50,24 +50,29 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,css,ico,png,svg,woff2,woff,ttf}"],
+        globPatterns: ["**/*.{html,js,css,ico,png,svg,webp,jpg,jpeg,woff2,woff,ttf}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         navigateFallback: null,
         navigateFallbackDenylist: [
           /^\/sign-contract\//,
           /\/inscription$/,
           /^\/api\//,
+          /^\/~oauth/,
         ],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
             urlPattern: ({ request, url }) => request.mode === 'navigate' && !url.pathname.startsWith('/~oauth'),
             handler: 'NetworkFirst',
-            options: { networkTimeoutSeconds: 5 },
+            options: {
+              cacheName: 'facelect-pages',
+              networkTimeoutSeconds: 3,
+              plugins: [{ cacheKeyWillBeUsed: async ({ request }) => new URL('/index.html', request.url).href }],
+            },
           },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-            handler: "CacheFirst",
+            handler: "StaleWhileRevalidate",
             options: {
               cacheName: "google-fonts-stylesheets",
               expiration: {
@@ -78,7 +83,7 @@ export default defineConfig(({ mode }) => ({
           },
           {
             urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-            handler: "CacheFirst",
+            handler: "StaleWhileRevalidate",
             options: {
               cacheName: "google-fonts-webfonts",
               expiration: {
@@ -89,7 +94,7 @@ export default defineConfig(({ mode }) => ({
           },
           {
             urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp)$/i,
-            handler: "CacheFirst",
+            handler: "StaleWhileRevalidate",
             options: {
               cacheName: "images-cache",
               expiration: {
