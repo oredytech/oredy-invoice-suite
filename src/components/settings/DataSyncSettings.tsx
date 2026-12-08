@@ -1,5 +1,7 @@
 import { EmojiIcon } from '@/components/common/EmojiIcon';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useSyncExternalStore } from 'react';
+import { getFolderStatus, subscribeFolderStatus, selectExternalDeviceFolder } from '@/lib/deviceFolder';
+import { collectDeviceSnapshot, restoreDeviceSnapshot } from '@/lib/deviceSnapshot';
 import { RefreshCw, FolderOpen, Download, Upload, FileJson, CheckCircle2, AlertCircle, Wifi, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,7 +31,8 @@ export default function DataSyncSettings() {
   }>({ pendingCount: 0, lastSyncedAt: null, lastModified: null });
   const [userData, setUserData] = useState<SyncData | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [folderHandle, setFolderHandle] = useState<FileSystemDirectoryHandle | null>(null);
+  const [folderName, setFolderName] = useState('');
+  const folder = useSyncExternalStore(subscribeFolderStatus, getFolderStatus);
 
   const supportsFileSystem = 'showDirectoryPicker' in window;
 
@@ -57,25 +60,16 @@ export default function DataSyncSettings() {
   };
 
   const handleSelectFolder = async () => {
+    if (!user) return;
     if (!supportsFileSystem) {
       toast.error('Votre navigateur ne supporte pas cette fonctionnalité');
       return;
     }
 
     try {
-      const handle = await (window as any).showDirectoryPicker({
-        mode: 'readwrite',
-        startIn: 'documents',
-      });
-      setFolderHandle(handle);
-      
-      // Create FACELECT folder
-      const facelFolder = await handle.getDirectoryHandle('FACELECT', { create: true });
-      
-      toast.success(`Dossier "${handle.name}/FACELECT" sélectionné`);
-      
-      // Auto-export current data
-      await exportToFolder(facelFolder);
+      const name = await selectExternalDeviceFolder(user.id);
+      setFolderName(name);
+      toast.success(`Copie automatique dans "${name}" activée`);
     } catch (error: any) {
       if (error.name !== 'AbortError') {
         toast.error('Erreur lors de la sélection du dossier');
@@ -83,28 +77,16 @@ export default function DataSyncSettings() {
     }
   };
 
-  const exportToFolder = async (dirHandle?: FileSystemDirectoryHandle) => {
+  const exportToFolder = async () => {
     if (!user?.id) return;
     
     setExporting(true);
     try {
-      const data = await getLocalUserData(user.id);
-      if (!data) {
-        toast.error('Aucune donnée à exporter');
-        return;
-      }
-
-      const jsonContent = exportDataToJSON(data);
+      const data = await collectDeviceSnapshot(user.id);
+      const jsonContent = JSON.stringify(data, null, 2);
       const fileName = `facelect-backup-${new Date().toISOString().split('T')[0]}.json`;
 
-      if (dirHandle || folderHandle) {
-        const targetDir = dirHandle || folderHandle;
-        const fileHandle = await targetDir!.getFileHandle(fileName, { create: true });
-        const writable = await fileHandle.createWritable();
-        await writable.write(jsonContent);
-        await writable.close();
-        toast.success('Données exportées avec succès');
-      } else {
+      {
         // Fallback: download file
         const blob = new Blob([jsonContent], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -140,8 +122,10 @@ export default function DataSyncSettings() {
 
       try {
         const content = await file.text();
-        await importDataFromJSON(user.id, content);
-        toast.success('Données importées avec succès');
+        const parsed = JSON.parse(content);
+        if (parsed.version === 1 && parsed.userId) await restoreDeviceSnapshot(user.id, parsed);
+        else await importDataFromJSON(user.id, content);
+        toast.success('Sauvegarde vérifiée ; restauration réservée à un stockage local vide');
         await loadData();
       } catch (error) {
         toast.error("Erreur lors de l'importation");
@@ -245,23 +229,23 @@ export default function DataSyncSettings() {
             Dossier de sauvegarde local
           </CardTitle>
           <CardDescription className="text-xs sm:text-sm">
-            {supportsFileSystem
-              ? 'Sélectionnez un dossier pour sauvegarder automatiquement vos données en JSON'
-              : 'Téléchargez vos données en format JSON'}
+            facelect_database — sauvegarde automatique, sans date d’expiration
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          {supportsFileSystem && (
+          {(
             <div className="p-3 sm:p-4 rounded-lg border bg-gradient-to-r from-facelect-blue/10 to-facelect-green/10">
               <div className="flex items-center gap-2 mb-2">
                 <FileJson className="w-4 h-4 text-facelect-blue" />
                 <span className="font-medium text-sm sm:text-base">
-                  {folderHandle ? `Dossier: ${folderHandle.name}/FACELECT` : 'Aucun dossier sélectionné'}
+                  {folder.available ? 'facelect_database' : 'Stockage local de l’appareil'}
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                Vos données (connexion, factures, modèles) seront sauvegardées automatiquement en JSON.
+                {folder.error || (folder.busy ? 'Enregistrement en cours…' : folder.savedAt ? `Dernière copie JSON : ${new Date(folder.savedAt).toLocaleString('fr-FR')}` : 'Préparation du dossier privé…')}
               </p>
+              <p className="text-xs text-muted-foreground mt-2">{folder.persisted ? 'Stockage persistant accordé.' : 'Conservation soumise aux règles du navigateur.'} Effacer les données du navigateur peut supprimer ce dossier. Les identifiants de connexion au serveur ne sont pas exportés.</p>
+              {folderName && <p className="text-xs mt-2 break-all">Copie supplémentaire : {folderName}</p>}
             </div>
           )}
 
@@ -273,7 +257,7 @@ export default function DataSyncSettings() {
                 className="flex-1 gap-2"
               >
                 <FolderOpen className="w-4 h-4" />
-                <span className="text-sm">Choisir le dossier</span>
+                <span className="text-sm">Ajouter un dossier visible</span>
               </Button>
             )}
             <Button

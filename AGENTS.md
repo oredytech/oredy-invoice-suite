@@ -1,4 +1,6 @@
 # Project rules
+- Device JSON backups use per-user OPFS directories, explicit allowlists without cloud credentials, and restore only an empty device cache before mounting loaders; this prevents stale backups from overwriting live edits or resurrecting cleared queues.
+- Local device locks use PBKDF2 password proofs and verified platform WebAuthn assertions, never cloud credentials; locking hides rather than unmounts active forms, and recovery requires real account reauthentication.
 - Restore device-only identity until explicit logout, without treating it as a cloud credential; revoked sessions must still require server authentication for sync.
 - AutomaticDownloads stays mounted under OfflineAuthProvider and reuses module loaders, pending-aware caches and cache-update events; progress counts successful downloads rather than browser connectivity.
 - Published app-shell navigations use generated Workbox NetworkFirst with a shared shell key; previews never register app-shell workers and updates never reload active forms.

@@ -8,6 +8,9 @@ import freeTemplateStudioAsset from '@/assets/guide/guide-free-template-studio.p
 import reportsMobileAsset from '@/assets/guide/guide-reports-mobile.png.asset.json';
 import syncDeviceAsset from '@/assets/guide/guide-sync-device-desktop.png.asset.json';
 import syncMobileAsset from '@/assets/guide/guide-sync-device-mobile.png.asset.json';
+import deviceFolderAsset from '@/assets/guide/guide-device-folder.png.asset.json';
+import deviceSecurityAsset from '@/assets/guide/guide-device-security.png.asset.json';
+import deviceLockAsset from '@/assets/guide/guide-device-lock-mobile.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -26,6 +29,24 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-08-device-folder-lock',
+    featureId: 'donnees-hors-ligne',
+    title: 'Dossier local permanent et protection de votre appareil',
+    intro: 'Après une première connexion avec internet, FACELECT conserve votre accès local et copie automatiquement les données gérées hors ligne en JSON dans un dossier privé facelect_database, séparé par compte. Les documents, clients, produits, dettes, abonnements, dépenses, logements et opérations en attente n’ont aucune date d’expiration imposée par FACELECT. Le dossier est vérifié avant l’affichage pour restaurer un cache vide ; une copie précédente permet de récupérer un fichier endommagé. Le téléchargement automatique et la ligne de progression mobile restent actifs.',
+    image: deviceFolderAsset.url,
+    extraImages: [{ image: deviceSecurityAsset.url, caption: 'Paramètres > Stockage : ajoutez une protection facultative.' }, { image: deviceLockAsset.url, caption: 'Le déverrouillage local fonctionne sans connexion au serveur.' }],
+    pins: [{ x: 23, y: 45, text: 'Le dossier privé est créé automatiquement ; la date indique la dernière copie réussie.' }],
+    steps: [
+      'Ouvrez FACELECT avec internet et connectez-vous une première fois sur cet appareil. Laissez les données se télécharger automatiquement.',
+      'Dans Paramètres > Sync, consultez facelect_database et la dernière copie JSON. Le dossier privé est réservé au navigateur : il ne se trouve pas dans le dossier Documents du téléphone.',
+      'Travaillez normalement avec ou sans connexion. Les changements sont sauvegardés sur l’appareil d’abord, copiés en JSON puis envoyés au serveur après environ deux minutes quand il répond. Les pourcentages correspondent aux téléchargements et envois réussis.',
+      'Dans Paramètres > Stockage, vous pouvez définir un mot de passe local, ou activer la reconnaissance de l’appareil lorsque disponible : empreinte, visage ou code de l’appareil selon le navigateur. Cette protection est facultative, fonctionne hors ligne et ne chiffre pas les fichiers JSON.',
+      'Le bouton Verrouiller ferme l’accès visible sans effacer une saisie en cours. Au retour dans l’application, votre protection locale est demandée ; elle ne constitue pas une nouvelle connexion au compte. En cas d’oubli, la récupération exige le mot de passe du compte et internet.',
+      'Vous pouvez exporter une copie JSON. Sur un navigateur compatible, Ajouter un dossier visible exige votre autorisation une première fois et crée une copie supplémentaire dans facelect_database ; si le navigateur retire l’autorisation, il faudra l’accorder à nouveau. L’importation de la nouvelle sauvegarde est réservée à un stockage local vide et au même compte.',
+      'Ne supprimez pas les données du navigateur si vous voulez garder le dossier privé : aucun site ne garantit sa conservation après un effacement, une désinstallation ou un changement d’appareil. Une déconnexion volontaire retire l’accès automatique ; une session distante révoquée nécessite une reconnexion pour synchroniser. La toute première installation exige internet, et la réouverture sans internet nécessite la version publiée. Les paiements, emails et invitations nécessitent toujours internet.',
+    ],
+  },
   {
     releaseId: '2026-12-08-device-auto-download',
     featureId: 'donnees-hors-ligne',

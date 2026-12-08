@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import LocalStorageSettings from '@/components/settings/LocalStorageSettings';
 import DataSyncSettings from '@/components/settings/DataSyncSettings';
+import { DeviceSecuritySettings } from '@/components/settings/DeviceSecuritySettings';
 import LegalInfoSection from '@/components/settings/LegalInfoSection';
 import { SECTORS } from '@/config/sectors';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -401,6 +402,7 @@ export default function Settings() {
         </TabsContent>
 
         <TabsContent value="storage" className="space-y-4 sm:space-y-6">
+          <DeviceSecuritySettings />
           <LocalStorageSettings />
         </TabsContent>
 

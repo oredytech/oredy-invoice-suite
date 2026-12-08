@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Dossier privé facelect_database : sauvegarde JSON automatique sans expiration, restauration avant affichage, export complet ; verrouillage local facultatif par mot de passe et biométrie ; tests, guide et brouillon
 - [x] Connexion locale durable, téléchargement automatique de 13 groupes, progression réelle et barre mobile 4 px ; 20 tests, client envoyé puis téléchargé sur appareil vierge et relu sans serveur, guide et brouillon illustré vérifiés sans envoi. Réouverture complètement sans internet à vérifier après publication ; opérations scolaires, emails et paiements restent dépendants du serveur.
 - [x] Rapports mobile : filtres et exports sur deux lignes, onglets horizontaux, cartes et totaux sans débordement ; cinq onglets vérifiés à 360 px, montant très long et ordinateur contrôlés, guide illustré et brouillon vérifiés sans envoi
 - [x] Atelier de modèles libre : déplacement/redimensionnement, textes, images, calques et blocs dynamiques ; PDF A4, mobile 360 px, rechargement, 209 tests, capture guide et brouillon illustré vérifiés

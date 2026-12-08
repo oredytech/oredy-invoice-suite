@@ -98,6 +98,7 @@ async function getDB(): Promise<IDBPDatabase> {
 async function saveToStore(storeName: string, data: any): Promise<void> {
   const db = await getDB();
   await db.put(storeName, { ...data, localUpdatedAt: Date.now() });
+  window.dispatchEvent(new Event('facelect-local-written'));
 }
 
 async function getAllFromStore(storeName: string, userId: string): Promise<any[]> {
@@ -113,6 +114,7 @@ async function getFromStore(storeName: string, id: string): Promise<any | null> 
 async function deleteFromStore(storeName: string, id: string): Promise<void> {
   const db = await getDB();
   await db.delete(storeName, id);
+  window.dispatchEvent(new Event('facelect-local-written'));
 }
 
 async function bulkSaveToStore(storeName: string, items: any[]): Promise<void> {
@@ -186,6 +188,7 @@ export async function bulkSaveTemplates(templates: DocumentTemplate[]): Promise<
 export async function saveProfileOffline(profile: OfflineProfile): Promise<void> {
   const db = await getDB();
   await db.put('profiles', profile);
+  window.dispatchEvent(new Event('facelect-local-written'));
 }
 
 export async function getProfileOffline(userId: string): Promise<OfflineProfile | null> {
@@ -403,6 +406,7 @@ export async function addToSyncQueue(
     retryCount: 0,
   };
   await db.put('syncQueue', item);
+  window.dispatchEvent(new Event('facelect-local-written'));
 }
 
 export async function saveRentalLocally(key: string, data: any, action: 'update' | 'delete') {
@@ -438,6 +442,7 @@ export async function getSyncQueue(): Promise<SyncQueueItem[]> {
 export async function removeSyncQueueItem(id: string): Promise<void> {
   const db = await getDB();
   await db.delete('syncQueue', id);
+  window.dispatchEvent(new Event('facelect-local-written'));
 }
 
 export async function updateSyncQueueItem(item: SyncQueueItem): Promise<void> {

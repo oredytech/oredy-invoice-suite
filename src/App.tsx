@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { OfflineAuthProvider } from "@/contexts/OfflineAuthContext";
 import { useOfflineAuth } from "@/contexts/OfflineAuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { DeviceAccessGate } from '@/components/auth/DeviceAccessGate';
+import { AutomaticDeviceBackup } from '@/components/sync/AutomaticDeviceBackup';
 import FeatureGuard from "@/components/auth/FeatureGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
@@ -113,6 +115,8 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <OfflineAuthProvider>
+        <DeviceAccessGate>
+        <AutomaticDeviceBackup />
         <AutomaticDownloads />
         <TooltipProvider>
           <Toaster />
@@ -185,6 +189,7 @@ function App() {
             <PendingSharesDialog />
           </BrowserRouter>
         </TooltipProvider>
+        </DeviceAccessGate>
       </OfflineAuthProvider>
     </QueryClientProvider>
   );
