@@ -27,7 +27,7 @@
 - Admin broadcast emails accept editor HTML only after server-side sanitize-html (allowlisted tags/styles) and https-only CTA links, to prevent injected markup in mass emails.
 - Ready-made (admin) templates never carry the admin's logo/signature/stamp to other users; identity is filled from the user's own templates/profile, and a DB trigger restricts is_admin_template to admins.
 - Interface translations live in src/i18n/uiLanguage.ts keyed by the French source text with French fallback, so untranslated strings never break the UI.
-- Whole-app English uses a DOM translator (src/i18n/domTranslator.ts) over the French-keyed dictionary (src/i18n/enDictionary.ts generated from source strings), documents included; data-no-translate stays available for user-entered content.
+- Whole-app translation (English, Kiswahili) uses a DOM translator (src/i18n/domTranslator.ts) over French-keyed dictionaries (enDictionary.ts, swDictionary.ts generated from source strings), documents included; data-no-translate stays available for user-entered content.
 
 - Debt updates commit history, debt and queue in one IndexedDB transaction; cache history per user and replay stable history IDs so additions appear offline and do not duplicate after reconnection.
 - Free document layouts store normalized percentage-based blocks on document_templates; one renderer drives editing, preview and paginated PDF, automatic templates remain supported, and local canvas images upload during queue replay.

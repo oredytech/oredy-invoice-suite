@@ -26,9 +26,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const { lang, setLang, t } = useUiLanguage();
+  const LANGS = { fr: ['FR', 'Français'], en: ['EN', 'English'], sw: ['SW', 'Kiswahili'] } as const;
+  const nextLang = lang === 'fr' ? 'en' : lang === 'en' ? 'sw' : 'fr';
   const langToggle = (
-    <Button variant="ghost" onClick={() => setLang(lang === 'en' ? 'fr' : 'en')} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent" aria-label={t('Langue')}>
-      <span className="w-4 mr-2 text-xs font-bold">{lang === 'en' ? 'FR' : 'EN'}</span>{lang === 'en' ? 'Français' : 'English'}
+    <Button variant="ghost" onClick={() => setLang(nextLang)} className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent" aria-label={t('Langue')}>
+      <span className="w-4 mr-2 text-xs font-bold">{LANGS[nextLang][0]}</span>{LANGS[nextLang][1]}
     </Button>
   );
   const { isNavVisible, canAccess, sectorConfig } = usePermissions();
@@ -184,7 +186,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 <Button variant="ghost" size="icon" aria-label={t('Guide rapide')} title={t('Guide rapide')} onClick={startTour} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">
                   <CircleHelp className="h-5 w-5" />
                 </Button>
-                <Button variant="ghost" size="icon" aria-label={lang === 'en' ? 'Français' : 'English'} title={lang === 'en' ? 'Français' : 'English'} onClick={() => setLang(lang === 'en' ? 'fr' : 'en')} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">
+                <Button variant="ghost" size="icon" aria-label={LANGS[nextLang][1]} title={LANGS[nextLang][1]} onClick={() => setLang(nextLang)} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">
                   <Languages className="h-5 w-5" />
                 </Button>
                 <Button variant="ghost" size="icon" aria-label={t('Déconnexion')} title={t('Déconnexion')} onClick={() => { signOut(); setMobileMenuOpen(false); }} className="h-11 w-11 text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white">

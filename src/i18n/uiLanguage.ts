@@ -1,15 +1,17 @@
 import { EN_GENERATED } from './enDictionary';
+import { SW_GENERATED } from './swDictionary';
 import { useSyncExternalStore } from 'react';
 
-export type UiLanguage = 'fr' | 'en';
+export type UiLanguage = 'fr' | 'en' | 'sw';
+const norm = (l: string | null): UiLanguage => (l === 'en' || l === 'sw' ? l : 'fr');
 const KEY = 'facelect-ui-language';
 const listeners = new Set<() => void>();
 
 export function getUiLanguage(): UiLanguage {
-  try { return localStorage.getItem(KEY) === 'en' ? 'en' : 'fr'; } catch { return 'fr'; }
+  try { return norm(localStorage.getItem(KEY)); } catch { return 'fr'; }
 }
 export function setUiLanguage(lang: string) {
-  const next: UiLanguage = lang === 'en' ? 'en' : 'fr';
+  const next = norm(lang);
   try { localStorage.setItem(KEY, next); } catch { /* Storage may be unavailable. */ }
   document.documentElement.lang = next;
   listeners.forEach(l => l());
@@ -51,12 +53,13 @@ export const EN: Record<string, string> = {
 };
 
 export function translate(text: string, lang: UiLanguage = getUiLanguage()): string {
-  if (lang !== 'en') return text;
-  const direct = EN[text] ?? EN_GENERATED[text];
+  if (lang === 'fr') return text;
+  const look = (k: string) => (lang === 'sw' ? SW_GENERATED[k] : EN[k] ?? EN_GENERATED[k]);
+  const direct = look(text);
   if (direct) return direct;
   // Tolerate a trailing colon and leading emoji around a known label.
   const m = text.match(/^([^\p{L}\d]*)(.+?)(\s*:)?$/u);
-  if (m && (m[1] || m[3])) { const inner = EN[m[2]] ?? EN_GENERATED[m[2]]; if (inner) return `${m[1]}${inner}${m[3] ?? ''}`; }
+  if (m && (m[1] || m[3])) { const inner = look(m[2]); if (inner) return `${m[1]}${inner}${m[3] ?? ''}`; }
   return text;
 }
 

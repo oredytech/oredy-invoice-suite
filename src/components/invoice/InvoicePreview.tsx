@@ -39,7 +39,7 @@ interface InvoicePreviewProps {
 export default function InvoicePreview({ invoice, template, onDownload, companyProfile, language: requestedLanguage = 'fr' }: InvoicePreviewProps) {
   const { lang: uiLang } = useUiLanguage();
   // An English interface produces English documents; other explicit document languages are kept.
-  const language: Language = uiLang === 'en' && requestedLanguage === 'fr' ? 'en' : requestedLanguage;
+  const language: Language = uiLang !== 'fr' && requestedLanguage === 'fr' ? uiLang : requestedLanguage;
   if (template?.layoutMode === 'free') {
     return <FreeTemplateCanvas template={template} invoice={invoice} companyProfile={companyProfile} language={language} />;
   }
