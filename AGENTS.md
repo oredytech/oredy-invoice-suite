@@ -1,4 +1,5 @@
 # Project rules
+- Visible backups reuse the automatic device snapshot loop with per-user files and independent error/progress state; renew folder permissions only on explicit clicks and retry failed writes even when the private snapshot is unchanged, so visible copies cannot silently stop or weaken private storage.
 - Device JSON backups use per-user OPFS directories, explicit allowlists without cloud credentials, and restore only an empty device cache before mounting loaders; this prevents stale backups from overwriting live edits or resurrecting cleared queues.
 - Local device locks use PBKDF2 password proofs and verified platform WebAuthn assertions, never cloud credentials; locking hides rather than unmounts active forms, and recovery requires real account reauthentication.
 - Restore device-only identity until explicit logout, without treating it as a cloud credential; revoked sessions must still require server authentication for sync.

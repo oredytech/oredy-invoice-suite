@@ -1,6 +1,6 @@
 import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useEffect, useSyncExternalStore } from 'react';
-import { getFolderStatus, subscribeFolderStatus, selectExternalDeviceFolder } from '@/lib/deviceFolder';
+import { getFolderStatus, subscribeFolderStatus, selectExternalDeviceFolder, authorizeExternalDeviceFolder } from '@/lib/deviceFolder';
 import { collectDeviceSnapshot, restoreDeviceSnapshot } from '@/lib/deviceSnapshot';
 import { RefreshCw, FolderOpen, Download, Upload, FileJson, CheckCircle2, AlertCircle, Wifi, WifiOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,7 +31,6 @@ export default function DataSyncSettings() {
   }>({ pendingCount: 0, lastSyncedAt: null, lastModified: null });
   const [userData, setUserData] = useState<SyncData | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [folderName, setFolderName] = useState('');
   const folder = useSyncExternalStore(subscribeFolderStatus, getFolderStatus);
 
   const supportsFileSystem = 'showDirectoryPicker' in window;
@@ -68,12 +67,21 @@ export default function DataSyncSettings() {
 
     try {
       const name = await selectExternalDeviceFolder(user.id);
-      setFolderName(name);
       toast.success(`Copie automatique dans "${name}" activée`);
     } catch (error: any) {
       if (error.name !== 'AbortError') {
         toast.error('Erreur lors de la sélection du dossier');
       }
+    }
+  };
+
+  const handleAuthorizeFolder = async () => {
+    if (!user) return;
+    try {
+      await authorizeExternalDeviceFolder(user.id);
+      toast.success('Copie automatique dans le dossier visible reprise');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Autorisation du dossier impossible');
     }
   };
 
@@ -245,7 +253,15 @@ export default function DataSyncSettings() {
                 {folder.error || (folder.busy ? 'Enregistrement en cours…' : folder.savedAt ? `Dernière copie JSON : ${new Date(folder.savedAt).toLocaleString('fr-FR')}` : 'Préparation du dossier privé…')}
               </p>
               <p className="text-xs text-muted-foreground mt-2">{folder.persisted ? 'Stockage persistant accordé.' : 'Conservation soumise aux règles du navigateur.'} Effacer les données du navigateur peut supprimer ce dossier. Les identifiants de connexion au serveur ne sont pas exportés.</p>
-              {folderName && <p className="text-xs mt-2 break-all">Copie supplémentaire : {folderName}</p>}
+            </div>
+          )}
+
+          {folder.externalName && (
+            <div className="border rounded-lg p-3 space-y-2" data-no-translate>
+              <p className="font-medium text-sm flex items-center gap-2"><FolderOpen className="w-4 h-4 text-primary shrink-0" />Copie visible : {folder.externalName}</p>
+              <p className="text-xs text-muted-foreground break-words">{folder.externalError || (folder.externalSavedAt ? `Dernière copie visible : ${new Date(folder.externalSavedAt).toLocaleString('fr-FR')}` : 'Préparation de la copie visible…')}</p>
+              <p className="text-xs text-muted-foreground">Un fichier JSON distinct par compte, actualisé automatiquement après vos modifications, même sans internet. Les identifiants de connexion au serveur ne sont pas inclus.</p>
+              {folder.externalPermission !== 'granted' && <Button variant="outline" onClick={handleAuthorizeFolder} className="gap-2"><FolderOpen className="w-4 h-4" />Autoriser à nouveau le dossier</Button>}
             </div>
           )}
 
@@ -257,7 +273,7 @@ export default function DataSyncSettings() {
                 className="flex-1 gap-2"
               >
                 <FolderOpen className="w-4 h-4" />
-                <span className="text-sm">Ajouter un dossier visible</span>
+                <span className="text-sm">{folder.externalName ? 'Changer le dossier visible' : 'Ajouter un dossier visible'}</span>
               </Button>
             )}
             <Button

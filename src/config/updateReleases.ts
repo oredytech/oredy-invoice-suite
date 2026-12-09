@@ -11,6 +11,8 @@ import syncMobileAsset from '@/assets/guide/guide-sync-device-mobile.png.asset.j
 import deviceFolderAsset from '@/assets/guide/guide-device-folder.png.asset.json';
 import deviceSecurityAsset from '@/assets/guide/guide-device-security.png.asset.json';
 import deviceLockAsset from '@/assets/guide/guide-device-lock-mobile.png.asset.json';
+import visibleFolderAsset from '@/assets/guide/guide-visible-device-folder.png.asset.json';
+import visibleRenewAsset from '@/assets/guide/guide-visible-folder-renew.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -29,6 +31,24 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-09-visible-device-folder',
+    featureId: 'donnees-hors-ligne',
+    title: 'Copie automatique dans un dossier visible et accès hors ligne',
+    intro: 'Après votre première connexion, FACELECT garde les données sans expiration imposée et les copie automatiquement dans son dossier privé facelect_database. Vous pouvez maintenant autoriser une copie supplémentaire dans un dossier visible sur les navigateurs compatibles. Chaque compte a son propre fichier JSON, mis à jour après les modifications, même sans internet. Les deux copies restent distinctes : une autorisation visible retirée ne bloque pas la sauvegarde privée.',
+    image: visibleFolderAsset.url,
+    extraImages: [{ image: visibleRenewAsset.url, caption: 'Lorsque l’autorisation est retirée, la copie visible le signale ; autorisez à nouveau le dossier pour reprendre.' }, { image: deviceSecurityAsset.url, caption: 'La protection facultative de l’appareil reste disponible dans Paramètres > Stockage.' }],
+    pins: [{ x: 26, y: 59, text: 'La dernière copie visible indique un enregistrement réussi, distinct du dossier privé.' }],
+    steps: [
+      'Connectez-vous une première fois avec internet et laissez vos données se télécharger. Les données locales ne comportent aucune date d’expiration imposée par FACELECT.',
+      'Dans Paramètres > Sync, cliquez sur Ajouter un dossier visible, choisissez un emplacement et autorisez sa lecture et son écriture. FACELECT y crée facelect_database avec un fichier JSON distinct par compte. Cette option nécessite un navigateur compatible, comme Chrome ou Edge sur ordinateur.',
+      'Continuez votre travail avec ou sans internet. Vos changements sont d’abord enregistrés sur l’appareil puis copiés automatiquement, généralement sous cinq secondes tant que FACELECT reste ouvert. La date de dernière copie visible confirme le succès ; aucun nouveau choix de dossier n’est demandé à chaque modification.',
+      'Si le navigateur retire l’autorisation, cliquez sur Autoriser à nouveau le dossier. En cas de dossier inaccessible, vérifiez son emplacement ; la copie privée reste active et la copie visible sera retentée automatiquement. Changer le dossier visible choisit une nouvelle destination sans supprimer l’ancienne copie.',
+      'Le dossier privé est vérifié avant l’affichage pour restaurer un cache vide sans remplacer vos modifications actuelles. Pour une copie visible conservée après effacement du navigateur, reconnectez-vous au même compte puis utilisez Importer JSON sur un stockage vide. Les identifiants de connexion au serveur ne sont pas exportés.',
+      'Dans Paramètres > Stockage, vous pouvez activer une protection locale par mot de passe ou reconnaissance de l’appareil lorsque disponible. Le verrouillage préserve les formulaires mais ne chiffre pas les fichiers JSON : gardez le dossier visible dans un emplacement privé.',
+      'La toute première installation demande internet. Le dossier privé peut disparaître après effacement du navigateur ; la copie visible dépend de votre appareil et de votre emplacement de sauvegarde. Une déconnexion volontaire retire l’accès automatique, et une session distante révoquée exige une reconnexion pour synchroniser. Les paiements, emails et invitations nécessitent internet.',
+    ],
+  },
   {
     releaseId: '2026-12-08-device-folder-lock',
     featureId: 'donnees-hors-ligne',
