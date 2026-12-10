@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/common/PhoneInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Loader2, Mail, Plus, Trash2, Truck, UserCheck, WifiOff, X } from 'lucide-react';
 import { FunctionsHttpError } from '@supabase/supabase-js';
@@ -232,7 +233,7 @@ export default function SuppliersPanel({ products, onStockChanged, onPendingCoun
           <form className="space-y-3" onSubmit={e => { e.preventDefault(); void addSupplier(); }}>
             <div className="space-y-2"><Label htmlFor="sup-name">Nom *</Label><Input id="sup-name" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Ex. Ets Mwamba" /></div>
             <div className="space-y-2"><Label htmlFor="sup-email">Email *</Label><Input id="sup-email" type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
-            <div className="space-y-2"><Label htmlFor="sup-phone">Téléphone</Label><Input id="sup-phone" type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            <div className="space-y-2"><Label htmlFor="sup-phone">Téléphone</Label><PhoneInput id="sup-phone" value={form.phone} onValueChange={v => setForm(f => ({ ...f, phone: v }))} /></div>
             <div className="flex gap-2"><Button type="button" variant="outline" className="flex-1" onClick={() => setAdding(false)}>Annuler</Button><Button type="submit" className="flex-1" disabled={busy === 'add'}>{busy === 'add' ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Inviter'}</Button></div>
           </form>
         </DialogContent>

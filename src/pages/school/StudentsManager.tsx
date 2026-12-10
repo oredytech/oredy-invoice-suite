@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/common/PhoneInput';
 import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useState, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -163,7 +164,7 @@ export default function StudentsManager() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div><Label>Téléphone</Label><Input value={form.parent_phone} onChange={e => setForm({...form, parent_phone: e.target.value})} placeholder="+243..." /></div>
+                  <div><Label>Téléphone</Label><PhoneInput value={form.parent_phone} onValueChange={v => setForm({...form, parent_phone: v})} placeholder="+243..." /></div>
                   <div><Label>Email</Label><Input type="email" value={form.parent_email} onChange={e => setForm({...form, parent_email: e.target.value})} placeholder="email@parent.com" /></div>
                   <div><Label>Adresse du parent</Label><Input value={form.parent_address} onChange={e => setForm({...form, parent_address: e.target.value})} placeholder="Adresse" /></div>
                   <div><Label>Profession</Label><Input value={form.parent_profession} onChange={e => setForm({...form, parent_profession: e.target.value})} placeholder="Profession" /></div>

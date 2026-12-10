@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/common/PhoneInput';
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { loadLocalFirst } from '@/lib/localFirst';
@@ -460,7 +461,7 @@ export default function Rentals() {
               </Select></div>
             <div><Label>Locataire *</Label><Input value={leaseDlg.tenant_name} onChange={(e) => setLeaseDlg({ ...leaseDlg, tenant_name: e.target.value })} /></div>
             <div className="grid grid-cols-2 gap-2">
-              <div><Label>Téléphone (WhatsApp)</Label><Input value={leaseDlg.tenant_phone || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, tenant_phone: e.target.value })} placeholder="243..." /></div>
+              <div><Label>Téléphone (WhatsApp)</Label><PhoneInput value={leaseDlg.tenant_phone || ''} onValueChange={(v) => setLeaseDlg({ ...leaseDlg, tenant_phone: v })} placeholder="243..." /></div>
               <div><Label>Email</Label><Input type="email" value={leaseDlg.tenant_email || ''} onChange={(e) => setLeaseDlg({ ...leaseDlg, tenant_email: e.target.value })} /></div>
               <div><Label>Loyer mensuel</Label><Input type="number" value={leaseDlg.rent_amount} onChange={(e) => setLeaseDlg({ ...leaseDlg, rent_amount: e.target.value })} /></div>
               <div><Label>Devise</Label><CurrencySelect value={leaseDlg.currency} onChange={(v) => setLeaseDlg({ ...leaseDlg, currency: v })} /></div>

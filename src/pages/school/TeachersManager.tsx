@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/common/PhoneInput';
 import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState } from 'react';
@@ -72,7 +73,7 @@ export default function TeachersManager() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div><Label>Email</Label><Input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
-                <div><Label>Téléphone</Label><Input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+                <div><Label>Téléphone</Label><PhoneInput value={form.phone} onValueChange={v => setForm({ ...form, phone: v })} /></div>
               </div>
               <div>
                 <Label>Matière</Label>

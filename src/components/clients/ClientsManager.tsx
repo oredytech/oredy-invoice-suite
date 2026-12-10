@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/common/PhoneInput';
 import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { useMemo, useState } from 'react';
 import { useOfflineInvoices } from '@/hooks/useOfflineInvoices';
@@ -188,7 +189,7 @@ export default function ClientsManager() {
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="phone">Téléphone</Label>
-                  <Input id="phone" value={formData.phone} onChange={(e) => setFormData(f => ({ ...f, phone: e.target.value }))} placeholder="+243 ..." />
+                  <PhoneInput id="phone" value={formData.phone} onValueChange={(v) => setFormData(f => ({ ...f, phone: v }))} onContactName={(n) => setFormData(f => (f.name ? f : { ...f, name: n }))} placeholder="+243 ..." />
                 </div>
               </div>
               <div className="grid gap-2">

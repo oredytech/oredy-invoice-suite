@@ -1,3 +1,4 @@
+import { PhoneInput } from '@/components/common/PhoneInput';
 import { EmojiIcon } from '@/components/common/EmojiIcon';
 import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { useState, useMemo } from 'react';
@@ -339,7 +340,7 @@ export default function Contracts() {
           <div className="space-y-3">
             <div className="space-y-2"><Label>Nom *</Label><Input value={qcName} onChange={e => setQcName(e.target.value)} /></div>
             <div className="space-y-2"><Label>Email (pour la signature)</Label><Input type="email" value={qcEmail} onChange={e => setQcEmail(e.target.value)} /></div>
-            <div className="space-y-2"><Label>Téléphone</Label><Input value={qcPhone} onChange={e => setQcPhone(e.target.value)} /></div>
+            <div className="space-y-2"><Label>Téléphone</Label><PhoneInput value={qcPhone} onValueChange={setQcPhone} /></div>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setShowQuickClient(false)}>Annuler</Button>
               <Button className="flex-1" onClick={handleQuickCreateClient}>Créer</Button>
