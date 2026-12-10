@@ -12,6 +12,8 @@ import FeatureGuard from "@/components/auth/FeatureGuard";
 import AppLayout from "@/components/layout/AppLayout";
 import Login from "@/pages/Login";
 import TeamAccess from "@/pages/TeamAccess";
+import ForgotPassword from "@/pages/ForgotPassword";
+import ResetPassword from "@/pages/ResetPassword";
 import Signup from "@/pages/Signup";
 import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
@@ -129,6 +131,8 @@ function App() {
               <Route path="/guide" element={<Guide />} />
               <Route path="/login" element={<Login />} />
               <Route path="/acces" element={<TeamAccess />} />
+              <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/signup" element={<Signup />} />
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />

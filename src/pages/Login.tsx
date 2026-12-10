@@ -101,7 +101,10 @@ export default function Login() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password" className="text-sm">Mot de passe</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="password" className="text-sm">Mot de passe</Label>
+                <Link to="/mot-de-passe-oublie" className="text-xs text-facelect-blue hover:underline">Mot de passe oublié ?</Link>
+              </div>
               <Input
                 id="password"
                 type="password"
