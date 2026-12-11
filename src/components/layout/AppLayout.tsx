@@ -15,6 +15,8 @@ import facelecLogo from '@/assets/facelect-logo.png';
 import { QuickTour } from './QuickTour';
 import { MobileShortcuts } from './MobileShortcuts';
 import { SyncProgress } from './SyncProgress';
+import { CommercialCalculator } from './CommercialCalculator';
+import { AccountSwitcher } from './AccountSwitcher';
 import { useUiLanguage } from '@/i18n/uiLanguage';
 import { shouldOfferQuickTour, tourStorageKey } from '@/config/quickTour';
 
@@ -103,7 +105,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
         </div>
         <div className="flex items-center gap-1">
-          <OfflineIndicator />
+          <OfflineIndicator compact />
+          <CommercialCalculator />
+          <AccountSwitcher />
           <div className="rounded-full bg-white text-foreground shadow-sm [&_svg]:text-foreground"><NotificationBell /></div>
           <Button
             variant="ghost"
@@ -256,6 +260,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </div>
           <SyncProgress />
           <OfflineIndicator />
+          <CommercialCalculator />
+          <AccountSwitcher />
           <NotificationBell />
           {user && <span className="hidden xl:inline max-w-[200px] truncate text-xs text-muted-foreground">{user.email}</span>}
         </header>

@@ -13,6 +13,9 @@ import deviceSecurityAsset from '@/assets/guide/guide-device-security.png.asset.
 import deviceLockAsset from '@/assets/guide/guide-device-lock-mobile.png.asset.json';
 import visibleFolderAsset from '@/assets/guide/guide-visible-device-folder.png.asset.json';
 import visibleRenewAsset from '@/assets/guide/guide-visible-folder-renew.png.asset.json';
+import calculatorAsset from '@/assets/guide/calculator-mobile.png.asset.json';
+import commerceAsset from '@/assets/guide/calculator-commerce.png.asset.json';
+import accountsAsset from '@/assets/guide/accounts-two-compact.png.asset.json';
 
 export type ReleasePin = { x: number; y: number; text: string };
 export type UpdateRelease = {
@@ -31,6 +34,24 @@ export type UpdateRelease = {
 export const GUIDE_URL = 'https://facelect.com/guide';
 
 export const UPDATE_RELEASES: UpdateRelease[] = [
+  {
+    releaseId: '2026-12-11-calculator-accounts',
+    featureId: 'calculatrice-comptes',
+    title: 'Calculatrice commerciale et changement de compte',
+    intro: 'L’en-tête donne accès à une calculatrice utilisable hors ligne et à deux comptes FACELECT sur le même appareil. Sur téléphone, la connexion apparaît sous forme de point pour laisser les icônes visibles. Le changement de compte exige internet et le mot de passe du compte choisi ; aucune donnée ni facture n’est modifiée par la calculatrice.',
+    image: calculatorAsset.url,
+    extraImages: [{ image: commerceAsset.url, caption: 'Commerce : TVA, remise, marge sur prix de vente et monnaie à rendre.' }, { image: accountsAsset.url, caption: 'Deux comptes mémorisés par leurs adresses uniquement ; accès protégé par reconnexion.' }],
+    pins: [],
+    steps: [
+      'Cliquez sur l’icône Calculatrice dans l’en-tête, sur téléphone ou ordinateur. Elle fonctionne aussi sans internet.',
+      'Utilisez les quatre opérations, le pourcentage, le changement de signe et la mémoire MC, MR, M+ et M−. Pour ajouter 10 % à 200, saisissez 200 + 10 % puis = : le résultat est 220.',
+      'Dans Commerce, choisissez TVA ou Remise, puis entrez le montant et le taux. Les montants commerciaux sont arrondis à deux décimales.',
+      'Pour Marge, entrez le prix d’achat et la marge souhaitée sur le prix de vente : un achat de 80 et une marge de 20 % donnent un prix de vente de 100. Monnaie calcule le montant reçu moins le montant à payer ; un résultat négatif indique un paiement insuffisant.',
+      'Cliquez sur l’icône Changer de compte, puis Ajouter un compte. Entrez l’email et le mot de passe d’un compte existant. Enregistrez vos saisies avant de confirmer le changement.',
+      'Choisissez ensuite l’une des deux adresses et entrez son mot de passe pour ouvrir ce compte avec internet. Les données restent séparées. Retirer ce compte de la liste ne supprime pas ses données ; une déconnexion volontaire retire le compte actif de cette liste.',
+      'Sur téléphone, le point vert indique la connexion réseau, le point rouge l’absence de réseau et le point animé une synchronisation en cours. Ce signal ne garantit pas que le serveur répond ; la ligne sous l’en-tête garde la progression des opérations.',
+    ],
+  },
   {
     releaseId: '2026-12-09-visible-device-folder',
     featureId: 'donnees-hors-ligne',

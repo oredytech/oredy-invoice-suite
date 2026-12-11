@@ -79,8 +79,13 @@ export function InstallPrompt() {
   );
 }
 
-export function OfflineIndicator() {
+export function OfflineIndicator({ compact = false }: { compact?: boolean }) {
   const { online, syncing } = useOfflineSync();
+
+  if (compact) {
+    const label = !online ? 'Hors ligne' : syncing ? 'Synchronisation…' : 'En ligne';
+    return <span role="status" aria-label={label} title={label} className="flex h-9 w-5 shrink-0 items-center justify-center"><span className={`h-2.5 w-2.5 rounded-full ring-2 ring-background ${!online ? 'bg-destructive' : syncing ? 'bg-status-unpaid motion-safe:animate-pulse' : 'bg-status-paid'}`} /></span>;
+  }
 
   return (
     <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState, ReactNode, useCallback, useRef } from 'react';
+import { useContext, useEffect, useState, ReactNode, useCallback, useRef, Fragment } from 'react';
 import { retainedContext } from './retainedContext';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
@@ -24,6 +24,7 @@ import { toast } from 'sonner';
 import { flushLocalChanges } from '@/lib/backgroundSync';
 import { readCachedCloudSession } from '@/lib/cachedCloudSession';
 import { rememberDeviceIdentity, readDeviceIdentity, forgetDeviceIdentity } from '@/lib/deviceIdentity';
+import { rememberAccount, forgetAccount } from '@/lib/accountSwitcher';
 
 interface HybridUser {
   id: string;
@@ -47,6 +48,7 @@ interface OfflineAuthContextType {
   signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  switchAccount: (email: string, password: string) => Promise<{ error: Error | null }>;
   syncData: () => Promise<void>;
 }
 
@@ -61,6 +63,10 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
 
   const syncingRef = useRef(false);
   const signingOutRef = useRef(false);
+
+  useEffect(() => {
+    if (user) rememberAccount(user);
+  }, [user?.id, user?.email]);
 
   // Listen for online/offline events
   useEffect(() => {
@@ -349,8 +355,24 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const switchAccount = async (email: string, password: string): Promise<{ error: Error | null }> => {
+    if (!navigator.onLine) return { error: new Error('Une connexion internet est nécessaire pour changer de compte.') };
+    try {
+      // Do not fall back to local passwords: the server must verify the selected account.
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) return { error };
+      if (!data.user || !data.session) return { error: new Error('Connexion non confirmée. Réessayez.') };
+      await logoutOffline();
+      rememberDeviceIdentity({ id: data.user.id, email: data.user.email || '' });
+      setUser({ id: data.user.id, email: data.user.email || '', created_at: data.user.created_at, isOffline: false });
+      setSession({ token: data.session.access_token, expiresAt: (data.session.expires_at ?? 0) * 1000, isOffline: false });
+      return { error: null };
+    } catch (error) { return { error: error instanceof Error ? error : new Error('Connexion impossible') }; }
+  };
+
   const signOut = async () => {
     signingOutRef.current = true;
+    if (user) forgetAccount(user.id);
     forgetDeviceIdentity();
     setUser(null);
     setSession(null);
@@ -396,10 +418,11 @@ export function OfflineAuthProvider({ children }: { children: ReactNode }) {
         signUp,
         signIn,
         signOut,
+        switchAccount,
         syncData,
       }}
     >
-      {children}
+      <Fragment key={user?.id ?? 'signed-out'}>{children}</Fragment>
     </OfflineAuthContext.Provider>
   );
 }
