@@ -15,6 +15,7 @@ import TeamAccess from "@/pages/TeamAccess";
 import ForgotPassword from "@/pages/ForgotPassword";
 import ResetPassword from "@/pages/ResetPassword";
 import Signup from "@/pages/Signup";
+import SharedRental from '@/pages/SharedRental';
 import Dashboard from "@/pages/Dashboard";
 import Landing from "@/pages/Landing";
 import FeaturesPage from "@/pages/FeaturesPage";
@@ -134,6 +135,7 @@ function App() {
               <Route path="/mot-de-passe-oublie" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/signup" element={<Signup />} />
+              <Route path="/location-partagee/:token" element={<SharedRental />} />
               <Route path="/accept-invitation" element={<AcceptInvitation />} />
               <Route path="/sign-contract/:contractId" element={<SignContract />} />
               <Route path="/:slug/inscription" element={<PublicEnrollmentForm />} />

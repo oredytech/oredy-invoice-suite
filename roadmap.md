@@ -1,4 +1,5 @@
 # Roadmap
+- [ ] Partage au bailleur : page de location sans compte, invitation et rattachement sécurisé, vérification, guide et brouillon illustré.
 - [ ] Deux comptes avec reconnexion sécurisée, calculatrice commerciale et point de connexion mobile ; tests, captures et communication.
 - [x] Copie automatique supplémentaire dans un dossier visible autorisé : état persistant, renouvellement explicite, 13 tests ; client créé hors ligne retrouvé dans le JSON avec dossier autorisé simulé ; guide et brouillon illustré vérifiés sans envoi. Sélecteur natif sur appareil réel non vérifié.
 - [x] Dossier privé facelect_database : sauvegarde JSON automatique sans expiration, restauration avant affichage, export complet ; verrouillage local facultatif par mot de passe et biométrie ; tests existants passés, guide et brouillon vérifiés ; appareil biométrique physique non testé.

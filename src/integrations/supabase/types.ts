@@ -3235,6 +3235,74 @@ export type Database = {
         }
         Relationships: []
       }
+      tenant_rental_shares: {
+        Row: {
+          claimant_email: string | null
+          claimant_user_id: string | null
+          created_at: string
+          enabled: boolean
+          id: string
+          lease_id: string | null
+          property_id: string | null
+          public_token: string
+          rental_id: string
+          status: string
+          tenant_name: string
+          tenant_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimant_email?: string | null
+          claimant_user_id?: string | null
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          lease_id?: string | null
+          property_id?: string | null
+          public_token?: string
+          rental_id: string
+          status?: string
+          tenant_name: string
+          tenant_user_id: string
+        }
+        Update: {
+          claimant_email?: string | null
+          claimant_user_id?: string | null
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          lease_id?: string | null
+          property_id?: string | null
+          public_token?: string
+          rental_id?: string
+          status?: string
+          tenant_name?: string
+          tenant_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_rental_shares_lease_id_fkey"
+            columns: ["lease_id"]
+            isOneToOne: false
+            referencedRelation: "leases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_rental_shares_property_id_fkey"
+            columns: ["property_id"]
+            isOneToOne: false
+            referencedRelation: "properties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_rental_shares_rental_id_fkey"
+            columns: ["rental_id"]
+            isOneToOne: true
+            referencedRelation: "tenant_rentals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tenant_rentals: {
         Row: {
           address: string | null
@@ -3365,6 +3433,14 @@ export type Database = {
         Args: { p_months?: number; p_token: string }
         Returns: string
       }
+      create_tenant_rental_share: {
+        Args: { p_rental_id: string; p_rotate?: boolean; p_tenant_name: string }
+        Returns: string
+      }
+      disable_tenant_rental_share: {
+        Args: { p_rental_id: string }
+        Returns: undefined
+      }
       ensure_update_email_draft: {
         Args: {
           p_guide_url: string
@@ -3403,6 +3479,7 @@ export type Database = {
         Args: { _feature: string; _owner_id: string; _user_id: string }
         Returns: string
       }
+      get_tenant_rental_share: { Args: { p_token: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -3436,6 +3513,10 @@ export type Database = {
         }[]
       }
       my_supplier_space: { Args: Record<PropertyKey, never>; Returns: Json }
+      request_tenant_rental_claim: {
+        Args: { p_token: string }
+        Returns: string
+      }
       review_supplier_delivery: {
         Args: {
           p_accept: boolean
@@ -3445,6 +3526,10 @@ export type Database = {
           p_received_qty?: number
           p_sale_price?: number
         }
+        Returns: Json
+      }
+      review_tenant_rental_claim: {
+        Args: { p_accept: boolean; p_share_id: string }
         Returns: Json
       }
       shop_supplier_sales: {

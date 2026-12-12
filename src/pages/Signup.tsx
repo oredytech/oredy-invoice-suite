@@ -13,6 +13,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { UsageModesPicker } from '@/components/UsageModesPicker';
 import type { UsageMode } from '@/config/usageModes';
 import facelctLogo from '@/assets/facelect-logo.png';
+import { safeRentalReturn } from '@/lib/rentalSharing';
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -24,6 +25,8 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [modes, setModes] = useState<UsageMode[]>(() => {
     const p = new URLSearchParams(window.location.search);
+    const back = safeRentalReturn(p.get('retour'));
+    if (back) localStorage.setItem('post-auth-redirect', back);
     if (p.get('ref')) localStorage.setItem('facelect-ref', p.get('ref')!);
     const m = p.get('mode');
     return (['tenant', 'landlord', 'billing', 'school', 'transfer', 'supplier'].includes(m || '') ? [m as UsageMode] : []);

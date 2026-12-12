@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
 import { Wifi, WifiOff } from 'lucide-react';
 import facelctLogo from '@/assets/facelect-logo.png';
+import { safeRentalReturn } from '@/lib/rentalSharing';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -15,6 +16,11 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const back = safeRentalReturn(new URLSearchParams(window.location.search).get('retour'));
+    if (back) localStorage.setItem('post-auth-redirect', back);
+  }, []);
 
   useEffect(() => {
     if (user && !authLoading) {

@@ -5,6 +5,7 @@ import { useOfflineAuth } from '@/contexts/OfflineAuthContext';
 import type { TenantRental } from '@/lib/tenantRentals';
 import { BACKGROUND_SYNC_DELAY } from '@/lib/backgroundSync';
 import { loadLocalFirst, networkSignal } from '@/lib/localFirst';
+import { rentalSharePayload } from '@/lib/rentalSharing';
 const database = () => openDB('facelect-tenant-rentals', 1, { upgrade(db) { db.createObjectStore('rentals', { keyPath: 'id' }); } });
 type Stored = TenantRental & { pending?: boolean; pendingAt?: number };
 export function useTenantRentals() {
@@ -45,5 +46,17 @@ export function useTenantRentals() {
     await db.put('rentals', { ...rental, pending: true, pendingAt: Date.now() });
     setRentals((await db.getAll('rentals')).filter((row: Stored) => row.user_id === user.id));
   };
-  return { rentals, loading, save, refresh };
+  const publishForSharing = async (rental: TenantRental) => {
+    if (!user || user.isOffline || !isOnline || rental.user_id !== user.id) throw new Error('Connectez-vous à internet pour créer le lien.');
+    const db = await database();
+    const local = await db.get('rentals', rental.id) as Stored | undefined;
+    const source = local || rental;
+    if (source.user_id !== user.id) throw new Error('Non autorisé');
+    const { error } = await supabase.from('tenant_rentals').upsert(rentalSharePayload(source)).abortSignal(networkSignal());
+    if (error) throw error;
+    const current = await db.get('rentals', rental.id) as Stored | undefined;
+    if (current?.updated_at === source.updated_at && current?.pendingAt === source.pendingAt) await db.put('rentals', rentalSharePayload(source));
+    return source;
+  };
+  return { rentals, loading, save, refresh, publishForSharing };
 }

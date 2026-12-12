@@ -14,9 +14,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ALL_CURRENCIES, CURRENCY_CONFIG } from '@/types/invoice';
 import { toast } from 'sonner';
+import { RentalLandlordShare } from './RentalLandlordShare';
 export function TenantManagedRentals() {
   const { user, isOnline } = useOfflineAuth();
-  const { rentals, save } = useTenantRentals();
+  const { rentals, save, publishForSharing } = useTenantRentals();
   const [draft, setDraft] = useState<TenantRental | null>(null);
   const [cash, setCash] = useState<TenantRental | null>(null);
   const [period, setPeriod] = useState(periodKey(new Date()));
@@ -66,6 +67,7 @@ export function TenantManagedRentals() {
         <p className={overdue.length ? 'text-sm text-destructive' : 'text-sm text-muted-foreground'}>{overdue.length ? `${overdue.length} mois non réglé(s)` : `Échéance : ${next.toLocaleDateString('fr-FR')}`}</p>
         <div className="flex flex-wrap gap-2"><Button asChild disabled={!isOnline}><Link to={`/transfert?loyer=${r.id}&periode=${payPeriod}`}><Smartphone className="w-4 h-4 mr-2" />Payer le loyer</Link></Button><Button variant="outline" onClick={() => { setCash(r); setPeriod(payPeriod); }}><Wallet className="w-4 h-4 mr-2" />Déclarer un paiement cash</Button><Button variant="ghost" asChild><a href={`https://wa.me/${r.landlord_phone}?text=${encodeURIComponent(`Bonjour ${r.landlord_name}, concernant mon loyer de ${r.name}…`)}`} target="_blank" rel="noreferrer"><MessageCircle className="w-4 h-4 mr-2" />Bailleur</a></Button></div>
         {(r.payments.length > 0 || linked.length > 0) && <details><summary className="cursor-pointer text-sm font-medium">Historique des paiements</summary><div className="space-y-2 mt-2 text-sm">{r.payments.map(p => <p key={p.id}>{periodLabel(p.period)} · {formatMoney(p.amount, p.currency)} · {p.method}</p>)}{linked.map(t => <p key={t.id}>{t.rent_period && periodLabel(t.rent_period)} · {formatMoney(t.payout_amount || t.amount, t.payout_currency || t.currency)} · {t.status === 'completed' ? 'Reçu par le bailleur' : t.status === 'failed' ? 'Échoué' : t.status === 'refunded' ? 'Remboursement déclaré' : 'En cours'}{t.failure_reason ? ` — ${t.failure_reason}` : ''}</p>)}</div></details>}
+        <RentalLandlordShare rental={r} publish={publishForSharing} />
       </CardContent></Card>;
     })}
     <Dialog open={!!draft} onOpenChange={open => { if (!open) setDraft(null); }}><DialogContent className="max-h-[90dvh] overflow-y-auto"><DialogHeader><DialogTitle>Mon logement loué</DialogTitle></DialogHeader>{draft && <form className="space-y-3" onSubmit={e => { e.preventDefault(); void submit(); }}>
